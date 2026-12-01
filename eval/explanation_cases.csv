@@ -1,0 +1,7 @@
+case_id,driver_id,race_id,why
+1,846,1144,"MS1's inference example: predicted podium, finished 1st"
+2,862,1144,"MS1's inference example: a rookie predicted far from the podium"
+3,830,1110,"MS1's SHAP example: started 6th after a grid penalty and won"
+4,846,1126,"the brief's example question (Predict Norris at the 2024 Miami Grand Prix)"
+5,844,1144,"a miss: predicted no podium, finished 3rd from a back-of-grid start"
+6,830,1123,"a miss the other way: the model's most confident 2024 podium call that did not finish on the podium"

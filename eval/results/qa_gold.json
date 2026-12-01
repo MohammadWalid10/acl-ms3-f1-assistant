@@ -1,0 +1,2241 @@
+[
+  {
+    "id": "drv-1",
+    "kind": "normal",
+    "follows": "",
+    "question": "How many podiums did Leclerc get in 2022?",
+    "intent": "driver_performance",
+    "expected": "answer",
+    "template": "driver_record",
+    "params": {
+      "driver_id": 844,
+      "year_from": 2022,
+      "year_to": 2022,
+      "circuit_id": null
+    },
+    "rows": [
+      {
+        "driver": "Charles Leclerc",
+        "starts": 22,
+        "wins": 3,
+        "podiums": 11,
+        "points": 291.0,
+        "average_finish": 5.5,
+        "best_finish": 1,
+        "first_year": 2022,
+        "last_year": 2022
+      }
+    ],
+    "scope": "Grand Prix results 1950-2024 (sprint races are not in the graph). Starts leave out 'Did not qualify', 'Did not prequalify' and 'Withdrew'. Points are Grand Prix points only. A podium is a finish in the top 3."
+  },
+  {
+    "id": "drv-2",
+    "kind": "normal",
+    "follows": "",
+    "question": "How many career podiums does Max Verstappen have?",
+    "intent": "driver_performance",
+    "expected": "answer",
+    "template": "driver_record",
+    "params": {
+      "driver_id": 830,
+      "year_from": null,
+      "year_to": null,
+      "circuit_id": null
+    },
+    "rows": [
+      {
+        "driver": "Max Verstappen",
+        "starts": 209,
+        "wins": 63,
+        "podiums": 112,
+        "points": 2912.5,
+        "average_finish": 5.65,
+        "best_finish": 1,
+        "first_year": 2015,
+        "last_year": 2024
+      }
+    ],
+    "scope": "Grand Prix results 1950-2024 (sprint races are not in the graph). Starts leave out 'Did not qualify', 'Did not prequalify' and 'Withdrew'. Points are Grand Prix points only. A podium is a finish in the top 3."
+  },
+  {
+    "id": "drv-3",
+    "kind": "normal",
+    "follows": "",
+    "question": "What is Fernando Alonso's average finishing position at Monaco?",
+    "intent": "driver_performance",
+    "expected": "answer",
+    "template": "driver_record",
+    "params": {
+      "driver_id": 4,
+      "year_from": null,
+      "year_to": null,
+      "circuit_id": 6
+    },
+    "rows": [
+      {
+        "driver": "Fernando Alonso",
+        "starts": 20,
+        "wins": 2,
+        "podiums": 5,
+        "points": 124.0,
+        "average_finish": 7.6,
+        "best_finish": 1,
+        "first_year": 2001,
+        "last_year": 2024
+      }
+    ],
+    "scope": "Grand Prix results 1950-2024 (sprint races are not in the graph). Starts leave out 'Did not qualify', 'Did not prequalify' and 'Withdrew'. Points are Grand Prix points only. A podium is a finish in the top 3."
+  },
+  {
+    "id": "drv-4",
+    "kind": "normal",
+    "follows": "",
+    "question": "How many wins did Lewis Hamilton have at Silverstone before 2020?",
+    "intent": "driver_performance",
+    "expected": "answer",
+    "template": "driver_record",
+    "params": {
+      "driver_id": 1,
+      "year_from": null,
+      "year_to": 2019,
+      "circuit_id": 9
+    },
+    "rows": [
+      {
+        "driver": "Lewis Hamilton",
+        "starts": 13,
+        "wins": 6,
+        "podiums": 9,
+        "points": 206.0,
+        "average_finish": 3.46,
+        "best_finish": 1,
+        "first_year": 2007,
+        "last_year": 2019
+      }
+    ],
+    "scope": "Grand Prix results 1950-2024 (sprint races are not in the graph). Starts leave out 'Did not qualify', 'Did not prequalify' and 'Withdrew'. Points are Grand Prix points only. A podium is a finish in the top 3."
+  },
+  {
+    "id": "con-1",
+    "kind": "normal",
+    "follows": "",
+    "question": "How reliable was Williams between 2014 and 2021?",
+    "intent": "constructor_performance",
+    "expected": "answer",
+    "template": "constructor_record",
+    "params": {
+      "constructor_id": 3,
+      "year_from": 2014,
+      "year_to": 2021
+    },
+    "rows": [
+      {
+        "constructor": "Williams",
+        "races": 160,
+        "entries": 320,
+        "wins": 0,
+        "podiums": 16,
+        "points": 829.0,
+        "classified_entries": 266,
+        "reliability": 0.831,
+        "first_year": 2014,
+        "last_year": 2021
+      }
+    ],
+    "scope": "Grand Prix entries 1950-2024 (no sprints). Reliability is the share of entries that were classified ('Finished' or '+n Laps'), counting every entry as Milestone 2's query 2 did, so a rare entry that did not start counts as not classified. Points are the sum of the team's Grand Prix points, not the official constructors' standings. Renamed teams are separate constructors (e.g. Racing Point and Aston Martin)."
+  },
+  {
+    "id": "con-2",
+    "kind": "normal",
+    "follows": "",
+    "question": "How many points did Ferrari score in 2019?",
+    "intent": "constructor_performance",
+    "expected": "answer",
+    "template": "constructor_record",
+    "params": {
+      "constructor_id": 6,
+      "year_from": 2019,
+      "year_to": 2019
+    },
+    "rows": [
+      {
+        "constructor": "Ferrari",
+        "races": 21,
+        "entries": 42,
+        "wins": 3,
+        "podiums": 19,
+        "points": 504.0,
+        "classified_entries": 36,
+        "reliability": 0.857,
+        "first_year": 2019,
+        "last_year": 2019
+      }
+    ],
+    "scope": "Grand Prix entries 1950-2024 (no sprints). Reliability is the share of entries that were classified ('Finished' or '+n Laps'), counting every entry as Milestone 2's query 2 did, so a rare entry that did not start counts as not classified. Points are the sum of the team's Grand Prix points, not the official constructors' standings. Renamed teams are separate constructors (e.g. Racing Point and Aston Martin)."
+  },
+  {
+    "id": "con-3",
+    "kind": "normal",
+    "follows": "",
+    "question": "How many races did Red Bull win between 2010 and 2013?",
+    "intent": "constructor_performance",
+    "expected": "answer",
+    "template": "constructor_record",
+    "params": {
+      "constructor_id": 9,
+      "year_from": 2010,
+      "year_to": 2013
+    },
+    "rows": [
+      {
+        "constructor": "Red Bull",
+        "races": 77,
+        "entries": 154,
+        "wins": 41,
+        "podiums": 85,
+        "points": 2204.0,
+        "classified_entries": 137,
+        "reliability": 0.89,
+        "first_year": 2010,
+        "last_year": 2013
+      }
+    ],
+    "scope": "Grand Prix entries 1950-2024 (no sprints). Reliability is the share of entries that were classified ('Finished' or '+n Laps'), counting every entry as Milestone 2's query 2 did, so a rare entry that did not start counts as not classified. Points are the sum of the team's Grand Prix points, not the official constructors' standings. Renamed teams are separate constructors (e.g. Racing Point and Aston Martin)."
+  },
+  {
+    "id": "con-4",
+    "kind": "normal",
+    "follows": "",
+    "question": "How many podiums did McLaren get in 2024?",
+    "intent": "constructor_performance",
+    "expected": "answer",
+    "template": "constructor_record",
+    "params": {
+      "constructor_id": 1,
+      "year_from": 2024,
+      "year_to": 2024
+    },
+    "rows": [
+      {
+        "constructor": "McLaren",
+        "races": 24,
+        "entries": 48,
+        "wins": 6,
+        "podiums": 21,
+        "points": 609.0,
+        "classified_entries": 48,
+        "reliability": 1.0,
+        "first_year": 2024,
+        "last_year": 2024
+      }
+    ],
+    "scope": "Grand Prix entries 1950-2024 (no sprints). Reliability is the share of entries that were classified ('Finished' or '+n Laps'), counting every entry as Milestone 2's query 2 did, so a rare entry that did not start counts as not classified. Points are the sum of the team's Grand Prix points, not the official constructors' standings. Renamed teams are separate constructors (e.g. Racing Point and Aston Martin)."
+  },
+  {
+    "id": "h2h-1",
+    "kind": "normal",
+    "follows": "",
+    "question": "Who finished ahead more often, Norris or Ricciardo at McLaren?",
+    "intent": "head_to_head",
+    "expected": "answer",
+    "template": "teammate_head_to_head",
+    "params": {
+      "driver_id": 846,
+      "driver_2_id": 817,
+      "constructor_id": 1,
+      "year_from": null,
+      "year_to": null
+    },
+    "rows": [
+      {
+        "driver_1": "Lando Norris",
+        "driver_2": "Daniel Ricciardo",
+        "constructor": "McLaren",
+        "shared_races": 44,
+        "driver_1_finished_ahead": 32,
+        "driver_2_finished_ahead": 12,
+        "driver_1_points": 276.0,
+        "driver_2_points": 148.0,
+        "driver_1_qualified_ahead": 35,
+        "driver_2_qualified_ahead": 9,
+        "first_year": 2021,
+        "last_year": 2022
+      }
+    ],
+    "scope": "Only races where both drivers drove for the same team (Grand Prix results 1950-2024). 'Finished ahead' compares the classification order. Qualifying is compared only from 1994, when the graph's qualifying data starts."
+  },
+  {
+    "id": "h2h-2",
+    "kind": "normal",
+    "follows": "",
+    "question": "How many races did Lewis Hamilton and Valtteri Bottas share as teammates?",
+    "intent": "head_to_head",
+    "expected": "answer",
+    "template": "teammate_head_to_head",
+    "params": {
+      "driver_id": 1,
+      "driver_2_id": 822,
+      "constructor_id": null,
+      "year_from": null,
+      "year_to": null
+    },
+    "rows": [
+      {
+        "driver_1": "Lewis Hamilton",
+        "driver_2": "Valtteri Bottas",
+        "constructor": "Mercedes",
+        "shared_races": 100,
+        "driver_1_finished_ahead": 75,
+        "driver_2_finished_ahead": 25,
+        "driver_1_points": 1916.5,
+        "driver_2_points": 1316.0,
+        "driver_1_qualified_ahead": 70,
+        "driver_2_qualified_ahead": 30,
+        "first_year": 2017,
+        "last_year": 2021
+      }
+    ],
+    "scope": "Only races where both drivers drove for the same team (Grand Prix results 1950-2024). 'Finished ahead' compares the classification order. Qualifying is compared only from 1994, when the graph's qualifying data starts."
+  },
+  {
+    "id": "h2h-3",
+    "kind": "normal",
+    "follows": "",
+    "question": "Who scored more points as teammates in 2023, Verstappen or Perez?",
+    "intent": "head_to_head",
+    "expected": "answer",
+    "template": "teammate_head_to_head",
+    "params": {
+      "driver_id": 830,
+      "driver_2_id": 815,
+      "constructor_id": null,
+      "year_from": 2023,
+      "year_to": 2023
+    },
+    "rows": [
+      {
+        "driver_1": "Max Verstappen",
+        "driver_2": "Sergio Pérez",
+        "constructor": "Red Bull",
+        "shared_races": 22,
+        "driver_1_finished_ahead": 20,
+        "driver_2_finished_ahead": 2,
+        "driver_1_points": 530.0,
+        "driver_2_points": 260.0,
+        "driver_1_qualified_ahead": 20,
+        "driver_2_qualified_ahead": 2,
+        "first_year": 2023,
+        "last_year": 2023
+      }
+    ],
+    "scope": "Only races where both drivers drove for the same team (Grand Prix results 1950-2024). 'Finished ahead' compares the classification order. Qualifying is compared only from 1994, when the graph's qualifying data starts."
+  },
+  {
+    "id": "h2h-4",
+    "kind": "normal",
+    "follows": "",
+    "question": "Who out-qualified whom more often at Ferrari, Leclerc or Sainz?",
+    "intent": "head_to_head",
+    "expected": "answer",
+    "template": "teammate_head_to_head",
+    "params": {
+      "driver_id": 844,
+      "driver_2_id": 832,
+      "constructor_id": 6,
+      "year_from": null,
+      "year_to": null
+    },
+    "rows": [
+      {
+        "driver_1": "Charles Leclerc",
+        "driver_2": "Carlos Sainz",
+        "constructor": "Ferrari",
+        "shared_races": 89,
+        "driver_1_finished_ahead": 53,
+        "driver_2_finished_ahead": 36,
+        "driver_1_points": 946.0,
+        "driver_2_points": 831.5,
+        "driver_1_qualified_ahead": 57,
+        "driver_2_qualified_ahead": 32,
+        "first_year": 2021,
+        "last_year": 2024
+      }
+    ],
+    "scope": "Only races where both drivers drove for the same team (Grand Prix results 1950-2024). 'Finished ahead' compares the classification order. Qualifying is compared only from 1994, when the graph's qualifying data starts."
+  },
+  {
+    "id": "race-1",
+    "kind": "normal",
+    "follows": "",
+    "question": "Who won the 2019 German Grand Prix?",
+    "intent": "race_result",
+    "expected": "answer",
+    "template": "race_classification",
+    "params": {
+      "race_id": 1020
+    },
+    "rows": [
+      {
+        "race": "2019 German Grand Prix",
+        "finish": 1,
+        "driver": "Max Verstappen",
+        "constructor": "Red Bull",
+        "grid": 2,
+        "points": 26.0,
+        "status": "Finished",
+        "fastest_lap": true,
+        "fastest_lap_time": "1:16.645"
+      },
+      {
+        "race": "2019 German Grand Prix",
+        "finish": 2,
+        "driver": "Sebastian Vettel",
+        "constructor": "Ferrari",
+        "grid": 20,
+        "points": 18.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2019 German Grand Prix",
+        "finish": 3,
+        "driver": "Daniil Kvyat",
+        "constructor": "Toro Rosso",
+        "grid": 14,
+        "points": 15.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2019 German Grand Prix",
+        "finish": 4,
+        "driver": "Lance Stroll",
+        "constructor": "Racing Point",
+        "grid": 15,
+        "points": 12.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2019 German Grand Prix",
+        "finish": 5,
+        "driver": "Carlos Sainz",
+        "constructor": "McLaren",
+        "grid": 7,
+        "points": 10.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2019 German Grand Prix",
+        "finish": 6,
+        "driver": "Alexander Albon",
+        "constructor": "Toro Rosso",
+        "grid": 16,
+        "points": 8.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2019 German Grand Prix",
+        "finish": 7,
+        "driver": "Romain Grosjean",
+        "constructor": "Haas F1 Team",
+        "grid": 6,
+        "points": 6.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2019 German Grand Prix",
+        "finish": 8,
+        "driver": "Kevin Magnussen",
+        "constructor": "Haas F1 Team",
+        "grid": 12,
+        "points": 4.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2019 German Grand Prix",
+        "finish": 9,
+        "driver": "Lewis Hamilton",
+        "constructor": "Mercedes",
+        "grid": 1,
+        "points": 2.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2019 German Grand Prix",
+        "finish": 10,
+        "driver": "Robert Kubica",
+        "constructor": "Williams",
+        "grid": 18,
+        "points": 1.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      }
+    ],
+    "scope": "The top 10 of the Grand Prix classification, plus the fastest-lap holder. Fastest laps are recorded from 2004. Sprint races are not in the graph."
+  },
+  {
+    "id": "race-2",
+    "kind": "normal",
+    "follows": "",
+    "question": "Who finished on the podium at the 2021 Abu Dhabi Grand Prix?",
+    "intent": "race_result",
+    "expected": "answer",
+    "template": "race_classification",
+    "params": {
+      "race_id": 1073
+    },
+    "rows": [
+      {
+        "race": "2021 Abu Dhabi Grand Prix",
+        "finish": 1,
+        "driver": "Max Verstappen",
+        "constructor": "Red Bull",
+        "grid": 1,
+        "points": 26.0,
+        "status": "Finished",
+        "fastest_lap": true,
+        "fastest_lap_time": "1:26.103"
+      },
+      {
+        "race": "2021 Abu Dhabi Grand Prix",
+        "finish": 2,
+        "driver": "Lewis Hamilton",
+        "constructor": "Mercedes",
+        "grid": 2,
+        "points": 18.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2021 Abu Dhabi Grand Prix",
+        "finish": 3,
+        "driver": "Carlos Sainz",
+        "constructor": "Ferrari",
+        "grid": 5,
+        "points": 15.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2021 Abu Dhabi Grand Prix",
+        "finish": 4,
+        "driver": "Yuki Tsunoda",
+        "constructor": "AlphaTauri",
+        "grid": 8,
+        "points": 12.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2021 Abu Dhabi Grand Prix",
+        "finish": 5,
+        "driver": "Pierre Gasly",
+        "constructor": "AlphaTauri",
+        "grid": 12,
+        "points": 10.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2021 Abu Dhabi Grand Prix",
+        "finish": 6,
+        "driver": "Valtteri Bottas",
+        "constructor": "Mercedes",
+        "grid": 6,
+        "points": 8.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2021 Abu Dhabi Grand Prix",
+        "finish": 7,
+        "driver": "Lando Norris",
+        "constructor": "McLaren",
+        "grid": 3,
+        "points": 6.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2021 Abu Dhabi Grand Prix",
+        "finish": 8,
+        "driver": "Fernando Alonso",
+        "constructor": "Alpine F1 Team",
+        "grid": 11,
+        "points": 4.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2021 Abu Dhabi Grand Prix",
+        "finish": 9,
+        "driver": "Esteban Ocon",
+        "constructor": "Alpine F1 Team",
+        "grid": 9,
+        "points": 2.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2021 Abu Dhabi Grand Prix",
+        "finish": 10,
+        "driver": "Charles Leclerc",
+        "constructor": "Ferrari",
+        "grid": 7,
+        "points": 1.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      }
+    ],
+    "scope": "The top 10 of the Grand Prix classification, plus the fastest-lap holder. Fastest laps are recorded from 2004. Sprint races are not in the graph."
+  },
+  {
+    "id": "race-3",
+    "kind": "normal",
+    "follows": "",
+    "question": "What was the top 10 at the 2022 Monaco Grand Prix?",
+    "intent": "race_result",
+    "expected": "answer",
+    "template": "race_classification",
+    "params": {
+      "race_id": 1080
+    },
+    "rows": [
+      {
+        "race": "2022 Monaco Grand Prix",
+        "finish": 1,
+        "driver": "Sergio Pérez",
+        "constructor": "Red Bull",
+        "grid": 3,
+        "points": 25.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2022 Monaco Grand Prix",
+        "finish": 2,
+        "driver": "Carlos Sainz",
+        "constructor": "Ferrari",
+        "grid": 2,
+        "points": 18.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2022 Monaco Grand Prix",
+        "finish": 3,
+        "driver": "Max Verstappen",
+        "constructor": "Red Bull",
+        "grid": 4,
+        "points": 15.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2022 Monaco Grand Prix",
+        "finish": 4,
+        "driver": "Charles Leclerc",
+        "constructor": "Ferrari",
+        "grid": 1,
+        "points": 12.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2022 Monaco Grand Prix",
+        "finish": 5,
+        "driver": "George Russell",
+        "constructor": "Mercedes",
+        "grid": 6,
+        "points": 10.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2022 Monaco Grand Prix",
+        "finish": 6,
+        "driver": "Lando Norris",
+        "constructor": "McLaren",
+        "grid": 5,
+        "points": 9.0,
+        "status": "Finished",
+        "fastest_lap": true,
+        "fastest_lap_time": "1:14.693"
+      },
+      {
+        "race": "2022 Monaco Grand Prix",
+        "finish": 7,
+        "driver": "Fernando Alonso",
+        "constructor": "Alpine F1 Team",
+        "grid": 7,
+        "points": 6.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2022 Monaco Grand Prix",
+        "finish": 8,
+        "driver": "Lewis Hamilton",
+        "constructor": "Mercedes",
+        "grid": 8,
+        "points": 4.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2022 Monaco Grand Prix",
+        "finish": 9,
+        "driver": "Valtteri Bottas",
+        "constructor": "Alfa Romeo",
+        "grid": 12,
+        "points": 2.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2022 Monaco Grand Prix",
+        "finish": 10,
+        "driver": "Sebastian Vettel",
+        "constructor": "Aston Martin",
+        "grid": 9,
+        "points": 1.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      }
+    ],
+    "scope": "The top 10 of the Grand Prix classification, plus the fastest-lap holder. Fastest laps are recorded from 2004. Sprint races are not in the graph."
+  },
+  {
+    "id": "race-4",
+    "kind": "normal",
+    "follows": "",
+    "question": "Who set the fastest lap at the 2023 British Grand Prix?",
+    "intent": "race_result",
+    "expected": "answer",
+    "template": "race_classification",
+    "params": {
+      "race_id": 1108
+    },
+    "rows": [
+      {
+        "race": "2023 British Grand Prix",
+        "finish": 1,
+        "driver": "Max Verstappen",
+        "constructor": "Red Bull",
+        "grid": 1,
+        "points": 26.0,
+        "status": "Finished",
+        "fastest_lap": true,
+        "fastest_lap_time": "1:30.275"
+      },
+      {
+        "race": "2023 British Grand Prix",
+        "finish": 2,
+        "driver": "Lando Norris",
+        "constructor": "McLaren",
+        "grid": 2,
+        "points": 18.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2023 British Grand Prix",
+        "finish": 3,
+        "driver": "Lewis Hamilton",
+        "constructor": "Mercedes",
+        "grid": 7,
+        "points": 15.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2023 British Grand Prix",
+        "finish": 4,
+        "driver": "Oscar Piastri",
+        "constructor": "McLaren",
+        "grid": 3,
+        "points": 12.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2023 British Grand Prix",
+        "finish": 5,
+        "driver": "George Russell",
+        "constructor": "Mercedes",
+        "grid": 6,
+        "points": 10.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2023 British Grand Prix",
+        "finish": 6,
+        "driver": "Sergio Pérez",
+        "constructor": "Red Bull",
+        "grid": 15,
+        "points": 8.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2023 British Grand Prix",
+        "finish": 7,
+        "driver": "Fernando Alonso",
+        "constructor": "Aston Martin",
+        "grid": 9,
+        "points": 6.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2023 British Grand Prix",
+        "finish": 8,
+        "driver": "Alexander Albon",
+        "constructor": "Williams",
+        "grid": 8,
+        "points": 4.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2023 British Grand Prix",
+        "finish": 9,
+        "driver": "Charles Leclerc",
+        "constructor": "Ferrari",
+        "grid": 4,
+        "points": 2.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      },
+      {
+        "race": "2023 British Grand Prix",
+        "finish": 10,
+        "driver": "Carlos Sainz",
+        "constructor": "Ferrari",
+        "grid": 5,
+        "points": 1.0,
+        "status": "Finished",
+        "fastest_lap": false,
+        "fastest_lap_time": null
+      }
+    ],
+    "scope": "The top 10 of the Grand Prix classification, plus the fastest-lap holder. Fastest laps are recorded from 2004. Sprint races are not in the graph."
+  },
+  {
+    "id": "cir-1",
+    "kind": "normal",
+    "follows": "",
+    "question": "Where is the Suzuka circuit?",
+    "intent": "circuit_info",
+    "expected": "answer",
+    "template": "circuit_facts",
+    "params": {
+      "circuit_id": 22,
+      "year_from": null,
+      "year_to": null
+    },
+    "rows": [
+      {
+        "circuit": "Suzuka Circuit",
+        "location": "Suzuka",
+        "country": "Japan",
+        "grands_prix": 34,
+        "first_year": 1987,
+        "last_year": 2024,
+        "most_wins": [
+          "Michael Schumacher (6)",
+          "Lewis Hamilton (4)",
+          "Sebastian Vettel (4)",
+          "Max Verstappen (3)",
+          "Gerhard Berger (2)"
+        ]
+      }
+    ],
+    "scope": "Grands Prix held at this circuit, 1950-2024. 'most_wins' lists the 5 drivers with the most Grand Prix wins there (wins in brackets; equal counts in surname order)."
+  },
+  {
+    "id": "cir-2",
+    "kind": "normal",
+    "follows": "",
+    "question": "How many Grands Prix has Monza hosted?",
+    "intent": "circuit_info",
+    "expected": "answer",
+    "template": "circuit_facts",
+    "params": {
+      "circuit_id": 14,
+      "year_from": null,
+      "year_to": null
+    },
+    "rows": [
+      {
+        "circuit": "Autodromo Nazionale di Monza",
+        "location": "Monza",
+        "country": "Italy",
+        "grands_prix": 74,
+        "first_year": 1950,
+        "last_year": 2024,
+        "most_wins": [
+          "Lewis Hamilton (5)",
+          "Michael Schumacher (5)",
+          "Rubens Barrichello (3)",
+          "Juan Fangio (3)",
+          "Stirling Moss (3)"
+        ]
+      }
+    ],
+    "scope": "Grands Prix held at this circuit, 1950-2024. 'most_wins' lists the 5 drivers with the most Grand Prix wins there (wins in brackets; equal counts in surname order)."
+  },
+  {
+    "id": "cir-3",
+    "kind": "normal",
+    "follows": "",
+    "question": "Who has won the most races at Monaco?",
+    "intent": "circuit_info",
+    "expected": "answer",
+    "template": "circuit_facts",
+    "params": {
+      "circuit_id": 6,
+      "year_from": null,
+      "year_to": null
+    },
+    "rows": [
+      {
+        "circuit": "Circuit de Monaco",
+        "location": "Monte-Carlo",
+        "country": "Monaco",
+        "grands_prix": 70,
+        "first_year": 1950,
+        "last_year": 2024,
+        "most_wins": [
+          "Ayrton Senna (6)",
+          "Graham Hill (5)",
+          "Michael Schumacher (5)",
+          "Alain Prost (4)",
+          "Lewis Hamilton (3)"
+        ]
+      }
+    ],
+    "scope": "Grands Prix held at this circuit, 1950-2024. 'most_wins' lists the 5 drivers with the most Grand Prix wins there (wins in brackets; equal counts in surname order)."
+  },
+  {
+    "id": "cir-4",
+    "kind": "normal",
+    "follows": "",
+    "question": "When was the first Grand Prix held at Spa?",
+    "intent": "circuit_info",
+    "expected": "answer",
+    "template": "circuit_facts",
+    "params": {
+      "circuit_id": 13,
+      "year_from": null,
+      "year_to": null
+    },
+    "rows": [
+      {
+        "circuit": "Circuit de Spa-Francorchamps",
+        "location": "Spa",
+        "country": "Belgium",
+        "grands_prix": 57,
+        "first_year": 1950,
+        "last_year": 2024,
+        "most_wins": [
+          "Michael Schumacher (6)",
+          "Lewis Hamilton (5)",
+          "Ayrton Senna (5)",
+          "Jim Clark (4)",
+          "Kimi Räikkönen (4)"
+        ]
+      }
+    ],
+    "scope": "Grands Prix held at this circuit, 1950-2024. 'most_wins' lists the 5 drivers with the most Grand Prix wins there (wins in brackets; equal counts in surname order)."
+  },
+  {
+    "id": "qual-1",
+    "kind": "normal",
+    "follows": "",
+    "question": "Which driver gained the most places from the grid at Monza in 2021?",
+    "intent": "qualifying_grid",
+    "expected": "answer",
+    "template": "race_grid",
+    "params": {
+      "race_id": 1065,
+      "driver_id": null
+    },
+    "rows": [
+      {
+        "fact": "qualifying top 3",
+        "driver": "Valtteri Bottas",
+        "qualifying_position": 1,
+        "grid": 19,
+        "finish": 3,
+        "places_gained": null
+      },
+      {
+        "fact": "qualifying top 3",
+        "driver": "Lewis Hamilton",
+        "qualifying_position": 2,
+        "grid": 4,
+        "finish": 17,
+        "places_gained": null
+      },
+      {
+        "fact": "qualifying top 3",
+        "driver": "Max Verstappen",
+        "qualifying_position": 3,
+        "grid": 1,
+        "finish": 18,
+        "places_gained": null
+      },
+      {
+        "fact": "most places gained",
+        "driver": "Valtteri Bottas",
+        "qualifying_position": 1,
+        "grid": 19,
+        "finish": 3,
+        "places_gained": 16
+      },
+      {
+        "fact": "most places gained",
+        "driver": "George Russell",
+        "qualifying_position": 15,
+        "grid": 14,
+        "finish": 9,
+        "places_gained": 5
+      },
+      {
+        "fact": "most places gained",
+        "driver": "Sergio Pérez",
+        "qualifying_position": 9,
+        "grid": 8,
+        "finish": 5,
+        "places_gained": 3
+      }
+    ],
+    "scope": "Qualifying order is recorded from 1994. Places gained = grid position minus finishing position, for classified finishers who did not start from the pit lane. On 2021-2024 sprint weekends the grid can come from the sprint, which is not in the graph."
+  },
+  {
+    "id": "qual-2",
+    "kind": "normal",
+    "follows": "",
+    "question": "Who was on pole at the 2023 Belgian Grand Prix?",
+    "intent": "qualifying_grid",
+    "expected": "answer",
+    "template": "race_grid",
+    "params": {
+      "race_id": 1110,
+      "driver_id": null
+    },
+    "rows": [
+      {
+        "fact": "qualifying top 3",
+        "driver": "Max Verstappen",
+        "qualifying_position": 1,
+        "grid": 6,
+        "finish": 1,
+        "places_gained": null
+      },
+      {
+        "fact": "qualifying top 3",
+        "driver": "Charles Leclerc",
+        "qualifying_position": 2,
+        "grid": 1,
+        "finish": 3,
+        "places_gained": null
+      },
+      {
+        "fact": "qualifying top 3",
+        "driver": "Sergio Pérez",
+        "qualifying_position": 3,
+        "grid": 2,
+        "finish": 2,
+        "places_gained": null
+      },
+      {
+        "fact": "most places gained",
+        "driver": "Esteban Ocon",
+        "qualifying_position": 15,
+        "grid": 14,
+        "finish": 8,
+        "places_gained": 6
+      },
+      {
+        "fact": "most places gained",
+        "driver": "Max Verstappen",
+        "qualifying_position": 1,
+        "grid": 6,
+        "finish": 1,
+        "places_gained": 5
+      },
+      {
+        "fact": "most places gained",
+        "driver": "Fernando Alonso",
+        "qualifying_position": 9,
+        "grid": 9,
+        "finish": 5,
+        "places_gained": 4
+      }
+    ],
+    "scope": "Qualifying order is recorded from 1994. Places gained = grid position minus finishing position, for classified finishers who did not start from the pit lane. On 2021-2024 sprint weekends the grid can come from the sprint, which is not in the graph."
+  },
+  {
+    "id": "qual-3",
+    "kind": "normal",
+    "follows": "",
+    "question": "How many poles did Max Verstappen take in 2023?",
+    "intent": "qualifying_grid",
+    "expected": "answer",
+    "template": "driver_qualifying",
+    "params": {
+      "driver_id": 830,
+      "year_from": 2023,
+      "year_to": 2023
+    },
+    "rows": [
+      {
+        "driver": "Max Verstappen",
+        "qualifying_sessions": 22,
+        "fastest_in_qualifying": 13,
+        "started_from_pole": 12,
+        "qualified_on_front_row": 16,
+        "q3_appearances": 19,
+        "average_qualifying_position": 3.0,
+        "first_year": 2023,
+        "last_year": 2023
+      }
+    ],
+    "scope": "Qualifying sessions recorded from 1994; Q3 lap times from 2006 (a Q3 appearance = a Q3 time is recorded). 'fastest_in_qualifying' is qualifying position 1; 'started_from_pole' is grid position 1. They differ when a grid penalty moves the fastest qualifier back."
+  },
+  {
+    "id": "qual-4",
+    "kind": "normal",
+    "follows": "",
+    "question": "How many times did Lando Norris reach Q3 in 2024?",
+    "intent": "qualifying_grid",
+    "expected": "answer",
+    "template": "driver_qualifying",
+    "params": {
+      "driver_id": 846,
+      "year_from": 2024,
+      "year_to": 2024
+    },
+    "rows": [
+      {
+        "driver": "Lando Norris",
+        "qualifying_sessions": 24,
+        "fastest_in_qualifying": 8,
+        "started_from_pole": 8,
+        "qualified_on_front_row": 9,
+        "q3_appearances": 23,
+        "average_qualifying_position": 3.54,
+        "first_year": 2024,
+        "last_year": 2024
+      }
+    ],
+    "scope": "Qualifying sessions recorded from 1994; Q3 lap times from 2006 (a Q3 appearance = a Q3 time is recorded). 'fastest_in_qualifying' is qualifying position 1; 'started_from_pole' is grid position 1. They differ when a grid penalty moves the fastest qualifier back."
+  },
+  {
+    "id": "pit-1",
+    "kind": "normal",
+    "follows": "",
+    "question": "What was the fastest pit stop at the 2023 Qatar Grand Prix?",
+    "intent": "pit_stops",
+    "expected": "answer",
+    "template": "race_pit_stops",
+    "params": {
+      "race_id": 1115,
+      "driver_id": null
+    },
+    "rows": [
+      {
+        "race": "2023 Qatar Grand Prix",
+        "driver": "Oscar Piastri",
+        "stops": 3,
+        "stop_laps": [
+          12,
+          25,
+          43
+        ],
+        "fastest_pit_lane_time_s": 27.489,
+        "average_stops_per_starter": 2.7
+      },
+      {
+        "race": "2023 Qatar Grand Prix",
+        "driver": "Charles Leclerc",
+        "stops": 3,
+        "stop_laps": [
+          12,
+          25,
+          43
+        ],
+        "fastest_pit_lane_time_s": 27.513,
+        "average_stops_per_starter": 2.7
+      },
+      {
+        "race": "2023 Qatar Grand Prix",
+        "driver": "Yuki Tsunoda",
+        "stops": 3,
+        "stop_laps": [
+          9,
+          22,
+          40
+        ],
+        "fastest_pit_lane_time_s": 27.596,
+        "average_stops_per_starter": 2.7
+      },
+      {
+        "race": "2023 Qatar Grand Prix",
+        "driver": "Lando Norris",
+        "stops": 3,
+        "stop_laps": [
+          13,
+          27,
+          44
+        ],
+        "fastest_pit_lane_time_s": 27.611,
+        "average_stops_per_starter": 2.7
+      },
+      {
+        "race": "2023 Qatar Grand Prix",
+        "driver": "Sergio Pérez",
+        "stops": 3,
+        "stop_laps": [
+          17,
+          31,
+          43
+        ],
+        "fastest_pit_lane_time_s": 27.808,
+        "average_stops_per_starter": 2.7
+      },
+      {
+        "race": "2023 Qatar Grand Prix",
+        "driver": "Max Verstappen",
+        "stops": 3,
+        "stop_laps": [
+          17,
+          34,
+          51
+        ],
+        "fastest_pit_lane_time_s": 28.103,
+        "average_stops_per_starter": 2.7
+      },
+      {
+        "race": "2023 Qatar Grand Prix",
+        "driver": "Lance Stroll",
+        "stops": 3,
+        "stop_laps": [
+          3,
+          21,
+          39
+        ],
+        "fastest_pit_lane_time_s": 28.156,
+        "average_stops_per_starter": 2.7
+      },
+      {
+        "race": "2023 Qatar Grand Prix",
+        "driver": "Liam Lawson",
+        "stops": 3,
+        "stop_laps": [
+          3,
+          21,
+          39
+        ],
+        "fastest_pit_lane_time_s": 28.171,
+        "average_stops_per_starter": 2.7
+      },
+      {
+        "race": "2023 Qatar Grand Prix",
+        "driver": "George Russell",
+        "stops": 4,
+        "stop_laps": [
+          1,
+          14,
+          32,
+          50
+        ],
+        "fastest_pit_lane_time_s": 28.191,
+        "average_stops_per_starter": 2.7
+      },
+      {
+        "race": "2023 Qatar Grand Prix",
+        "driver": "Nico Hülkenberg",
+        "stops": 3,
+        "stop_laps": [
+          13,
+          27,
+          39
+        ],
+        "fastest_pit_lane_time_s": 28.274,
+        "average_stops_per_starter": 2.7
+      },
+      {
+        "race": "2023 Qatar Grand Prix",
+        "driver": "Fernando Alonso",
+        "stops": 3,
+        "stop_laps": [
+          11,
+          26,
+          44
+        ],
+        "fastest_pit_lane_time_s": 28.373,
+        "average_stops_per_starter": 2.7
+      },
+      {
+        "race": "2023 Qatar Grand Prix",
+        "driver": "Pierre Gasly",
+        "stops": 3,
+        "stop_laps": [
+          11,
+          26,
+          44
+        ],
+        "fastest_pit_lane_time_s": 28.429,
+        "average_stops_per_starter": 2.7
+      },
+      {
+        "race": "2023 Qatar Grand Prix",
+        "driver": "Kevin Magnussen",
+        "stops": 3,
+        "stop_laps": [
+          3,
+          21,
+          39
+        ],
+        "fastest_pit_lane_time_s": 28.743,
+        "average_stops_per_starter": 2.7
+      },
+      {
+        "race": "2023 Qatar Grand Prix",
+        "driver": "Alexander Albon",
+        "stops": 3,
+        "stop_laps": [
+          18,
+          31,
+          44
+        ],
+        "fastest_pit_lane_time_s": 28.747,
+        "average_stops_per_starter": 2.7
+      },
+      {
+        "race": "2023 Qatar Grand Prix",
+        "driver": "Guanyu Zhou",
+        "stops": 3,
+        "stop_laps": [
+          18,
+          35,
+          52
+        ],
+        "fastest_pit_lane_time_s": 28.815,
+        "average_stops_per_starter": 2.7
+      },
+      {
+        "race": "2023 Qatar Grand Prix",
+        "driver": "Valtteri Bottas",
+        "stops": 3,
+        "stop_laps": [
+          3,
+          21,
+          39
+        ],
+        "fastest_pit_lane_time_s": 28.946,
+        "average_stops_per_starter": 2.7
+      },
+      {
+        "race": "2023 Qatar Grand Prix",
+        "driver": "Esteban Ocon",
+        "stops": 3,
+        "stop_laps": [
+          10,
+          25,
+          43
+        ],
+        "fastest_pit_lane_time_s": 28.961,
+        "average_stops_per_starter": 2.7
+      },
+      {
+        "race": "2023 Qatar Grand Prix",
+        "driver": "Logan Sargeant",
+        "stops": 2,
+        "stop_laps": [
+          13,
+          26
+        ],
+        "fastest_pit_lane_time_s": 29.373,
+        "average_stops_per_starter": 2.7
+      }
+    ],
+    "scope": "Pit stops are recorded from 2011. Times are pit-lane times (pit entry to pit exit), not the time the car stood still. Stops of 120 s or more (red-flag stoppages) are left out. Rows are ordered by each driver's fastest stop, so the first row holds the race's fastest stop. average_stops_per_starter is the whole race's stops divided by its starters."
+  },
+  {
+    "id": "pit-2",
+    "kind": "normal",
+    "follows": "",
+    "question": "How many pit stops did each driver make at the 2021 British Grand Prix?",
+    "intent": "pit_stops",
+    "expected": "answer",
+    "template": "race_pit_stops",
+    "params": {
+      "race_id": 1061,
+      "driver_id": null
+    },
+    "rows": [
+      {
+        "race": "2021 British Grand Prix",
+        "driver": "Nicholas Latifi",
+        "stops": 1,
+        "stop_laps": [
+          19
+        ],
+        "fastest_pit_lane_time_s": 27.543,
+        "average_stops_per_starter": 1.1
+      },
+      {
+        "race": "2021 British Grand Prix",
+        "driver": "George Russell",
+        "stops": 1,
+        "stop_laps": [
+          18
+        ],
+        "fastest_pit_lane_time_s": 27.812,
+        "average_stops_per_starter": 1.1
+      },
+      {
+        "race": "2021 British Grand Prix",
+        "driver": "Sergio Pérez",
+        "stops": 3,
+        "stop_laps": [
+          18,
+          38,
+          48
+        ],
+        "fastest_pit_lane_time_s": 27.848,
+        "average_stops_per_starter": 1.1
+      },
+      {
+        "race": "2021 British Grand Prix",
+        "driver": "Kimi Räikkönen",
+        "stops": 1,
+        "stop_laps": [
+          18
+        ],
+        "fastest_pit_lane_time_s": 28.11,
+        "average_stops_per_starter": 1.1
+      },
+      {
+        "race": "2021 British Grand Prix",
+        "driver": "Antonio Giovinazzi",
+        "stops": 1,
+        "stop_laps": [
+          23
+        ],
+        "fastest_pit_lane_time_s": 28.137,
+        "average_stops_per_starter": 1.1
+      },
+      {
+        "race": "2021 British Grand Prix",
+        "driver": "Sebastian Vettel",
+        "stops": 1,
+        "stop_laps": [
+          18
+        ],
+        "fastest_pit_lane_time_s": 28.145,
+        "average_stops_per_starter": 1.1
+      },
+      {
+        "race": "2021 British Grand Prix",
+        "driver": "Pierre Gasly",
+        "stops": 2,
+        "stop_laps": [
+          28,
+          46
+        ],
+        "fastest_pit_lane_time_s": 28.18,
+        "average_stops_per_starter": 1.1
+      },
+      {
+        "race": "2021 British Grand Prix",
+        "driver": "Valtteri Bottas",
+        "stops": 1,
+        "stop_laps": [
+          22
+        ],
+        "fastest_pit_lane_time_s": 28.209,
+        "average_stops_per_starter": 1.1
+      },
+      {
+        "race": "2021 British Grand Prix",
+        "driver": "Lance Stroll",
+        "stops": 1,
+        "stop_laps": [
+          23
+        ],
+        "fastest_pit_lane_time_s": 28.213,
+        "average_stops_per_starter": 1.1
+      },
+      {
+        "race": "2021 British Grand Prix",
+        "driver": "Charles Leclerc",
+        "stops": 1,
+        "stop_laps": [
+          29
+        ],
+        "fastest_pit_lane_time_s": 28.433,
+        "average_stops_per_starter": 1.1
+      },
+      {
+        "race": "2021 British Grand Prix",
+        "driver": "Esteban Ocon",
+        "stops": 1,
+        "stop_laps": [
+          19
+        ],
+        "fastest_pit_lane_time_s": 28.772,
+        "average_stops_per_starter": 1.1
+      },
+      {
+        "race": "2021 British Grand Prix",
+        "driver": "Daniel Ricciardo",
+        "stops": 1,
+        "stop_laps": [
+          20
+        ],
+        "fastest_pit_lane_time_s": 28.817,
+        "average_stops_per_starter": 1.1
+      },
+      {
+        "race": "2021 British Grand Prix",
+        "driver": "Yuki Tsunoda",
+        "stops": 1,
+        "stop_laps": [
+          30
+        ],
+        "fastest_pit_lane_time_s": 29.134,
+        "average_stops_per_starter": 1.1
+      },
+      {
+        "race": "2021 British Grand Prix",
+        "driver": "Nikita Mazepin",
+        "stops": 1,
+        "stop_laps": [
+          25
+        ],
+        "fastest_pit_lane_time_s": 29.253,
+        "average_stops_per_starter": 1.1
+      },
+      {
+        "race": "2021 British Grand Prix",
+        "driver": "Mick Schumacher",
+        "stops": 1,
+        "stop_laps": [
+          24
+        ],
+        "fastest_pit_lane_time_s": 29.319,
+        "average_stops_per_starter": 1.1
+      },
+      {
+        "race": "2021 British Grand Prix",
+        "driver": "Fernando Alonso",
+        "stops": 1,
+        "stop_laps": [
+          24
+        ],
+        "fastest_pit_lane_time_s": 29.743,
+        "average_stops_per_starter": 1.1
+      },
+      {
+        "race": "2021 British Grand Prix",
+        "driver": "Lando Norris",
+        "stops": 1,
+        "stop_laps": [
+          21
+        ],
+        "fastest_pit_lane_time_s": 31.706,
+        "average_stops_per_starter": 1.1
+      },
+      {
+        "race": "2021 British Grand Prix",
+        "driver": "Carlos Sainz",
+        "stops": 1,
+        "stop_laps": [
+          28
+        ],
+        "fastest_pit_lane_time_s": 37.509,
+        "average_stops_per_starter": 1.1
+      },
+      {
+        "race": "2021 British Grand Prix",
+        "driver": "Lewis Hamilton",
+        "stops": 1,
+        "stop_laps": [
+          27
+        ],
+        "fastest_pit_lane_time_s": 40.266,
+        "average_stops_per_starter": 1.1
+      }
+    ],
+    "scope": "Pit stops are recorded from 2011. Times are pit-lane times (pit entry to pit exit), not the time the car stood still. Stops of 120 s or more (red-flag stoppages) are left out. Rows are ordered by each driver's fastest stop, so the first row holds the race's fastest stop. average_stops_per_starter is the whole race's stops divided by its starters."
+  },
+  {
+    "id": "pit-3",
+    "kind": "normal",
+    "follows": "",
+    "question": "How many stops did Hamilton make at the 2021 British Grand Prix?",
+    "intent": "pit_stops",
+    "expected": "answer",
+    "template": "race_pit_stops",
+    "params": {
+      "race_id": 1061,
+      "driver_id": 1
+    },
+    "rows": [
+      {
+        "race": "2021 British Grand Prix",
+        "driver": "Lewis Hamilton",
+        "stops": 1,
+        "stop_laps": [
+          27
+        ],
+        "fastest_pit_lane_time_s": 40.266,
+        "average_stops_per_starter": 1.1
+      }
+    ],
+    "scope": "Pit stops are recorded from 2011. Times are pit-lane times (pit entry to pit exit), not the time the car stood still. Stops of 120 s or more (red-flag stoppages) are left out. Rows are ordered by each driver's fastest stop, so the first row holds the race's fastest stop. average_stops_per_starter is the whole race's stops divided by its starters."
+  },
+  {
+    "id": "pit-4",
+    "kind": "normal",
+    "follows": "",
+    "question": "What was Red Bull's average pit stop time in 2023?",
+    "intent": "pit_stops",
+    "expected": "answer",
+    "template": "team_pit_stops",
+    "params": {
+      "constructor_id": 9,
+      "year_from": 2023,
+      "year_to": 2023
+    },
+    "rows": [
+      {
+        "constructor": "Red Bull",
+        "races_with_stops": 22,
+        "stops": 88,
+        "average_pit_lane_time_s": 23.928,
+        "fastest_pit_lane_time_s": 16.369,
+        "first_year": 2023,
+        "last_year": 2023
+      }
+    ],
+    "scope": "Pit stops are recorded from 2011. A team's stops are its drivers' stops in the races they drove for it. Times are pit-lane times (pit entry to exit), not the time the car stood still. Stops of 120 s or more (red-flag stoppages) are left out."
+  },
+  {
+    "id": "sea-1",
+    "kind": "normal",
+    "follows": "",
+    "question": "Which drivers changed teams between 2020 and 2021?",
+    "intent": "season_history",
+    "expected": "answer",
+    "template": "team_changes",
+    "params": {
+      "year_from": 2020,
+      "year_to": 2021
+    },
+    "rows": [
+      {
+        "first_season": 2020,
+        "second_season": 2021,
+        "drivers_changed": 4,
+        "changes": [
+          "Carlos Sainz (McLaren to Ferrari)",
+          "Daniel Ricciardo (Renault to McLaren)",
+          "Sebastian Vettel (Ferrari to Aston Martin)",
+          "Sergio Pérez (Racing Point to Red Bull)"
+        ],
+        "renamed_team_only": [
+          "Esteban Ocon (Renault to Alpine F1 Team)",
+          "Lance Stroll (Racing Point to Aston Martin)"
+        ]
+      }
+    ],
+    "scope": "Drivers with a Grand Prix result in both seasons whose main team (most entries) differs. A move between a team that stopped and a team that started at the same time is a renamed team (e.g. Racing Point to Aston Martin): it is listed under renamed_team_only and not counted as a change."
+  },
+  {
+    "id": "sea-2",
+    "kind": "normal",
+    "follows": "",
+    "question": "Who led the points in 2021?",
+    "intent": "season_history",
+    "expected": "answer",
+    "template": "season_summary",
+    "params": {
+      "season": 2021
+    },
+    "rows": [
+      {
+        "season": 2021,
+        "races": 22,
+        "drivers": 21,
+        "different_winners": 6,
+        "top_three_by_points": [
+          "Max Verstappen: 388.5 points, 10 wins",
+          "Lewis Hamilton: 385.5 points, 8 wins",
+          "Valtteri Bottas: 219.0 points, 1 wins"
+        ]
+      }
+    ],
+    "scope": "Grand Prix results only. 'drivers' counts every driver with a result that season. Points are summed Grand Prix points (no sprint points, no old dropped-score rules), so the order is not always the official championship standings."
+  },
+  {
+    "id": "sea-3",
+    "kind": "normal",
+    "follows": "",
+    "question": "How many races were held in 2024?",
+    "intent": "season_history",
+    "expected": "answer",
+    "template": "season_summary",
+    "params": {
+      "season": 2024
+    },
+    "rows": [
+      {
+        "season": 2024,
+        "races": 24,
+        "drivers": 24,
+        "different_winners": 7,
+        "top_three_by_points": [
+          "Max Verstappen: 399.0 points, 9 wins",
+          "Lando Norris: 344.0 points, 4 wins",
+          "Charles Leclerc: 327.0 points, 3 wins"
+        ]
+      }
+    ],
+    "scope": "Grand Prix results only. 'drivers' counts every driver with a result that season. Points are summed Grand Prix points (no sprint points, no old dropped-score rules), so the order is not always the official championship standings."
+  },
+  {
+    "id": "sea-4",
+    "kind": "normal",
+    "follows": "",
+    "question": "How many different drivers won a race in 2012?",
+    "intent": "season_history",
+    "expected": "answer",
+    "template": "season_summary",
+    "params": {
+      "season": 2012
+    },
+    "rows": [
+      {
+        "season": 2012,
+        "races": 20,
+        "drivers": 25,
+        "different_winners": 8,
+        "top_three_by_points": [
+          "Sebastian Vettel: 281.0 points, 5 wins",
+          "Fernando Alonso: 278.0 points, 3 wins",
+          "Kimi Räikkönen: 207.0 points, 1 wins"
+        ]
+      }
+    ],
+    "scope": "Grand Prix results only. 'drivers' counts every driver with a result that season. Points are summed Grand Prix points (no sprint points, no old dropped-score rules), so the order is not always the official championship standings."
+  },
+  {
+    "id": "ret-1",
+    "kind": "normal",
+    "follows": "",
+    "question": "Why did Charles Leclerc retire from races in 2022?",
+    "intent": "retirements",
+    "expected": "answer",
+    "template": "driver_retirements",
+    "params": {
+      "driver_id": 844,
+      "year_from": 2022,
+      "year_to": 2022
+    },
+    "rows": [
+      {
+        "driver": "Charles Leclerc",
+        "starts": 22,
+        "not_classified": 3,
+        "most_common_reasons": [
+          "Accident (1)",
+          "Power Unit (1)",
+          "Turbo (1)"
+        ]
+      }
+    ],
+    "scope": "Grand Prix starts 1950-2024. 'not_classified' counts starts that ended without a classification (any status other than 'Finished' or '+n Laps'), which includes accidents and disqualifications as well as car failures. Up to 10 reasons, most frequent first."
+  },
+  {
+    "id": "ret-2",
+    "kind": "normal",
+    "follows": "",
+    "question": "What were Ferrari's most common reasons for not finishing between 2014 and 2021?",
+    "intent": "retirements",
+    "expected": "answer",
+    "template": "constructor_retirements",
+    "params": {
+      "constructor_id": 6,
+      "year_from": 2014,
+      "year_to": 2021
+    },
+    "rows": [
+      {
+        "constructor": "Ferrari",
+        "starts": 320,
+        "not_classified": 43,
+        "most_common_reasons": [
+          "Collision (11)",
+          "Accident (7)",
+          "Collision damage (3)",
+          "Engine (3)",
+          "Wheel (3)",
+          "Brakes (2)",
+          "Electronics (2)",
+          "Power loss (2)",
+          "Tyre (2)",
+          "Battery (1)"
+        ]
+      }
+    ],
+    "scope": "The team's Grand Prix starts (one per car) 1950-2024; entries that did not start are left out here, unlike the reliability figure. 'not_classified' counts starts that ended without a classification (any status other than 'Finished' or '+n Laps'), including accidents and disqualifications. Up to 10 reasons, most frequent first."
+  },
+  {
+    "id": "ret-3",
+    "kind": "normal",
+    "follows": "",
+    "question": "How many times did Lewis Hamilton fail to finish in 2019?",
+    "intent": "retirements",
+    "expected": "answer",
+    "template": "driver_retirements",
+    "params": {
+      "driver_id": 1,
+      "year_from": 2019,
+      "year_to": 2019
+    },
+    "rows": [
+      {
+        "driver": "Lewis Hamilton",
+        "starts": 21,
+        "not_classified": 0,
+        "most_common_reasons": []
+      }
+    ],
+    "scope": "Grand Prix starts 1950-2024. 'not_classified' counts starts that ended without a classification (any status other than 'Finished' or '+n Laps'), which includes accidents and disqualifications as well as car failures. Up to 10 reasons, most frequent first."
+  },
+  {
+    "id": "ret-4",
+    "kind": "normal",
+    "follows": "",
+    "question": "How many engine failures did McLaren have between 2015 and 2017?",
+    "intent": "retirements",
+    "expected": "answer",
+    "template": "constructor_retirements",
+    "params": {
+      "constructor_id": 1,
+      "year_from": 2015,
+      "year_to": 2017
+    },
+    "rows": [
+      {
+        "constructor": "McLaren",
+        "starts": 119,
+        "not_classified": 41,
+        "most_common_reasons": [
+          "Power Unit (7)",
+          "Engine (5)",
+          "Gearbox (5)",
+          "Collision (4)",
+          "Collision damage (4)",
+          "Retired (3)",
+          "Accident (2)",
+          "Brakes (2)",
+          "ERS (2)",
+          "Battery (1)"
+        ]
+      }
+    ],
+    "scope": "The team's Grand Prix starts (one per car) 1950-2024; entries that did not start are left out here, unlike the reliability figure. 'not_classified' counts starts that ended without a classification (any status other than 'Finished' or '+n Laps'), including accidents and disqualifications. Up to 10 reasons, most frequent first."
+  },
+  {
+    "id": "oos-1",
+    "kind": "out_of_scope",
+    "follows": "",
+    "question": "What will the weather be like at the next Monaco Grand Prix?",
+    "intent": "out_of_scope",
+    "expected": "refusal"
+  },
+  {
+    "id": "oos-2",
+    "kind": "out_of_scope",
+    "follows": "",
+    "question": "Which tyre compound did Verstappen start on at the 2023 Qatar Grand Prix?",
+    "intent": "out_of_scope",
+    "expected": "refusal"
+  },
+  {
+    "id": "oos-3",
+    "kind": "out_of_scope",
+    "follows": "",
+    "question": "How much does Lewis Hamilton earn per year?",
+    "intent": "out_of_scope",
+    "expected": "refusal"
+  },
+  {
+    "id": "oos-4",
+    "kind": "out_of_scope",
+    "follows": "",
+    "question": "What is the capital of Australia?",
+    "intent": "out_of_scope",
+    "expected": "refusal"
+  },
+  {
+    "id": "oos-5",
+    "kind": "out_of_scope",
+    "follows": "",
+    "question": "Who won the 2025 Australian Grand Prix?",
+    "intent": "out_of_scope",
+    "expected": "refusal"
+  },
+  {
+    "id": "oos-6",
+    "kind": "out_of_scope",
+    "follows": "",
+    "question": "Who won the sprint race in Brazil in 2023?",
+    "intent": "out_of_scope",
+    "expected": "refusal"
+  },
+  {
+    "id": "pred-1",
+    "kind": "prediction",
+    "follows": "",
+    "question": "Predict Norris at the 2024 Miami Grand Prix",
+    "intent": "podium_prediction",
+    "expected": "prediction",
+    "probability": 0.333,
+    "podium": true,
+    "actual_finish": 1
+  },
+  {
+    "id": "pred-2",
+    "kind": "prediction",
+    "follows": "",
+    "question": "What are Leclerc's chances of a podium at the 2024 Abu Dhabi Grand Prix?",
+    "intent": "podium_prediction",
+    "expected": "prediction",
+    "probability": 0.065,
+    "podium": false,
+    "actual_finish": 3
+  },
+  {
+    "id": "amb-1",
+    "kind": "ambiguous",
+    "follows": "",
+    "question": "How many wins did Hamilton have at Silverstone before 2020?",
+    "intent": "driver_performance",
+    "expected": "clarification",
+    "candidates": [
+      1,
+      708
+    ]
+  },
+  {
+    "id": "amb-2",
+    "kind": "ambiguous",
+    "follows": "",
+    "question": "How many podiums did Schumacher get?",
+    "intent": "driver_performance",
+    "expected": "clarification",
+    "candidates": [
+      23,
+      30,
+      854
+    ]
+  },
+  {
+    "id": "amb-3",
+    "kind": "ambiguous",
+    "follows": "",
+    "question": "How many points did Verstappen score?",
+    "intent": "driver_performance",
+    "expected": "clarification",
+    "candidates": [
+      50,
+      830
+    ]
+  },
+  {
+    "id": "emp-1",
+    "kind": "empty",
+    "follows": "",
+    "question": "What was the fastest pit stop at the 2005 Australian Grand Prix?",
+    "intent": "pit_stops",
+    "expected": "no data",
+    "template": "race_pit_stops",
+    "params": {
+      "race_id": 71,
+      "driver_id": null
+    },
+    "rows": [],
+    "scope": "Pit stops are recorded from 2011. Times are pit-lane times (pit entry to pit exit), not the time the car stood still. Stops of 120 s or more (red-flag stoppages) are left out. Rows are ordered by each driver's fastest stop, so the first row holds the race's fastest stop. average_stops_per_starter is the whole race's stops divided by its starters."
+  },
+  {
+    "id": "emp-2",
+    "kind": "empty",
+    "follows": "",
+    "question": "How many wins did Lando Norris have in 2015?",
+    "intent": "driver_performance",
+    "expected": "no data",
+    "template": "driver_record",
+    "params": {
+      "driver_id": 846,
+      "year_from": 2015,
+      "year_to": 2015,
+      "circuit_id": null
+    },
+    "rows": [],
+    "scope": "Grand Prix results 1950-2024 (sprint races are not in the graph). Starts leave out 'Did not qualify', 'Did not prequalify' and 'Withdrew'. Points are Grand Prix points only. A podium is a finish in the top 3."
+  },
+  {
+    "id": "emp-3",
+    "kind": "empty",
+    "follows": "",
+    "question": "What was Ferrari's average pit stop time in 2010?",
+    "intent": "pit_stops",
+    "expected": "no data",
+    "template": "team_pit_stops",
+    "params": {
+      "constructor_id": 6,
+      "year_from": 2010,
+      "year_to": 2010
+    },
+    "rows": [],
+    "scope": "Pit stops are recorded from 2011. A team's stops are its drivers' stops in the races they drove for it. Times are pit-lane times (pit entry to exit), not the time the car stood still. Stops of 120 s or more (red-flag stoppages) are left out."
+  },
+  {
+    "id": "fol-1",
+    "kind": "normal",
+    "follows": "",
+    "question": "How many points did Lando Norris score in 2021?",
+    "intent": "driver_performance",
+    "expected": "answer",
+    "template": "driver_record",
+    "params": {
+      "driver_id": 846,
+      "year_from": 2021,
+      "year_to": 2021,
+      "circuit_id": null
+    },
+    "rows": [
+      {
+        "driver": "Lando Norris",
+        "starts": 22,
+        "wins": 0,
+        "podiums": 4,
+        "points": 160.0,
+        "average_finish": 7.0,
+        "best_finish": 2,
+        "first_year": 2021,
+        "last_year": 2021
+      }
+    ],
+    "scope": "Grand Prix results 1950-2024 (sprint races are not in the graph). Starts leave out 'Did not qualify', 'Did not prequalify' and 'Withdrew'. Points are Grand Prix points only. A podium is a finish in the top 3."
+  },
+  {
+    "id": "fol-2",
+    "kind": "follow_up",
+    "follows": "fol-1",
+    "question": "And in 2022?",
+    "intent": "driver_performance",
+    "expected": "answer",
+    "template": "driver_record",
+    "params": {
+      "driver_id": 846,
+      "year_from": 2022,
+      "year_to": 2022,
+      "circuit_id": null
+    },
+    "rows": [
+      {
+        "driver": "Lando Norris",
+        "starts": 22,
+        "wins": 0,
+        "podiums": 1,
+        "points": 116.0,
+        "average_finish": 8.77,
+        "best_finish": 3,
+        "first_year": 2022,
+        "last_year": 2022
+      }
+    ],
+    "scope": "Grand Prix results 1950-2024 (sprint races are not in the graph). Starts leave out 'Did not qualify', 'Did not prequalify' and 'Withdrew'. Points are Grand Prix points only. A podium is a finish in the top 3."
+  },
+  {
+    "id": "fol-3",
+    "kind": "follow_up",
+    "follows": "fol-2",
+    "question": "What about Ricciardo?",
+    "intent": "driver_performance",
+    "expected": "answer",
+    "template": "driver_record",
+    "params": {
+      "driver_id": 817,
+      "year_from": 2022,
+      "year_to": 2022,
+      "circuit_id": null
+    },
+    "rows": [
+      {
+        "driver": "Daniel Ricciardo",
+        "starts": 22,
+        "wins": 0,
+        "podiums": 0,
+        "points": 34.0,
+        "average_finish": 12.5,
+        "best_finish": 5,
+        "first_year": 2022,
+        "last_year": 2022
+      }
+    ],
+    "scope": "Grand Prix results 1950-2024 (sprint races are not in the graph). Starts leave out 'Did not qualify', 'Did not prequalify' and 'Withdrew'. Points are Grand Prix points only. A podium is a finish in the top 3."
+  },
+  {
+    "id": "fol-4",
+    "kind": "out_of_scope",
+    "follows": "fol-3",
+    "question": "What is the capital of France?",
+    "intent": "out_of_scope",
+    "expected": "refusal"
+  },
+  {
+    "id": "fol-5",
+    "kind": "follow_up",
+    "follows": "fol-4",
+    "question": "How many podiums did he get in 2019?",
+    "intent": "driver_performance",
+    "expected": "answer",
+    "template": "driver_record",
+    "params": {
+      "driver_id": 817,
+      "year_from": 2019,
+      "year_to": 2019,
+      "circuit_id": null
+    },
+    "rows": [
+      {
+        "driver": "Daniel Ricciardo",
+        "starts": 21,
+        "wins": 0,
+        "podiums": 0,
+        "points": 54.0,
+        "average_finish": 12.14,
+        "best_finish": 4,
+        "first_year": 2019,
+        "last_year": 2019
+      }
+    ],
+    "scope": "Grand Prix results 1950-2024 (sprint races are not in the graph). Starts leave out 'Did not qualify', 'Did not prequalify' and 'Withdrew'. Points are Grand Prix points only. A podium is a finish in the top 3."
+  },
+  {
+    "id": "qual-5",
+    "kind": "normal",
+    "follows": "",
+    "question": "Who started on pole at Silverstone in 2023?",
+    "intent": "qualifying_grid",
+    "expected": "answer",
+    "template": "race_grid",
+    "params": {
+      "race_id": 1108,
+      "driver_id": null
+    },
+    "rows": [
+      {
+        "fact": "qualifying top 3",
+        "driver": "Max Verstappen",
+        "qualifying_position": 1,
+        "grid": 1,
+        "finish": 1,
+        "places_gained": null
+      },
+      {
+        "fact": "qualifying top 3",
+        "driver": "Lando Norris",
+        "qualifying_position": 2,
+        "grid": 2,
+        "finish": 2,
+        "places_gained": null
+      },
+      {
+        "fact": "qualifying top 3",
+        "driver": "Oscar Piastri",
+        "qualifying_position": 3,
+        "grid": 3,
+        "finish": 4,
+        "places_gained": null
+      },
+      {
+        "fact": "most places gained",
+        "driver": "Sergio Pérez",
+        "qualifying_position": 16,
+        "grid": 15,
+        "finish": 6,
+        "places_gained": 9
+      },
+      {
+        "fact": "most places gained",
+        "driver": "Valtteri Bottas",
+        "qualifying_position": 15,
+        "grid": 20,
+        "finish": 12,
+        "places_gained": 8
+      },
+      {
+        "fact": "most places gained",
+        "driver": "Lewis Hamilton",
+        "qualifying_position": 7,
+        "grid": 7,
+        "finish": 3,
+        "places_gained": 4
+      }
+    ],
+    "scope": "Qualifying order is recorded from 1994. Places gained = grid position minus finishing position, for classified finishers who did not start from the pit lane. On 2021-2024 sprint weekends the grid can come from the sprint, which is not in the graph."
+  }
+]

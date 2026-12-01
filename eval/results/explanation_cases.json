@@ -1,0 +1,574 @@
+[
+  {
+    "case_id": "1",
+    "driver": "Lando Norris",
+    "race": "2024 Abu Dhabi Grand Prix",
+    "why": "MS1's inference example: predicted podium, finished 1st",
+    "probability": 0.691,
+    "podium": true,
+    "actual_finish": 1,
+    "actual_podium": true,
+    "row_found": true,
+    "base_value": -3.91,
+    "top_up": [
+      {
+        "label": "Grid position",
+        "value": 1.0,
+        "shap": 1.368,
+        "without_probability": 0.362
+      },
+      {
+        "label": "Qualifying position",
+        "value": 1.0,
+        "shap": 1.049,
+        "without_probability": 0.439
+      },
+      {
+        "label": "Team average best finish, last 10 races",
+        "value": 2.8,
+        "shap": 0.754,
+        "without_probability": 0.512
+      }
+    ],
+    "top_down": [
+      {
+        "label": "Team retirement rate, last 10 races",
+        "value": 0.0,
+        "shap": -0.292,
+        "without_probability": 0.749
+      },
+      {
+        "label": "Team podiums per race, last 10 races",
+        "value": 0.9,
+        "shap": -0.218,
+        "without_probability": 0.735
+      },
+      {
+        "label": "Driver retirement rate, last 10 races",
+        "value": 0.0,
+        "shap": -0.166,
+        "without_probability": 0.725
+      }
+    ],
+    "lime_r2": 0.47,
+    "facts": {
+      "driver_circuit_before": [
+        {
+          "driver": "Lando Norris",
+          "circuit": "Yas Marina Circuit",
+          "earlier_starts_here": 5,
+          "earlier_wins_here": 0,
+          "earlier_podiums_here": 0,
+          "best_finish_here": 5,
+          "podium_rate_here": 0.0
+        }
+      ],
+      "driver_season_before": [
+        {
+          "driver": "Lando Norris",
+          "season": 2024,
+          "earlier_starts_this_season": 23,
+          "points_so_far": 319.0,
+          "wins_so_far": 3,
+          "podiums_so_far": 12
+        }
+      ],
+      "team_season_before": [
+        {
+          "constructor": "McLaren",
+          "season": 2024,
+          "earlier_races_this_season": 23,
+          "entries": 46,
+          "classified_entries": 46,
+          "reliability_so_far": 1.0,
+          "points_so_far": 583.0,
+          "podiums_so_far": 20
+        }
+      ]
+    },
+    "explanation": "The model predicts a 69.1 % chance that Lando Norris will finish on the podium at the 2024 Abu Dhabi Grand Prix.  \nThe biggest boosts come from “Grid position = 1” (without it the probability would be about 36.2 %) and “Qualifying position = 1” (without it about 43.9 %). “Team average best finish, last 10 races = 2.80” also lifts the chance to roughly 51.2 % if removed.  \nThe main downward pushes are “Team retirement rate, last 10 races = 0.00” (without it the chance would rise to about 74.9 %), “Team podiums per race, last 10 races = 0.90” (about 73.5 %) and “Driver retirement rate, last 10 races = 0.00” (about 72.5 %).  \nThe model relies on features such as Grid position, Qualifying position, Team average best finish, Gap to the fastest qualifier, Driver podium rate, and Team points share to estimate the outcome.  \nThis is an estimate based on past races, not a certainty.",
+    "error": null,
+    "error_detail": null,
+    "model": "openai/gpt-oss-20b",
+    "latency_s": 22.42,
+    "input_tokens": 1261,
+    "output_tokens": 262,
+    "causal_words_found": [],
+    "cached": true,
+    "prompt": "PERSONA\nYou are a Formula 1 data analyst. You explain what a podium-prediction model says about one driver in one race to fans who are not technical.\n\nCONTEXT\nDriver: Lando Norris\nRace: 2024 Abu Dhabi Grand Prix\nPodium probability from the model: 69.1% (predicted class: podium; the model says podium from 17.1% up)\n\nFeature values used by the model:\n- Grid position = 1 (grid place)\n- Pit-lane start = 0 (flag (0 or 1))\n- Qualifying position = 1 (place)\n- Gap to the fastest qualifier = 0.00 (%)\n- Driver points share = 0.81 (fraction (0 to 1))\n- Driver championship position = 2 (place)\n- Team points share = 1.00 (fraction (0 to 1))\n- Team championship position = 1 (place)\n- First race of the season = 0 (flag (0 or 1))\n- Driver podium rate, last 10 races = 0.40 (fraction (0 to 1))\n- Driver average finish, last 10 races = 4.20 (place)\n- Driver retirement rate, last 10 races = 0.00 (fraction (0 to 1))\n- Rookie (first race) = 0 (flag (0 or 1))\n- Team podiums per race, last 10 races = 0.90 (podiums per race (0 to 2))\n- Team average best finish, last 10 races = 2.80 (place)\n- Team retirement rate, last 10 races = 0.00 (fraction (0 to 1))\n- Career starts = 127 (races)\n- Podium rate at this circuit = 0.00 (fraction (0 to 1))\n- First visit to this circuit = 0 (flag (0 or 1))\n\nStrongest pushes UP on the probability for this driver and race:\n- Grid position = 1: without this push the model would give about 36.2% instead of 69.1%\n- Qualifying position = 1: without this push the model would give about 43.9% instead of 69.1%\n- Team average best finish, last 10 races = 2.80: without this push the model would give about 51.2% instead of 69.1%\nStrongest pushes DOWN on the probability for this driver and race:\n- Team retirement rate, last 10 races = 0.00: without this push the model would give about 74.9% instead of 69.1%\n- Team podiums per race, last 10 races = 0.90: without this push the model would give about 73.5% instead of 69.1%\n- Driver retirement rate, last 10 races = 0.00: without this push the model would give about 72.5% instead of 69.1%\n\nAcross all training races, the model relies most on: Grid position (0.68), Qualifying position (0.52), Team average best finish, last 10 races (0.45), Gap to the fastest qualifier (0.30), Driver podium rate, last 10 races (0.24), Team points share (0.17).\n\nFacts from the knowledge graph, from races before this one:\n- The driver's Grand Prix starts at this circuit in races before the predicted race. -> driver: Lando Norris, circuit: Yas Marina Circuit, earlier_starts_here: 5, earlier_wins_here: 0, earlier_podiums_here: 0, best_finish_here: 5, podium_rate_here: 0.0\n- The driver's Grand Prix results earlier in the same season, before the predicted race (Grand Prix points only, no sprints). -> driver: Lando Norris, season: 2024, earlier_starts_this_season: 23, points_so_far: 319.0, wins_so_far: 3, podiums_so_far: 12\n- The team's Grand Prix entries earlier in the same season, before the predicted race. Reliability = share of entries classified. -> constructor: McLaren, season: 2024, earlier_races_this_season: 23, entries: 46, classified_entries: 46, reliability_so_far: 1.0, points_so_far: 583.0, podiums_so_far: 20\n\nTASK\nWrite a short explanation (4 to 6 sentences) of this prediction for a Formula 1 fan who is not technical.\n- Use only the facts in CONTEXT. Do not add any feature, value, race result or statistic that is not there.\n- Say which features pushed the probability up and which pushed it down, and roughly by how much: use the\n  \"without this push\" probabilities (for example \"without it, the model would give about 40% instead of 69%\").\n- A contribution shows what the model relies on; it is not a cause. Write \"the model relies on ...\" or\n  \"... is linked with a higher chance\". Never write that a feature caused the result, or that something\n  happened \"because of\" a feature.\n- Name each feature exactly as it is written in CONTEXT.\n- A value marked \"default\" is not known for this driver: never describe it as a fact about the driver.\n- The graph facts come from races before this one and are background only: they are not inputs of the model.\n- Do not use the words \"SHAP\" or \"log-odds\". End by saying that this is an estimate from past races, not a certainty."
+  },
+  {
+    "case_id": "2",
+    "driver": "Jack Doohan",
+    "race": "2024 Abu Dhabi Grand Prix",
+    "why": "MS1's inference example: a rookie predicted far from the podium",
+    "probability": 0.005,
+    "podium": false,
+    "actual_finish": 15,
+    "actual_podium": false,
+    "row_found": true,
+    "base_value": -3.91,
+    "top_up": [
+      {
+        "label": "Rookie (first race)",
+        "value": 1.0,
+        "shap": 1.421,
+        "without_probability": 0.001
+      },
+      {
+        "label": "Gap to the fastest qualifier",
+        "value": 1.8281978327985948,
+        "shap": 0.102,
+        "without_probability": 0.005
+      },
+      {
+        "label": "Team podiums per race, last 10 races",
+        "value": 0.2,
+        "shap": 0.03,
+        "without_probability": 0.005
+      }
+    ],
+    "top_down": [
+      {
+        "label": "Qualifying position",
+        "value": 20.0,
+        "shap": -0.913,
+        "without_probability": 0.013
+      },
+      {
+        "label": "Grid position",
+        "value": 17.0,
+        "shap": -0.779,
+        "without_probability": 0.011
+      },
+      {
+        "label": "Driver championship position",
+        "value": 23.0,
+        "shap": -0.287,
+        "without_probability": 0.007
+      }
+    ],
+    "lime_r2": 0.22,
+    "facts": {
+      "driver_circuit_before": [],
+      "driver_season_before": [],
+      "team_season_before": [
+        {
+          "constructor": "Alpine F1 Team",
+          "season": 2024,
+          "earlier_races_this_season": 23,
+          "entries": 46,
+          "classified_entries": 40,
+          "reliability_so_far": 0.87,
+          "points_so_far": 57.0,
+          "podiums_so_far": 2
+        }
+      ]
+    },
+    "explanation": "The model estimates Jack Doohan’s chance of finishing on the podium at the 2024 Abu Dhabi Grand Prix at about 0.5 %, classifying him as “no podium.”  The probability is pushed up by three features: Rookie (first race) = 1 (without it the model would give about 0.1 % instead of 0.5 %), Gap to the fastest qualifier = 1.83 (without it the model would give about 0.5 % instead of 0.5 %), and Team podiums per race, last 10 races = 0.20 (without it the model would give about 0.5 % instead of 0.5 %).  It is pushed down mainly by Qualifying position = 20 (without it the model would give about 1.3 % instead of 0.5 %) and Grid position = 17 (without it the model would give about 1.1 % instead of 0.5 %).  The model relies most on Grid position, Qualifying position, Team average best finish, last 10 races, Gap to the fastest qualifier, Driver podium rate, last 10 races, and Team points share.  This estimate comes from patterns seen in past races and is not a certainty.",
+    "error": null,
+    "error_detail": null,
+    "model": "openai/gpt-oss-20b",
+    "latency_s": 0.9,
+    "input_tokens": 1204,
+    "output_tokens": 287,
+    "causal_words_found": [],
+    "cached": true,
+    "prompt": "PERSONA\nYou are a Formula 1 data analyst. You explain what a podium-prediction model says about one driver in one race to fans who are not technical.\n\nCONTEXT\nDriver: Jack Doohan\nRace: 2024 Abu Dhabi Grand Prix\nPodium probability from the model: 0.5% (predicted class: no podium; the model says podium from 17.1% up)\n\nFeature values used by the model:\n- Grid position = 17 (grid place)\n- Pit-lane start = 0 (flag (0 or 1))\n- Qualifying position = 20 (place)\n- Gap to the fastest qualifier = 1.83 (%)\n- Driver points share = 0.00 (fraction (0 to 1))\n- Driver championship position = 23 (place)\n- Team points share = 0.09 (fraction (0 to 1))\n- Team championship position = 6 (place)\n- First race of the season = 0 (flag (0 or 1))\n- Driver podium rate, last 10 races = 0.00 (fraction (0 to 1) - default: training median, not known for this driver)\n- Driver average finish, last 10 races = 11.40 (place - default: training median, not known for this driver)\n- Driver retirement rate, last 10 races = 0.20 (fraction (0 to 1) - default: training median, not known for this driver)\n- Rookie (first race) = 1 (flag (0 or 1))\n- Team podiums per race, last 10 races = 0.20 (podiums per race (0 to 2))\n- Team average best finish, last 10 races = 10.30 (place)\n- Team retirement rate, last 10 races = 0.10 (fraction (0 to 1))\n- Career starts = 0 (races)\n- Podium rate at this circuit = 0.00 (fraction (0 to 1) - default: training median, not known for this driver)\n- First visit to this circuit = 1 (flag (0 or 1))\n\nStrongest pushes UP on the probability for this driver and race:\n- Rookie (first race) = 1: without this push the model would give about 0.1% instead of 0.5%\n- Gap to the fastest qualifier = 1.83: without this push the model would give about 0.5% instead of 0.5%\n- Team podiums per race, last 10 races = 0.20: without this push the model would give about 0.5% instead of 0.5%\nStrongest pushes DOWN on the probability for this driver and race:\n- Qualifying position = 20: without this push the model would give about 1.3% instead of 0.5%\n- Grid position = 17: without this push the model would give about 1.1% instead of 0.5%\n- Driver championship position = 23: without this push the model would give about 0.7% instead of 0.5%\n\nAcross all training races, the model relies most on: Grid position (0.68), Qualifying position (0.52), Team average best finish, last 10 races (0.45), Gap to the fastest qualifier (0.30), Driver podium rate, last 10 races (0.24), Team points share (0.17).\n\nFacts from the knowledge graph, from races before this one:\n- The driver's Grand Prix starts at this circuit in races before the predicted race. -> no earlier data\n- The driver's Grand Prix results earlier in the same season, before the predicted race (Grand Prix points only, no sprints). -> no earlier data\n- The team's Grand Prix entries earlier in the same season, before the predicted race. Reliability = share of entries classified. -> constructor: Alpine F1 Team, season: 2024, earlier_races_this_season: 23, entries: 46, classified_entries: 40, reliability_so_far: 0.87, points_so_far: 57.0, podiums_so_far: 2\n\nTASK\nWrite a short explanation (4 to 6 sentences) of this prediction for a Formula 1 fan who is not technical.\n- Use only the facts in CONTEXT. Do not add any feature, value, race result or statistic that is not there.\n- Say which features pushed the probability up and which pushed it down, and roughly by how much: use the\n  \"without this push\" probabilities (for example \"without it, the model would give about 40% instead of 69%\").\n- A contribution shows what the model relies on; it is not a cause. Write \"the model relies on ...\" or\n  \"... is linked with a higher chance\". Never write that a feature caused the result, or that something\n  happened \"because of\" a feature.\n- Name each feature exactly as it is written in CONTEXT.\n- A value marked \"default\" is not known for this driver: never describe it as a fact about the driver.\n- The graph facts come from races before this one and are background only: they are not inputs of the model.\n- Do not use the words \"SHAP\" or \"log-odds\". End by saying that this is an estimate from past races, not a certainty."
+  },
+  {
+    "case_id": "3",
+    "driver": "Max Verstappen",
+    "race": "2023 Belgian Grand Prix",
+    "why": "MS1's SHAP example: started 6th after a grid penalty and won",
+    "probability": 0.765,
+    "podium": true,
+    "actual_finish": 1,
+    "actual_podium": true,
+    "row_found": true,
+    "base_value": -3.91,
+    "top_up": [
+      {
+        "label": "Driver podium rate, last 10 races",
+        "value": 1.0,
+        "shap": 1.158,
+        "without_probability": 0.505
+      },
+      {
+        "label": "Qualifying position",
+        "value": 1.0,
+        "shap": 1.049,
+        "without_probability": 0.532
+      },
+      {
+        "label": "Team average best finish, last 10 races",
+        "value": 1.0,
+        "shap": 0.988,
+        "without_probability": 0.547
+      }
+    ],
+    "top_down": [
+      {
+        "label": "Team podiums per race, last 10 races",
+        "value": 1.5,
+        "shap": -0.43,
+        "without_probability": 0.833
+      },
+      {
+        "label": "Team retirement rate, last 10 races",
+        "value": 0.0,
+        "shap": -0.292,
+        "without_probability": 0.813
+      },
+      {
+        "label": "Driver retirement rate, last 10 races",
+        "value": 0.0,
+        "shap": -0.166,
+        "without_probability": 0.793
+      }
+    ],
+    "lime_r2": 0.47,
+    "facts": {
+      "driver_circuit_before": [
+        {
+          "driver": "Max Verstappen",
+          "circuit": "Circuit de Spa-Francorchamps",
+          "earlier_starts_here": 8,
+          "earlier_wins_here": 2,
+          "earlier_podiums_here": 4,
+          "best_finish_here": 1,
+          "podium_rate_here": 0.5
+        }
+      ],
+      "driver_season_before": [
+        {
+          "driver": "Max Verstappen",
+          "season": 2023,
+          "earlier_starts_this_season": 11,
+          "points_so_far": 267.0,
+          "wins_so_far": 9,
+          "podiums_so_far": 11
+        }
+      ],
+      "team_season_before": [
+        {
+          "constructor": "Red Bull",
+          "season": 2023,
+          "earlier_races_this_season": 11,
+          "entries": 22,
+          "classified_entries": 22,
+          "reliability_so_far": 1.0,
+          "points_so_far": 423.0,
+          "podiums_so_far": 17
+        }
+      ]
+    },
+    "explanation": "The model predicts a 76.5 % chance that Max Verstappen will finish on the podium at the 2023 Belgian Grand Prix.  \nThe biggest boosts come from **Driver podium rate, last 10 races = 1.00** (without it the model would give about 50.5 % instead of 76.5 %), **Qualifying position = 1** (without it the model would give about 53.2 % instead of 76.5 %), and **Team average best finish, last 10 races = 1.00** (without it the model would give about 54.7 % instead of 76.5 %).  \nThe main reductions come from **Team podiums per race, last 10 races = 1.50** (without it the model would give about 83.3 % instead of 76.5 %), **Team retirement rate, last 10 races = 0.00** (without it the model would give about 81.3 % instead of 76.5 %), and **Driver retirement rate, last 10 races = 0.00** (without it the model would give about 79.3 % instead of 76.5 %).  \nThe model relies most on **Grid position**, **Qualifying position**, **Team average best finish, last 10 races**, **Gap to the fastest qualifier**, **Driver podium rate, last 10 races**, and **Team points share**.  \nThis estimate comes from patterns seen in past races, so it is not a certainty.",
+    "error": null,
+    "error_detail": null,
+    "model": "openai/gpt-oss-20b",
+    "latency_s": 0.9,
+    "input_tokens": 1272,
+    "output_tokens": 348,
+    "causal_words_found": [],
+    "cached": true,
+    "prompt": "PERSONA\nYou are a Formula 1 data analyst. You explain what a podium-prediction model says about one driver in one race to fans who are not technical.\n\nCONTEXT\nDriver: Max Verstappen\nRace: 2023 Belgian Grand Prix\nPodium probability from the model: 76.5% (predicted class: podium; the model says podium from 17.1% up)\n\nFeature values used by the model:\n- Grid position = 6 (grid place)\n- Pit-lane start = 0 (flag (0 or 1))\n- Qualifying position = 1 (place)\n- Gap to the fastest qualifier = 0.00 (%)\n- Driver points share = 1.00 (fraction (0 to 1))\n- Driver championship position = 1 (place)\n- Team points share = 1.00 (fraction (0 to 1))\n- Team championship position = 1 (place)\n- First race of the season = 0 (flag (0 or 1))\n- Driver podium rate, last 10 races = 1.00 (fraction (0 to 1))\n- Driver average finish, last 10 races = 1.20 (place)\n- Driver retirement rate, last 10 races = 0.00 (fraction (0 to 1))\n- Rookie (first race) = 0 (flag (0 or 1))\n- Team podiums per race, last 10 races = 1.50 (podiums per race (0 to 2))\n- Team average best finish, last 10 races = 1.00 (place)\n- Team retirement rate, last 10 races = 0.00 (fraction (0 to 1))\n- Career starts = 174 (races)\n- Podium rate at this circuit = 0.50 (fraction (0 to 1))\n- First visit to this circuit = 0 (flag (0 or 1))\n\nStrongest pushes UP on the probability for this driver and race:\n- Driver podium rate, last 10 races = 1.00: without this push the model would give about 50.5% instead of 76.5%\n- Qualifying position = 1: without this push the model would give about 53.2% instead of 76.5%\n- Team average best finish, last 10 races = 1.00: without this push the model would give about 54.7% instead of 76.5%\nStrongest pushes DOWN on the probability for this driver and race:\n- Team podiums per race, last 10 races = 1.50: without this push the model would give about 83.3% instead of 76.5%\n- Team retirement rate, last 10 races = 0.00: without this push the model would give about 81.3% instead of 76.5%\n- Driver retirement rate, last 10 races = 0.00: without this push the model would give about 79.3% instead of 76.5%\n\nAcross all training races, the model relies most on: Grid position (0.68), Qualifying position (0.52), Team average best finish, last 10 races (0.45), Gap to the fastest qualifier (0.30), Driver podium rate, last 10 races (0.24), Team points share (0.17).\n\nFacts from the knowledge graph, from races before this one:\n- The driver's Grand Prix starts at this circuit in races before the predicted race. -> driver: Max Verstappen, circuit: Circuit de Spa-Francorchamps, earlier_starts_here: 8, earlier_wins_here: 2, earlier_podiums_here: 4, best_finish_here: 1, podium_rate_here: 0.5\n- The driver's Grand Prix results earlier in the same season, before the predicted race (Grand Prix points only, no sprints). -> driver: Max Verstappen, season: 2023, earlier_starts_this_season: 11, points_so_far: 267.0, wins_so_far: 9, podiums_so_far: 11\n- The team's Grand Prix entries earlier in the same season, before the predicted race. Reliability = share of entries classified. -> constructor: Red Bull, season: 2023, earlier_races_this_season: 11, entries: 22, classified_entries: 22, reliability_so_far: 1.0, points_so_far: 423.0, podiums_so_far: 17\n\nTASK\nWrite a short explanation (4 to 6 sentences) of this prediction for a Formula 1 fan who is not technical.\n- Use only the facts in CONTEXT. Do not add any feature, value, race result or statistic that is not there.\n- Say which features pushed the probability up and which pushed it down, and roughly by how much: use the\n  \"without this push\" probabilities (for example \"without it, the model would give about 40% instead of 69%\").\n- A contribution shows what the model relies on; it is not a cause. Write \"the model relies on ...\" or\n  \"... is linked with a higher chance\". Never write that a feature caused the result, or that something\n  happened \"because of\" a feature.\n- Name each feature exactly as it is written in CONTEXT.\n- A value marked \"default\" is not known for this driver: never describe it as a fact about the driver.\n- The graph facts come from races before this one and are background only: they are not inputs of the model.\n- Do not use the words \"SHAP\" or \"log-odds\". End by saying that this is an estimate from past races, not a certainty."
+  },
+  {
+    "case_id": "4",
+    "driver": "Lando Norris",
+    "race": "2024 Miami Grand Prix",
+    "why": "the brief's example question (Predict Norris at the 2024 Miami Grand Prix)",
+    "probability": 0.333,
+    "podium": true,
+    "actual_finish": 1,
+    "actual_podium": true,
+    "row_found": true,
+    "base_value": -3.91,
+    "top_up": [
+      {
+        "label": "Grid position",
+        "value": 5.0,
+        "shap": 0.831,
+        "without_probability": 0.179
+      },
+      {
+        "label": "Qualifying position",
+        "value": 5.0,
+        "shap": 0.636,
+        "without_probability": 0.209
+      },
+      {
+        "label": "Team average best finish, last 10 races",
+        "value": 4.4,
+        "shap": 0.546,
+        "without_probability": 0.225
+      }
+    ],
+    "top_down": [
+      {
+        "label": "Team retirement rate, last 10 races",
+        "value": 0.0999999999999999,
+        "shap": -0.164,
+        "without_probability": 0.371
+      },
+      {
+        "label": "Driver retirement rate, last 10 races",
+        "value": 0.1,
+        "shap": -0.093,
+        "without_probability": 0.354
+      },
+      {
+        "label": "Team podiums per race, last 10 races",
+        "value": 0.4,
+        "shap": -0.041,
+        "without_probability": 0.343
+      }
+    ],
+    "lime_r2": 0.46,
+    "facts": {
+      "driver_circuit_before": [
+        {
+          "driver": "Lando Norris",
+          "circuit": "Miami International Autodrome",
+          "earlier_starts_here": 2,
+          "earlier_wins_here": 0,
+          "earlier_podiums_here": 0,
+          "best_finish_here": 17,
+          "podium_rate_here": 0.0
+        }
+      ],
+      "driver_season_before": [
+        {
+          "driver": "Lando Norris",
+          "season": 2024,
+          "earlier_starts_this_season": 5,
+          "points_so_far": 55.0,
+          "wins_so_far": 0,
+          "podiums_so_far": 2
+        }
+      ],
+      "team_season_before": [
+        {
+          "constructor": "McLaren",
+          "season": 2024,
+          "earlier_races_this_season": 5,
+          "entries": 10,
+          "classified_entries": 10,
+          "reliability_so_far": 1.0,
+          "points_so_far": 91.0,
+          "podiums_so_far": 2
+        }
+      ]
+    },
+    "explanation": "The model predicts a 33.3 % chance that Lando Norris will finish on the podium at the 2024 Miami Grand Prix.  \nThe biggest boosts come from his grid position of 5 (raising the chance from about 17.9 % to 33.3 %), his qualifying position of 5 (from about 20.9 % to 33.3 %), and the team’s average best finish of 4.40 over the last ten races (from about 22.5 % to 33.3 %).  \nThe main reductions are the team retirement rate of 0.10 (which would have pushed the chance up to about 37.1 %) and the driver retirement rate of 0.10 (which would have raised it to about 35.4 %).  \nThe model relies most on Grid position, Qualifying position, and Team average best finish, linking these with a higher chance of a podium.  \nThis estimate comes from patterns seen in past races and is not a certainty.",
+    "error": null,
+    "error_detail": null,
+    "model": "openai/gpt-oss-20b",
+    "latency_s": 0.65,
+    "input_tokens": 1262,
+    "output_tokens": 231,
+    "causal_words_found": [],
+    "cached": true,
+    "prompt": "PERSONA\nYou are a Formula 1 data analyst. You explain what a podium-prediction model says about one driver in one race to fans who are not technical.\n\nCONTEXT\nDriver: Lando Norris\nRace: 2024 Miami Grand Prix\nPodium probability from the model: 33.3% (predicted class: podium; the model says podium from 17.1% up)\n\nFeature values used by the model:\n- Grid position = 5 (grid place)\n- Pit-lane start = 0 (flag (0 or 1))\n- Qualifying position = 5 (place)\n- Gap to the fastest qualifier = 0.40 (%)\n- Driver points share = 0.53 (fraction (0 to 1))\n- Driver championship position = 5 (place)\n- Team points share = 0.49 (fraction (0 to 1))\n- Team championship position = 3 (place)\n- First race of the season = 0 (flag (0 or 1))\n- Driver podium rate, last 10 races = 0.40 (fraction (0 to 1))\n- Driver average finish, last 10 races = 5.80 (place)\n- Driver retirement rate, last 10 races = 0.10 (fraction (0 to 1))\n- Rookie (first race) = 0 (flag (0 or 1))\n- Team podiums per race, last 10 races = 0.40 (podiums per race (0 to 2))\n- Team average best finish, last 10 races = 4.40 (place)\n- Team retirement rate, last 10 races = 0.10 (fraction (0 to 1))\n- Career starts = 109 (races)\n- Podium rate at this circuit = 0.00 (fraction (0 to 1))\n- First visit to this circuit = 0 (flag (0 or 1))\n\nStrongest pushes UP on the probability for this driver and race:\n- Grid position = 5: without this push the model would give about 17.9% instead of 33.3%\n- Qualifying position = 5: without this push the model would give about 20.9% instead of 33.3%\n- Team average best finish, last 10 races = 4.40: without this push the model would give about 22.5% instead of 33.3%\nStrongest pushes DOWN on the probability for this driver and race:\n- Team retirement rate, last 10 races = 0.10: without this push the model would give about 37.1% instead of 33.3%\n- Driver retirement rate, last 10 races = 0.10: without this push the model would give about 35.4% instead of 33.3%\n- Team podiums per race, last 10 races = 0.40: without this push the model would give about 34.3% instead of 33.3%\n\nAcross all training races, the model relies most on: Grid position (0.68), Qualifying position (0.52), Team average best finish, last 10 races (0.45), Gap to the fastest qualifier (0.30), Driver podium rate, last 10 races (0.24), Team points share (0.17).\n\nFacts from the knowledge graph, from races before this one:\n- The driver's Grand Prix starts at this circuit in races before the predicted race. -> driver: Lando Norris, circuit: Miami International Autodrome, earlier_starts_here: 2, earlier_wins_here: 0, earlier_podiums_here: 0, best_finish_here: 17, podium_rate_here: 0.0\n- The driver's Grand Prix results earlier in the same season, before the predicted race (Grand Prix points only, no sprints). -> driver: Lando Norris, season: 2024, earlier_starts_this_season: 5, points_so_far: 55.0, wins_so_far: 0, podiums_so_far: 2\n- The team's Grand Prix entries earlier in the same season, before the predicted race. Reliability = share of entries classified. -> constructor: McLaren, season: 2024, earlier_races_this_season: 5, entries: 10, classified_entries: 10, reliability_so_far: 1.0, points_so_far: 91.0, podiums_so_far: 2\n\nTASK\nWrite a short explanation (4 to 6 sentences) of this prediction for a Formula 1 fan who is not technical.\n- Use only the facts in CONTEXT. Do not add any feature, value, race result or statistic that is not there.\n- Say which features pushed the probability up and which pushed it down, and roughly by how much: use the\n  \"without this push\" probabilities (for example \"without it, the model would give about 40% instead of 69%\").\n- A contribution shows what the model relies on; it is not a cause. Write \"the model relies on ...\" or\n  \"... is linked with a higher chance\". Never write that a feature caused the result, or that something\n  happened \"because of\" a feature.\n- Name each feature exactly as it is written in CONTEXT.\n- A value marked \"default\" is not known for this driver: never describe it as a fact about the driver.\n- The graph facts come from races before this one and are background only: they are not inputs of the model.\n- Do not use the words \"SHAP\" or \"log-odds\". End by saying that this is an estimate from past races, not a certainty."
+  },
+  {
+    "case_id": "5",
+    "driver": "Charles Leclerc",
+    "race": "2024 Abu Dhabi Grand Prix",
+    "why": "a miss: predicted no podium, finished 3rd from a back-of-grid start",
+    "probability": 0.065,
+    "podium": false,
+    "actual_finish": 3,
+    "actual_podium": true,
+    "row_found": true,
+    "base_value": -3.91,
+    "top_up": [
+      {
+        "label": "Team average best finish, last 10 races",
+        "value": 2.6,
+        "shap": 0.78,
+        "without_probability": 0.031
+      },
+      {
+        "label": "Driver podium rate, last 10 races",
+        "value": 0.7,
+        "shap": 0.754,
+        "without_probability": 0.031
+      },
+      {
+        "label": "Team points share",
+        "value": 0.9671875,
+        "shap": 0.427,
+        "without_probability": 0.043
+      }
+    ],
+    "top_down": [
+      {
+        "label": "Grid position",
+        "value": 19.0,
+        "shap": -1.047,
+        "without_probability": 0.164
+      },
+      {
+        "label": "Qualifying position",
+        "value": 14.0,
+        "shap": -0.293,
+        "without_probability": 0.085
+      },
+      {
+        "label": "Team podiums per race, last 10 races",
+        "value": 1.0,
+        "shap": -0.253,
+        "without_probability": 0.082
+      }
+    ],
+    "lime_r2": 0.32,
+    "facts": {
+      "driver_circuit_before": [
+        {
+          "driver": "Charles Leclerc",
+          "circuit": "Yas Marina Circuit",
+          "earlier_starts_here": 6,
+          "earlier_wins_here": 0,
+          "earlier_podiums_here": 3,
+          "best_finish_here": 2,
+          "podium_rate_here": 0.5
+        }
+      ],
+      "driver_season_before": [
+        {
+          "driver": "Charles Leclerc",
+          "season": 2024,
+          "earlier_starts_this_season": 23,
+          "points_so_far": 312.0,
+          "wins_so_far": 3,
+          "podiums_so_far": 12
+        }
+      ],
+      "team_season_before": [
+        {
+          "constructor": "Ferrari",
+          "season": 2024,
+          "earlier_races_this_season": 23,
+          "entries": 46,
+          "classified_entries": 42,
+          "reliability_so_far": 0.913,
+          "points_so_far": 562.0,
+          "podiums_so_far": 20
+        }
+      ]
+    },
+    "explanation": "The model predicts a 6.5 % chance that Charles Leclerc will finish on the podium in the 2024 Abu Dhabi Grand Prix, classifying him as “no podium” because the probability is below 17.1 %.  \nThe biggest pushes up the probability are: *Team average best finish, last 10 races* (without it the model would give about 3.1 % instead of 6.5 %); *Driver podium rate, last 10 races* (without it the model would give about 3.1 % instead of 6.5 %); and *Team points share* (without it the model would give about 4.3 % instead of 6.5 %).  \nThe strongest pushes down the probability are: *Grid position* (without it the model would give about 16.4 % instead of 6.5 %); *Qualifying position* (without it the model would give about 8.5 % instead of 6.5 %); and *Team podiums per race, last 10 races* (without it the model would give about 8.2 % instead of 6.5 %).  \nThe model relies most on *Grid position*, *Qualifying position*, *Team average best finish, last 10 races*, *Gap to the fastest qualifier*, *Driver podium rate, last 10 races*, and *Team points share*.  \nThis estimate comes from patterns seen in past races and is not a certainty.",
+    "error": null,
+    "error_detail": null,
+    "model": "openai/gpt-oss-20b",
+    "latency_s": 0.89,
+    "input_tokens": 1256,
+    "output_tokens": 334,
+    "causal_words_found": [
+      "because",
+      "cause"
+    ],
+    "cached": true,
+    "prompt": "PERSONA\nYou are a Formula 1 data analyst. You explain what a podium-prediction model says about one driver in one race to fans who are not technical.\n\nCONTEXT\nDriver: Charles Leclerc\nRace: 2024 Abu Dhabi Grand Prix\nPodium probability from the model: 6.5% (predicted class: no podium; the model says podium from 17.1% up)\n\nFeature values used by the model:\n- Grid position = 19 (grid place)\n- Pit-lane start = 0 (flag (0 or 1))\n- Qualifying position = 14 (place)\n- Gap to the fastest qualifier = 0.86 (%)\n- Driver points share = 0.79 (fraction (0 to 1))\n- Driver championship position = 3 (place)\n- Team points share = 0.97 (fraction (0 to 1))\n- Team championship position = 2 (place)\n- First race of the season = 0 (flag (0 or 1))\n- Driver podium rate, last 10 races = 0.70 (fraction (0 to 1))\n- Driver average finish, last 10 races = 2.90 (place)\n- Driver retirement rate, last 10 races = 0.00 (fraction (0 to 1))\n- Rookie (first race) = 0 (flag (0 or 1))\n- Team podiums per race, last 10 races = 1.00 (podiums per race (0 to 2))\n- Team average best finish, last 10 races = 2.60 (place)\n- Team retirement rate, last 10 races = 0.10 (fraction (0 to 1))\n- Career starts = 148 (races)\n- Podium rate at this circuit = 0.50 (fraction (0 to 1))\n- First visit to this circuit = 0 (flag (0 or 1))\n\nStrongest pushes UP on the probability for this driver and race:\n- Team average best finish, last 10 races = 2.60: without this push the model would give about 3.1% instead of 6.5%\n- Driver podium rate, last 10 races = 0.70: without this push the model would give about 3.1% instead of 6.5%\n- Team points share = 0.97: without this push the model would give about 4.3% instead of 6.5%\nStrongest pushes DOWN on the probability for this driver and race:\n- Grid position = 19: without this push the model would give about 16.4% instead of 6.5%\n- Qualifying position = 14: without this push the model would give about 8.5% instead of 6.5%\n- Team podiums per race, last 10 races = 1.00: without this push the model would give about 8.2% instead of 6.5%\n\nAcross all training races, the model relies most on: Grid position (0.68), Qualifying position (0.52), Team average best finish, last 10 races (0.45), Gap to the fastest qualifier (0.30), Driver podium rate, last 10 races (0.24), Team points share (0.17).\n\nFacts from the knowledge graph, from races before this one:\n- The driver's Grand Prix starts at this circuit in races before the predicted race. -> driver: Charles Leclerc, circuit: Yas Marina Circuit, earlier_starts_here: 6, earlier_wins_here: 0, earlier_podiums_here: 3, best_finish_here: 2, podium_rate_here: 0.5\n- The driver's Grand Prix results earlier in the same season, before the predicted race (Grand Prix points only, no sprints). -> driver: Charles Leclerc, season: 2024, earlier_starts_this_season: 23, points_so_far: 312.0, wins_so_far: 3, podiums_so_far: 12\n- The team's Grand Prix entries earlier in the same season, before the predicted race. Reliability = share of entries classified. -> constructor: Ferrari, season: 2024, earlier_races_this_season: 23, entries: 46, classified_entries: 42, reliability_so_far: 0.913, points_so_far: 562.0, podiums_so_far: 20\n\nTASK\nWrite a short explanation (4 to 6 sentences) of this prediction for a Formula 1 fan who is not technical.\n- Use only the facts in CONTEXT. Do not add any feature, value, race result or statistic that is not there.\n- Say which features pushed the probability up and which pushed it down, and roughly by how much: use the\n  \"without this push\" probabilities (for example \"without it, the model would give about 40% instead of 69%\").\n- A contribution shows what the model relies on; it is not a cause. Write \"the model relies on ...\" or\n  \"... is linked with a higher chance\". Never write that a feature caused the result, or that something\n  happened \"because of\" a feature.\n- Name each feature exactly as it is written in CONTEXT.\n- A value marked \"default\" is not known for this driver: never describe it as a fact about the driver.\n- The graph facts come from races before this one and are background only: they are not inputs of the model.\n- Do not use the words \"SHAP\" or \"log-odds\". End by saying that this is an estimate from past races, not a certainty."
+  },
+  {
+    "case_id": "6",
+    "driver": "Max Verstappen",
+    "race": "2024 Australian Grand Prix",
+    "why": "a miss the other way: the model's most confident 2024 podium call that did not finish on the podium",
+    "probability": 0.868,
+    "podium": true,
+    "actual_finish": 19,
+    "actual_podium": false,
+    "row_found": true,
+    "base_value": -3.91,
+    "top_up": [
+      {
+        "label": "Grid position",
+        "value": 1.0,
+        "shap": 1.368,
+        "without_probability": 0.626
+      },
+      {
+        "label": "Qualifying position",
+        "value": 1.0,
+        "shap": 1.049,
+        "without_probability": 0.697
+      },
+      {
+        "label": "Driver podium rate, last 10 races",
+        "value": 0.9,
+        "shap": 1.023,
+        "without_probability": 0.703
+      }
+    ],
+    "top_down": [
+      {
+        "label": "Team podiums per race, last 10 races",
+        "value": 1.2,
+        "shap": -0.324,
+        "without_probability": 0.901
+      },
+      {
+        "label": "Driver retirement rate, last 10 races",
+        "value": 0.0,
+        "shap": -0.166,
+        "without_probability": 0.886
+      },
+      {
+        "label": "Team retirement rate, last 10 races",
+        "value": 0.1,
+        "shap": -0.164,
+        "without_probability": 0.886
+      }
+    ],
+    "lime_r2": 0.47,
+    "facts": {
+      "driver_circuit_before": [
+        {
+          "driver": "Max Verstappen",
+          "circuit": "Albert Park Grand Prix Circuit",
+          "earlier_starts_here": 7,
+          "earlier_wins_here": 1,
+          "earlier_podiums_here": 2,
+          "best_finish_here": 1,
+          "podium_rate_here": 0.286
+        }
+      ],
+      "driver_season_before": [
+        {
+          "driver": "Max Verstappen",
+          "season": 2024,
+          "earlier_starts_this_season": 2,
+          "points_so_far": 51.0,
+          "wins_so_far": 2,
+          "podiums_so_far": 2
+        }
+      ],
+      "team_season_before": [
+        {
+          "constructor": "Red Bull",
+          "season": 2024,
+          "earlier_races_this_season": 2,
+          "entries": 4,
+          "classified_entries": 4,
+          "reliability_so_far": 1.0,
+          "points_so_far": 87.0,
+          "podiums_so_far": 4
+        }
+      ]
+    },
+    "explanation": "The model predicts an 86.8 % chance that Max Verstappen will finish on the podium at the 2024 Australian Grand Prix.  \nThe biggest boosts come from **Grid position = 1** (without it the model would give about 62.6 % instead of 86.8 %), **Qualifying position = 1** (without it about 69.7 % instead of 86.8 %), and **Driver podium rate, last 10 races = 0.90** (without it about 70.3 % instead of 86.8 %).  \nThe main downward pushes are **Team podiums per race, last 10 races = 1.20** (without it about 90.1 % instead of 86.8 %), **Driver retirement rate, last 10 races = 0.00** (without it about 88.6 % instead of 86.8 %), and **Team retirement rate, last 10 races = 0.10** (without it about 88.6 % instead of 86.8 %).  \nThe model relies most on **Grid position**, **Qualifying position**, **Team average best finish, last 10 races**, **Gap to the fastest qualifier**, **Driver podium rate, last 10 races**, and **Team points share**.  \nThis estimate comes from patterns seen in past races, so it is not a certainty.",
+    "error": null,
+    "error_detail": null,
+    "model": "openai/gpt-oss-20b",
+    "latency_s": 0.99,
+    "input_tokens": 1261,
+    "output_tokens": 325,
+    "causal_words_found": [],
+    "cached": true,
+    "prompt": "PERSONA\nYou are a Formula 1 data analyst. You explain what a podium-prediction model says about one driver in one race to fans who are not technical.\n\nCONTEXT\nDriver: Max Verstappen\nRace: 2024 Australian Grand Prix\nPodium probability from the model: 86.8% (predicted class: podium; the model says podium from 17.1% up)\n\nFeature values used by the model:\n- Grid position = 1 (grid place)\n- Pit-lane start = 0 (flag (0 or 1))\n- Qualifying position = 1 (place)\n- Gap to the fastest qualifier = 0.00 (%)\n- Driver points share = 1.00 (fraction (0 to 1))\n- Driver championship position = 1 (place)\n- Team points share = 1.00 (fraction (0 to 1))\n- Team championship position = 1 (place)\n- First race of the season = 0 (flag (0 or 1))\n- Driver podium rate, last 10 races = 0.90 (fraction (0 to 1))\n- Driver average finish, last 10 races = 1.40 (place)\n- Driver retirement rate, last 10 races = 0.00 (fraction (0 to 1))\n- Rookie (first race) = 0 (flag (0 or 1))\n- Team podiums per race, last 10 races = 1.20 (podiums per race (0 to 2))\n- Team average best finish, last 10 races = 1.40 (place)\n- Team retirement rate, last 10 races = 0.10 (fraction (0 to 1))\n- Career starts = 187 (races)\n- Podium rate at this circuit = 0.29 (fraction (0 to 1))\n- First visit to this circuit = 0 (flag (0 or 1))\n\nStrongest pushes UP on the probability for this driver and race:\n- Grid position = 1: without this push the model would give about 62.6% instead of 86.8%\n- Qualifying position = 1: without this push the model would give about 69.7% instead of 86.8%\n- Driver podium rate, last 10 races = 0.90: without this push the model would give about 70.3% instead of 86.8%\nStrongest pushes DOWN on the probability for this driver and race:\n- Team podiums per race, last 10 races = 1.20: without this push the model would give about 90.1% instead of 86.8%\n- Driver retirement rate, last 10 races = 0.00: without this push the model would give about 88.6% instead of 86.8%\n- Team retirement rate, last 10 races = 0.10: without this push the model would give about 88.6% instead of 86.8%\n\nAcross all training races, the model relies most on: Grid position (0.68), Qualifying position (0.52), Team average best finish, last 10 races (0.45), Gap to the fastest qualifier (0.30), Driver podium rate, last 10 races (0.24), Team points share (0.17).\n\nFacts from the knowledge graph, from races before this one:\n- The driver's Grand Prix starts at this circuit in races before the predicted race. -> driver: Max Verstappen, circuit: Albert Park Grand Prix Circuit, earlier_starts_here: 7, earlier_wins_here: 1, earlier_podiums_here: 2, best_finish_here: 1, podium_rate_here: 0.286\n- The driver's Grand Prix results earlier in the same season, before the predicted race (Grand Prix points only, no sprints). -> driver: Max Verstappen, season: 2024, earlier_starts_this_season: 2, points_so_far: 51.0, wins_so_far: 2, podiums_so_far: 2\n- The team's Grand Prix entries earlier in the same season, before the predicted race. Reliability = share of entries classified. -> constructor: Red Bull, season: 2024, earlier_races_this_season: 2, entries: 4, classified_entries: 4, reliability_so_far: 1.0, points_so_far: 87.0, podiums_so_far: 4\n\nTASK\nWrite a short explanation (4 to 6 sentences) of this prediction for a Formula 1 fan who is not technical.\n- Use only the facts in CONTEXT. Do not add any feature, value, race result or statistic that is not there.\n- Say which features pushed the probability up and which pushed it down, and roughly by how much: use the\n  \"without this push\" probabilities (for example \"without it, the model would give about 40% instead of 69%\").\n- A contribution shows what the model relies on; it is not a cause. Write \"the model relies on ...\" or\n  \"... is linked with a higher chance\". Never write that a feature caused the result, or that something\n  happened \"because of\" a feature.\n- Name each feature exactly as it is written in CONTEXT.\n- A value marked \"default\" is not known for this driver: never describe it as a fact about the driver.\n- The graph facts come from races before this one and are background only: they are not inputs of the model.\n- Do not use the words \"SHAP\" or \"log-odds\". End by saying that this is an estimate from past races, not a certainty."
+  }
+]
