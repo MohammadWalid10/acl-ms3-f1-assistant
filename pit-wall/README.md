@@ -1,0 +1,69 @@
+# Pit wall: team notes for Milestone 3 (temporary)
+
+In F1, the pit wall is where the team's strategists share what they know during the race. This folder does the
+same for us: hand-overs, study guides and the Claude Code setup, so every member can build their part and explain
+the whole pipeline at the evaluation.
+
+**Temporary.** This folder is not part of the submission. Delete it before the repository is made public at the
+evaluation.
+
+## What is here
+
+| Folder | What it holds | Who it is for |
+|---|---|---|
+| `handover/` | `member-2-handover.md`: the 11 intent labels, the entities format, what `retrieve()` returns, and the prediction and explanation calls, with copy-paste examples | Members 1, 3 and 4 |
+| `study-guides/` | `member-2-study-guide.pdf` (and its `.md` source, figures and `build_study_guide.py`): Member 2's part explained for the 50-minute evaluation, with traps and a quiz | everyone |
+| `claude-setup/` | `CLAUDE.md` (the project rules and verified facts), `dot-claude/` (skills, settings and the safety hook), `dot-mcp.json` (the read-only Neo4j server), `prompts/` (the session prompts for Members 1 and 2) | members using Claude Code |
+| `member-2-log/` | `plan.md` (Member 2's step plan) and `ledger.md` (every decision made, with its reason and cost) | anyone who wants the reasoning behind Member 2's part |
+
+The report itself is not here, because it is part of the submission: `docs/report/report.md` (every section of the
+brief, each with its owner), `docs/report/prediction_input.md` and `docs/report/member2_report.pdf` (Member 2's
+sections). Each member adds their own sections the same way, and the final report combines them.
+
+## Start here
+
+1. **Get the code:** on your own branch, run `git pull origin Milestone3`.
+2. **Read** `handover/member-2-handover.md` for the parts you call.
+3. **Study** `study-guides/member-2-study-guide.pdf`. Sections 1 and 2 are the whole-pipeline story every member
+   must tell at the evaluation.
+4. **Run the tests** from the repo root: `.venv/Scripts/python -m pytest -q`. Tests that need Neo4j or the
+   Milestone 1 CSVs skip, with the reason shown, when those are not available.
+
+## Using Claude Code with this project
+
+1. Copy into the repo root, then rename:
+   - `claude-setup/CLAUDE.md` → `CLAUDE.md`;
+   - `claude-setup/dot-claude/` → `.claude/`;
+   - `claude-setup/dot-mcp.json` → `.mcp.json`.
+2. Keep those three out of git: add these lines to `.git/info/exclude` (a local ignore list that is never
+   committed): `CLAUDE.md`, `.claude/`, `.mcp.json`, `member-*-prompt.md`, `study/`.
+3. Write your own `config.txt` by hand, from `config.example.txt`. Never commit it, and never let Claude open it.
+4. **The Neo4j MCP server** (lets Claude query the graph, read-only):
+   - install it: `.venv/Scripts/python -m pip install mcp-neo4j-cypher==0.6.0`;
+   - set your Neo4j password: `setx NEO4J_PASSWORD "<your password>"`;
+   - restart Claude Code; `/mcp` should then list `neo4j`.
+5. **The safety hook** (`.claude/hooks/guard.py`) runs with `py -3`. It blocks edits to secrets files and to the
+   Milestone 1 and 2 folders, and blocks commits that contain a Groq key.
+6. **Your prompt:** paste your member prompt from `claude-setup/prompts/` as the first message of a session.
+   Members 3 and 4 can model theirs on these two.
+7. **Tip:** write `NEO4J_URI=neo4j://127.0.0.1:7687` in `config.txt`. A first connection to `localhost` took
+   about 4 s on Windows, and one to `127.0.0.1` took 0.05 s.
+
+## For Claude, when a member asks you to read this folder
+
+- **The only source of requirements** is the brief, `MS3 description.pdf`. It is in each member's repo folder
+  but not in git.
+- **Project rules and verified facts:** `claude-setup/CLAUDE.md`. Follow its rules even when it is not yet copied
+  to the repo root.
+- **Member 2's interfaces:** the shapes are in `handover/member-2-handover.md`, and the code is in `retrieval/`
+  and `prediction/`. Each function's docstring has an example. Do not change Member 2's folders without that
+  member's agreement.
+- **Secrets:** never open, print or copy `config.txt`.
+- **Before any evaluation run:** run `pytest -q` and `ms1_export/check_bundle.py`, and show their output.
+
+## Before the evaluation
+
+Delete this folder from the branch that is submitted. If it was ever committed to `Milestone3`, deleting it
+later does not remove it from the history: anyone who opens the public repository can still browse the commit
+that added it. To avoid that, keep this folder on its own branch (`pit-wall`) and delete that branch before
+the repository is made public.
