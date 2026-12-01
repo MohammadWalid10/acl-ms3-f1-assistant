@@ -1,0 +1,20 @@
+MS1 export, 2026-11-27 18:30
+notebook: E:\UNIIIIIIIIIII\SEM 9\ACL\MS1\acl-ms1-f1-podium-prediction\acl-ms1-team-53.ipynb
+sha256: 669274e9bf39c7530d2db3bb6877c63146da7a9ddb68a66f2edc33ace2ea7a87
+
+export cell printed:
+    python 3.10.11 | scikit-learn 1.7.2 | shap 0.49.1 | lime 0.2.0.1 | numpy 2.2.6 | pandas 2.3.3
+    pre-race rebuild equals model_df for races [1144, 1126, 1110, 1052, 337]
+    prerace_features.csv: 8939 rows x 33 columns
+    bundle saved: Baseline: Logistic Regression | threshold 0.17107654917739176 | base value -3.9098483995782862
+
+comparison with the Kaggle outputs: failures 0, warnings 3
+WARNING cell 2: output differs
+    -Successfully loaded 14 datasets from /kaggle/input/datasets/rohanrao/formula-1-world-championship-1950-2020.
+    +Successfully loaded 14 datasets from f1_dataset.
+WARNING cell 78: output differs
+    -(32,) 0.1 42 0.7236
+    +(32,) 0.1 42 0.7239
+WARNING cell 92: output differs
+    -shap 0.52.0
+    +shap 0.49.1

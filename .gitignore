@@ -1,0 +1,17 @@
+# Secrets: never commit these (the brief: keep the API key out of the repository)
+config.txt
+.env
+.streamlit/secrets.toml
+
+# Local Python environment and caches
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+
+# Run-time output
+logs/
+eval/cache/
+
+# Course file
+MS3 description.pdf

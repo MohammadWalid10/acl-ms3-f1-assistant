@@ -1,0 +1,2 @@
+# Developer tools (tests)
+pytest==9.2.0

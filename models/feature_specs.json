@@ -1,0 +1,173 @@
+{
+  "grid_pos": {
+    "label": "Grid position",
+    "unit": "grid place",
+    "help": "Starting position; a pit-lane start counts as the back of the field.",
+    "kind": "int",
+    "min": 1,
+    "max": 24,
+    "median": 11.0
+  },
+  "pit_lane_start": {
+    "label": "Pit-lane start",
+    "unit": "flag (0 or 1)",
+    "help": "1 if the driver starts from the pit lane.",
+    "kind": "flag",
+    "min": 0,
+    "max": 1,
+    "median": 0.0
+  },
+  "quali_pos": {
+    "label": "Qualifying position",
+    "unit": "place",
+    "help": "Qualifying position.",
+    "kind": "int",
+    "min": 1,
+    "max": 24,
+    "median": 11.0
+  },
+  "quali_gap_pct": {
+    "label": "Gap to the fastest qualifier",
+    "unit": "%",
+    "help": "How much slower (%) the driver's best qualifying lap was than the fastest one, capped at 7%.",
+    "kind": "float",
+    "min": 0.0,
+    "max": 7.0,
+    "median": 1.8086688329569833
+  },
+  "drv_points_share": {
+    "label": "Driver points share",
+    "unit": "fraction (0 to 1)",
+    "help": "Driver's championship points divided by the leader's points (1 = leading), from the standings after the previous race.",
+    "kind": "float",
+    "min": 0.0,
+    "max": 1.0,
+    "median": 0.11515151515151516
+  },
+  "drv_champ_pos": {
+    "label": "Driver championship position",
+    "unit": "place",
+    "help": "Driver's championship position after the previous race.",
+    "kind": "int",
+    "min": 1,
+    "max": 28,
+    "median": 11.0
+  },
+  "team_points_share": {
+    "label": "Team points share",
+    "unit": "fraction (0 to 1)",
+    "help": "Team's points divided by the leading team's points, after the previous race.",
+    "kind": "float",
+    "min": 0.0,
+    "max": 1.0,
+    "median": 0.14349775784753363
+  },
+  "team_champ_pos": {
+    "label": "Team championship position",
+    "unit": "place",
+    "help": "Team's championship position after the previous race.",
+    "kind": "int",
+    "min": 1,
+    "max": 12,
+    "median": 6.0
+  },
+  "first_race_of_season": {
+    "label": "First race of the season",
+    "unit": "flag (0 or 1)",
+    "help": "1 at round 1, where the standings are last season's final standings.",
+    "kind": "flag",
+    "min": 0,
+    "max": 1,
+    "median": 0.0
+  },
+  "drv_form_podium_rate": {
+    "label": "Driver podium rate, last 10 races",
+    "unit": "fraction (0 to 1)",
+    "help": "Share of podiums in the driver's last 10 races.",
+    "kind": "float",
+    "min": 0.0,
+    "max": 1.0,
+    "median": 0.0
+  },
+  "drv_form_avg_finish": {
+    "label": "Driver average finish, last 10 races",
+    "unit": "place",
+    "help": "Average finishing position in the last 10 races.",
+    "kind": "float",
+    "min": 1.0,
+    "max": 24.0,
+    "median": 11.4
+  },
+  "drv_form_dnf_rate": {
+    "label": "Driver retirement rate, last 10 races",
+    "unit": "fraction (0 to 1)",
+    "help": "Share of the last 10 races the driver did not finish.",
+    "kind": "float",
+    "min": 0.0,
+    "max": 1.0,
+    "median": 0.2
+  },
+  "is_rookie": {
+    "label": "Rookie (first race)",
+    "unit": "flag (0 or 1)",
+    "help": "1 for a driver's first race (no form exists yet).",
+    "kind": "flag",
+    "min": 0,
+    "max": 1,
+    "median": 0.0
+  },
+  "team_form_podiums_per_race": {
+    "label": "Team podiums per race, last 10 races",
+    "unit": "podiums per race (0 to 2)",
+    "help": "Podiums per race in the team's last 10 races.",
+    "kind": "float",
+    "min": 0.0,
+    "max": 2.0,
+    "median": 0.0
+  },
+  "team_form_avg_best_finish": {
+    "label": "Team average best finish, last 10 races",
+    "unit": "place",
+    "help": "Average finish of the team's best car in the last 10 races.",
+    "kind": "float",
+    "min": 1.0,
+    "max": 20.0,
+    "median": 8.7
+  },
+  "team_form_dnf_rate": {
+    "label": "Team retirement rate, last 10 races",
+    "unit": "fraction (0 to 1)",
+    "help": "Share of the team's cars that did not finish in the last 10 races.",
+    "kind": "float",
+    "min": 0.0,
+    "max": 1.0,
+    "median": 0.2
+  },
+  "career_starts": {
+    "label": "Career starts",
+    "unit": "races",
+    "help": "Number of races the driver started before this one.",
+    "kind": "int",
+    "min": 0,
+    "max": 402,
+    "median": 71.0
+  },
+  "circuit_podium_rate": {
+    "label": "Podium rate at this circuit",
+    "unit": "fraction (0 to 1)",
+    "help": "Driver's podium rate in all earlier visits to this circuit.",
+    "kind": "float",
+    "min": 0.0,
+    "max": 1.0,
+    "median": 0.0
+  },
+  "first_visit_circuit": {
+    "label": "First visit to this circuit",
+    "unit": "flag (0 or 1)",
+    "help": "1 if the driver has never raced at this circuit before.",
+    "kind": "flag",
+    "min": 0,
+    "max": 1,
+    "median": 0.0
+  }
+}
