@@ -53,6 +53,7 @@ def test_numbers_that_are_not_years():
 
 # ---------------------------------------------------------------------------------------------------------
 # extract_entities, on a small hand-made copy of the graph's tables (real ids, names and years).
+# It holds every name in the INTENTS examples, so tests/test_nlu_rule_classifier.py reuses it.
 
 def driver(id, forename, surname, first, last):
     return {"id": id, "name": forename + " " + surname, "forename": forename, "surname": surname,
@@ -67,11 +68,16 @@ TABLES = {
         driver(50, "Jos", "Verstappen", 1994, 2003), driver(830, "Max", "Verstappen", 2015, 2024),
         driver(846, "Lando", "Norris", 2019, 2024), driver(817, "Daniel", "Ricciardo", 2011, 2024),
         driver(815, "Sergio", "Pérez", 2011, 2024), driver(310, "Paddy", "Driver", 1963, 1974),
+        driver(4, "Fernando", "Alonso", 2001, 2024), driver(822, "Valtteri", "Bottas", 2013, 2024),
+        driver(844, "Charles", "Leclerc", 2018, 2024), driver(832, "Carlos", "Sainz", 2015, 2024),
+        driver(847, "George", "Russell", 2019, 2024), driver(849, "Nicholas", "Latifi", 2020, 2022),
+        driver(857, "Oscar", "Piastri", 2023, 2024),
     ],
     "constructors": [
         {"id": 1, "name": "McLaren", "ref": "mclaren"}, {"id": 6, "name": "Ferrari", "ref": "ferrari"},
         {"id": 9, "name": "Red Bull", "ref": "red_bull"}, {"id": 131, "name": "Mercedes", "ref": "mercedes"},
-        {"id": 214, "name": "Alpine F1 Team", "ref": "alpine"},
+        {"id": 214, "name": "Alpine F1 Team", "ref": "alpine"}, {"id": 3, "name": "Williams", "ref": "williams"},
+        {"id": 210, "name": "Haas F1 Team", "ref": "haas"},
     ],
     "circuits": [
         {"id": 6, "name": "Circuit de Monaco", "city": "Monte-Carlo", "country": "Monaco", "ref": "monaco"},
@@ -82,6 +88,12 @@ TABLES = {
          "ref": "interlagos"},
         {"id": 70, "name": "Red Bull Ring", "city": "Spielberg", "country": "Austria", "ref": "red_bull_ring"},
         {"id": 79, "name": "Miami International Autodrome", "city": "Miami", "country": "USA", "ref": "miami"},
+        {"id": 22, "name": "Suzuka Circuit", "city": "Suzuka", "country": "Japan", "ref": "suzuka"},
+        {"id": 24, "name": "Yas Marina Circuit", "city": "Abu Dhabi", "country": "UAE", "ref": "yas_marina"},
+        {"id": 39, "name": "Circuit Park Zandvoort", "city": "Zandvoort", "country": "Netherlands",
+         "ref": "zandvoort"},
+        {"id": 78, "name": "Losail International Circuit", "city": "Al Daayen", "country": "Qatar",
+         "ref": "losail"},
     ],
     "races": [
         {"id": 1020, "name": "German Grand Prix", "year": 2019, "circuit_id": 10},
@@ -89,6 +101,16 @@ TABLES = {
         {"id": 1032, "name": "Styrian Grand Prix", "year": 2020, "circuit_id": 70},
         {"id": 1126, "name": "Miami Grand Prix", "year": 2024, "circuit_id": 79},
         {"id": 1128, "name": "Monaco Grand Prix", "year": 2024, "circuit_id": 6},
+        {"id": 1038, "name": "Italian Grand Prix", "year": 2020, "circuit_id": 14},
+        {"id": 1061, "name": "British Grand Prix", "year": 2021, "circuit_id": 9},
+        {"id": 1065, "name": "Italian Grand Prix", "year": 2021, "circuit_id": 14},
+        {"id": 1073, "name": "Abu Dhabi Grand Prix", "year": 2021, "circuit_id": 24},
+        {"id": 1088, "name": "Dutch Grand Prix", "year": 2022, "circuit_id": 39},
+        {"id": 1104, "name": "Monaco Grand Prix", "year": 2023, "circuit_id": 6},
+        {"id": 1114, "name": "Japanese Grand Prix", "year": 2023, "circuit_id": 22},
+        {"id": 1115, "name": "Qatar Grand Prix", "year": 2023, "circuit_id": 78},
+        {"id": 1132, "name": "British Grand Prix", "year": 2024, "circuit_id": 9},
+        {"id": 1136, "name": "Italian Grand Prix", "year": 2024, "circuit_id": 14},
     ],
 }
 
