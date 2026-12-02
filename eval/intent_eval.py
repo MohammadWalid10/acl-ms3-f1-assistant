@@ -1,0 +1,186 @@
+"""intent_eval.py - measures both intent classifiers on the labelled set (brief 1.a).
+
+Run from the repo root:  .venv/bin/python -m eval.intent_eval
+
+It classifies every question in eval/intent_test_set.csv with the rules and with the LLM, then writes to
+eval/results/:
+    intent_predictions.csv   one row per question: the gold label and each classifier's answer
+    intent_accuracy.csv      accuracy, correct/total, how often each asks the user to rephrase ("unsure")
+    intent_confusion_rules.png, intent_confusion_llm.png   rows = gold label, columns = predicted label
+
+Every LLM reply is cached in eval/cache/intent_llm/ (one file per prompt), so running it again makes no new
+API calls. New calls are paced to stay under the free plan's 8,000 tokens a minute.
+"""
+import csv
+import hashlib
+import json
+import os
+import time
+
+import groq
+import matplotlib
+
+matplotlib.use("Agg")  # draw to files, no window
+import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
+
+from nlu.intents import LABELS  # noqa: E402
+from nlu.llm_classifier import call_groq, classify_llm  # noqa: E402
+from nlu.rule_classifier import classify_rules  # noqa: E402
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SET_PATH = os.path.join(REPO_ROOT, "eval", "intent_test_set.csv")
+CACHE_DIR = os.path.join(REPO_ROOT, "eval", "cache", "intent_llm")
+RESULTS_DIR = os.path.join(REPO_ROOT, "eval", "results")
+
+# The confusion matrix shows the 11 labels and the two answers that are not labels.
+MATRIX_LABELS = LABELS + ["none", "unsure"]
+
+# Groq's free plan for gpt-oss-20b allows 8,000 tokens a minute; after a 429 (rate limited) wait a minute.
+TOKENS_PER_MINUTE = 8000
+RATE_LIMIT_WAIT_S = 60
+
+# The heatmap's colours: white for zero, then one blue from light to dark as the count grows.
+BLUES = ["#ffffff", "#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"]
+TEXT_DARK = "#1f1f1f"
+
+
+def cached_call(prompt, model, cache_dir, call, sleep, rate_limit_errors):
+    """The model's reply to `prompt`, from the cache when this exact prompt was asked before."""
+    name = hashlib.sha1((model + "\n" + prompt).encode("utf-8")).hexdigest() + ".json"
+    path = os.path.join(cache_dir, name)
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+
+    start = time.time()
+    try:
+        reply = call(prompt, model)
+    except rate_limit_errors:
+        sleep(RATE_LIMIT_WAIT_S)
+        reply = call(prompt, model)  # one retry; a second failure reaches classify_llm's fallback
+    reply = dict(reply, latency_s=round(time.time() - start, 2))
+
+    os.makedirs(cache_dir, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(reply, f, indent=1)
+    # Spread the calls out: this call's tokens as a share of a minute's allowance.
+    sleep((reply["input_tokens"] + reply["output_tokens"]) * 60 / TOKENS_PER_MINUTE)
+    return reply
+
+
+def cached_llm(message, cache_dir=CACHE_DIR, call=call_groq, sleep=time.sleep,
+               rate_limit_errors=(groq.RateLimitError,)):
+    """classify_llm(message) with the replies cached; latency_s is the original call's, not the cache read's."""
+    replies = []
+
+    def call_with_cache(prompt, model):
+        replies.append(cached_call(prompt, model, cache_dir, call, sleep, rate_limit_errors))
+        return replies[-1]
+
+    result = classify_llm(message, call=call_with_cache)
+    if result["method"] == "llm":
+        result["latency_s"] = replies[-1]["latency_s"]
+    return result
+
+
+def accuracy(gold, predicted):
+    """Share of questions labelled correctly; "unsure" and "none" are never a gold label, so they count as wrong."""
+    correct = sum(1 for g, p in zip(gold, predicted) if g == p)
+    return correct / len(gold)
+
+
+def confusion(gold, predicted, labels):
+    """matrix[i][j] = how many questions with gold label labels[i] were predicted as labels[j]."""
+    matrix = [[0] * len(labels) for _ in labels]
+    for g, p in zip(gold, predicted):
+        matrix[labels.index(g)][labels.index(p)] += 1
+    return matrix
+
+
+def plot_confusion(matrix, labels, title, path):
+    """A heatmap with the count in every non-zero cell, gold labels down the side, predictions along the top."""
+    colours = LinearSegmentedColormap.from_list("counts", BLUES)
+    highest = max(max(row) for row in matrix)
+    figure, axes = plt.subplots(figsize=(9.5, 8.5))
+    axes.imshow(matrix, cmap=colours, vmin=0, vmax=highest)
+    for i, row in enumerate(matrix):
+        for j, count in enumerate(row):
+            if count > 0:
+                dark_cell = count > highest * 0.55
+                axes.text(j, i, str(count), ha="center", va="center", fontsize=11,
+                          color="white" if dark_cell else TEXT_DARK)
+    axes.set_xticks(range(len(labels)), labels=labels, rotation=45, ha="right", fontsize=9)
+    axes.set_yticks(range(len(labels)), labels=labels, fontsize=9)
+    axes.set_xlabel("Predicted intent", fontsize=10)
+    axes.set_ylabel("Gold intent", fontsize=10)
+    axes.set_title(title, fontsize=12, loc="left")
+    # Thin white lines between the cells.
+    axes.set_xticks([x - 0.5 for x in range(1, len(labels))], minor=True)
+    axes.set_yticks([y - 0.5 for y in range(1, len(labels))], minor=True)
+    axes.grid(which="minor", color="white", linewidth=2)
+    axes.tick_params(which="minor", length=0)
+    for side in axes.spines.values():
+        side.set_visible(False)
+    figure.tight_layout()
+    figure.savefig(path, dpi=150)
+    plt.close(figure)
+
+
+def read_set(path=SET_PATH):
+    with open(path, encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def write_csv(path, rows):
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def main():
+    questions = read_set()
+    predictions = []
+    for number, row in enumerate(questions, start=1):
+        start = time.time()
+        rules = classify_rules(row["question"])
+        rules_s = time.time() - start
+        llm = cached_llm(row["question"])
+        predictions.append({"id": row["id"], "question": row["question"], "gold": row["intent"],
+                            "rules": rules["intent"], "llm": llm["intent"], "llm_method": llm["method"],
+                            "rules_raw": rules["raw"], "llm_raw": llm["raw"], "kind": row["kind"],
+                            "rules_latency_s": round(rules_s, 3), "llm_latency_s": llm.get("latency_s", "")})
+        print(number, "/", len(questions), row["id"], "gold", row["intent"], "| rules", rules["intent"],
+              "| llm", llm["intent"], "(" + llm["method"] + ")", flush=True)
+
+    os.makedirs(RESULTS_DIR, exist_ok=True)
+    gold = [p["gold"] for p in predictions]
+    summary = []
+    for method in ["rules", "llm"]:
+        predicted = [p[method] for p in predictions]
+        latencies = [p[method + "_latency_s"] for p in predictions if p[method + "_latency_s"] != ""]
+        summary.append({"method": method, "accuracy": round(accuracy(gold, predicted), 3),
+                        "correct": sum(1 for g, p in zip(gold, predicted) if g == p), "total": len(gold),
+                        "rephrase_rate": round(predicted.count("unsure") / len(gold), 3),
+                        "mean_latency_s": round(sum(latencies) / len(latencies), 3)})
+        matrix = confusion(gold, predicted, MATRIX_LABELS)
+        name = "Rule classifier" if method == "rules" else "LLM classifier (gpt-oss-20b)"
+        title = (name + ": " + str(summary[-1]["correct"]) + "/" + str(len(gold)) + " correct ("
+                 + str(round(summary[-1]["accuracy"] * 100)) + "%)")
+        plot_confusion(matrix, MATRIX_LABELS, title, os.path.join(RESULTS_DIR, "intent_confusion_" + method + ".png"))
+
+    write_csv(os.path.join(RESULTS_DIR, "intent_predictions.csv"), predictions)
+    write_csv(os.path.join(RESULTS_DIR, "intent_accuracy.csv"), summary)
+
+    print()
+    for row in summary:
+        print(row)
+    fallbacks = sum(1 for p in predictions if p["llm_method"] == "rules_fallback")
+    print("LLM calls that fell back to the rules:", fallbacks)
+    best = "llm" if summary[1]["accuracy"] > summary[0]["accuracy"] else "rules"  # a tie -> rules (no API)
+    print("Deploy:", best)
+
+
+if __name__ == "__main__":
+    main()

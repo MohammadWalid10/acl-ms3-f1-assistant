@@ -11,7 +11,10 @@ rules answered).
 from nlu.llm_classifier import classify_llm
 from nlu.rule_classifier import classify_rules
 
-# Which classifier the app uses: "llm" or "rules". Set from the evaluation in eval/intent_eval.py.
+# Which classifier the app uses: "llm" or "rules". Set from the evaluation in eval/intent_eval.py on the
+# 66 labelled questions (eval/results/intent_accuracy.csv): LLM 62/66 correct (93.9%), rules 48/66 (72.7%).
+# The higher accuracy wins (a tie would go to the rules, which need no API); when a call fails, the rules
+# still answer ("rules_fallback").
 DEPLOYED = "llm"
 
 
