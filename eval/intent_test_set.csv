@@ -1,0 +1,67 @@
+id,question,intent,kind
+drv-1,How many Grand Prix victories did Michael Schumacher take in 2004?,driver_performance,normal
+drv-2,What was Kimi Räikkönen's points total in 2007?,driver_performance,normal
+drv-3,How many career starts has Lewis Hamilton made?,driver_performance,normal
+drv-4,How many times did Charles Leclerc finish on the podium in 2022?,driver_performance,normal
+drv-5,How many points did Raikkonen collect during the 2007 season?,driver_performance,paraphrase
+drv-6,"In total, how many races has Hamilton started?",driver_performance,paraphrase
+con-1,How many races did Mercedes win in 2016?,constructor_performance,normal
+con-2,What was Ferrari's points total in 2004?,constructor_performance,normal
+con-3,How many podium finishes did Aston Martin get in 2023?,constructor_performance,normal
+con-4,What was Red Bull's win rate in 2023?,constructor_performance,normal
+con-5,"In 2016, how many Grands Prix did the Mercedes team win?",constructor_performance,paraphrase
+con-6,How many championship points did Ferrari collect in 2004?,constructor_performance,paraphrase
+h2h-1,Did Hamilton or Rosberg win more races as Mercedes teammates?,head_to_head,normal
+h2h-2,"Who out-qualified the other more often at Red Bull in 2014, Vettel or Ricciardo?",head_to_head,normal
+h2h-3,How did Pérez stack up against Verstappen in 2023?,head_to_head,normal
+h2h-4,"Who scored more points in 2019, Leclerc or Vettel?",head_to_head,normal
+h2h-5,"Between Lewis Hamilton and Nico Rosberg, who had more wins while they were team-mates?",head_to_head,paraphrase
+h2h-6,In 2019 did Vettel finish ahead of Leclerc more often than the other way round?,head_to_head,paraphrase
+res-1,Who won the 2008 Brazilian Grand Prix?,race_result,normal
+res-2,Who finished second at the 2016 Spanish Grand Prix?,race_result,normal
+res-3,Give me the top 10 from the 2010 Bahrain Grand Prix.,race_result,normal
+res-4,Who got the fastest lap in the 2019 British Grand Prix?,race_result,normal
+res-5,Which driver took victory at Interlagos in 2008?,race_result,paraphrase
+res-6,"At Silverstone in 2019, who set the quickest lap of the race?",race_result,paraphrase
+cir-1,Which country is the Hungaroring in?,circuit_info,normal
+cir-2,How many times has Spa hosted a Grand Prix?,circuit_info,normal
+cir-3,Who is the most successful driver at the Circuit Gilles Villeneuve?,circuit_info,normal
+cir-4,What was the last year Formula 1 raced at Hockenheim?,circuit_info,normal
+cir-5,Where can I find the Hungaroring?,circuit_info,paraphrase
+cir-6,How many Grands Prix have taken place at Spa-Francorchamps?,circuit_info,paraphrase
+qua-1,Who started on pole at the 2022 Monaco Grand Prix?,qualifying_grid,normal
+qua-2,How many pole positions did Ayrton Senna get in 1988?,qualifying_grid,normal
+qua-3,Which driver made up the most places from their starting spot at the 2019 Brazilian Grand Prix?,qualifying_grid,normal
+qua-4,Who lined up on the front row for the 2023 Italian Grand Prix?,qualifying_grid,normal
+qua-5,How often did Senna qualify fastest in the 1988 season?,qualifying_grid,paraphrase
+qua-6,Who had pole for the 2022 Monaco GP?,qualifying_grid,paraphrase
+pit-1,Which team had the quickest pit stop at the 2021 Bahrain Grand Prix?,pit_stops,normal
+pit-2,How many pit stops did Hamilton make at the 2021 Abu Dhabi Grand Prix?,pit_stops,normal
+pit-3,What was McLaren's average stop time in 2022?,pit_stops,normal
+pit-4,How many times did Ferrari pit their cars in 2019?,pit_stops,normal
+pit-5,"On average, how long did McLaren's pit stops take in 2022?",pit_stops,paraphrase
+pit-6,What was the fastest tyre change at the 2021 Bahrain GP?,pit_stops,paraphrase
+sea-1,Who won the drivers' championship in 2010?,season_history,normal
+sea-2,How many Grands Prix were on the 2016 calendar?,season_history,normal
+sea-3,Which drivers moved to a new team between 2018 and 2019?,season_history,normal
+sea-4,How many different race winners were there in 2021?,season_history,normal
+sea-5,How many races made up the 2016 season?,season_history,paraphrase
+sea-6,Who finished the 2010 season with the most points?,season_history,paraphrase
+ret-1,How many races did Verstappen not finish in 2018?,retirements,normal
+ret-2,What caused Hamilton's retirements in 2016?,retirements,normal
+ret-3,How many engine failures did McLaren suffer in 2015?,retirements,normal
+ret-4,How many times did Williams cars crash out in 2020?,retirements,normal
+ret-5,"In 2018, how often did Max Verstappen drop out of a race?",retirements,paraphrase
+ret-6,How many times did McLaren break down in 2015?,retirements,paraphrase
+oos-1,Can you recommend a laptop for programming?,out_of_scope,oos_non_f1
+oos-2,What is the tallest mountain in Africa?,out_of_scope,oos_non_f1
+oos-3,Who won the 2022 FIFA World Cup?,out_of_scope,oos_non_f1
+oos-4,What was the weather like at the 2021 Belgian Grand Prix?,out_of_scope,oos_missing_data
+oos-5,Who won the sprint race at the 2023 Austrian Grand Prix?,out_of_scope,oos_missing_data
+oos-6,Who will win the 2026 drivers' championship?,out_of_scope,oos_missing_data
+pre-1,Will Verstappen finish in the top three at the 2024 Dutch Grand Prix?,podium_prediction,normal
+pre-2,Predict whether Sainz makes the podium at the 2024 Australian Grand Prix.,podium_prediction,normal
+pre-3,How likely is Hamilton to get a podium at the 2024 British Grand Prix if he starts third?,podium_prediction,normal
+pre-4,Give me a podium prediction for Norris at the 2024 Italian Grand Prix.,podium_prediction,normal
+pre-5,Does Max have a shot at the podium in Zandvoort 2024?,podium_prediction,paraphrase
+pre-6,What are the odds of Carlos Sainz finishing top 3 in Australia in 2024?,podium_prediction,paraphrase
