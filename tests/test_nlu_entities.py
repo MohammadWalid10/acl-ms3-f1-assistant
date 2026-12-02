@@ -1,7 +1,9 @@
-"""Checks on entity extraction (brief 1.b): years and ranges first. No Neo4j needed for these."""
+"""Checks on entity extraction (brief 1.b): years and ranges, then extract_entities on a small hand-made
+copy of the graph's tables. Only the last test needs Neo4j (it skips when Neo4j is down)."""
 import pytest
 
-from nlu.entities import extract_years
+from nlu.entities import extract_entities, extract_years, mentions
+from retrieval.retrieve import is_reachable
 
 
 @pytest.mark.parametrize("text, expected", [
@@ -47,3 +49,201 @@ def test_numbers_that_are_not_years():
     # Lap 30, P5 and a 3-digit or 5-digit number are not years.
     assert extract_years("What was Norris's time on lap 30 from P5?") == {"consumed": []}
     assert extract_years("Car 1999 and 20210") == {"season": 1999, "consumed": ["1999"]}
+
+
+# ---------------------------------------------------------------------------------------------------------
+# extract_entities, on a small hand-made copy of the graph's tables (real ids, names and years).
+
+def driver(id, forename, surname, first, last):
+    return {"id": id, "name": forename + " " + surname, "forename": forename, "surname": surname,
+            "first": first, "last": last}
+
+
+TABLES = {
+    "drivers": [
+        driver(1, "Lewis", "Hamilton", 2007, 2024), driver(708, "Duncan", "Hamilton", 1951, 1953),
+        driver(23, "Ralf", "Schumacher", 1997, 2007), driver(30, "Michael", "Schumacher", 1991, 2012),
+        driver(854, "Mick", "Schumacher", 2021, 2022),
+        driver(50, "Jos", "Verstappen", 1994, 2003), driver(830, "Max", "Verstappen", 2015, 2024),
+        driver(846, "Lando", "Norris", 2019, 2024), driver(817, "Daniel", "Ricciardo", 2011, 2024),
+        driver(815, "Sergio", "Pérez", 2011, 2024), driver(310, "Paddy", "Driver", 1963, 1974),
+    ],
+    "constructors": [
+        {"id": 1, "name": "McLaren", "ref": "mclaren"}, {"id": 6, "name": "Ferrari", "ref": "ferrari"},
+        {"id": 9, "name": "Red Bull", "ref": "red_bull"}, {"id": 131, "name": "Mercedes", "ref": "mercedes"},
+        {"id": 214, "name": "Alpine F1 Team", "ref": "alpine"},
+    ],
+    "circuits": [
+        {"id": 6, "name": "Circuit de Monaco", "city": "Monte-Carlo", "country": "Monaco", "ref": "monaco"},
+        {"id": 9, "name": "Silverstone Circuit", "city": "Silverstone", "country": "UK", "ref": "silverstone"},
+        {"id": 10, "name": "Hockenheimring", "city": "Hockenheim", "country": "Germany", "ref": "hockenheimring"},
+        {"id": 14, "name": "Autodromo Nazionale di Monza", "city": "Monza", "country": "Italy", "ref": "monza"},
+        {"id": 18, "name": "Autódromo José Carlos Pace", "city": "São Paulo", "country": "Brazil",
+         "ref": "interlagos"},
+        {"id": 70, "name": "Red Bull Ring", "city": "Spielberg", "country": "Austria", "ref": "red_bull_ring"},
+        {"id": 79, "name": "Miami International Autodrome", "city": "Miami", "country": "USA", "ref": "miami"},
+    ],
+    "races": [
+        {"id": 1020, "name": "German Grand Prix", "year": 2019, "circuit_id": 10},
+        {"id": 1031, "name": "Austrian Grand Prix", "year": 2020, "circuit_id": 70},
+        {"id": 1032, "name": "Styrian Grand Prix", "year": 2020, "circuit_id": 70},
+        {"id": 1126, "name": "Miami Grand Prix", "year": 2024, "circuit_id": 79},
+        {"id": 1128, "name": "Monaco Grand Prix", "year": 2024, "circuit_id": 6},
+    ],
+}
+
+
+def extract(message, intent="driver_performance"):
+    return extract_entities(message, intent, TABLES)
+
+
+def candidate_ids(item):
+    return {candidate["id"] for candidate in item["candidates"]}
+
+
+def test_brief_example():
+    result = extract("How many wins did Hamilton have at Silverstone before 2020?")
+    assert result["circuit"] == {"id": 9, "name": "Silverstone Circuit"}
+    assert result["year_to"] == 2019
+    assert "drivers" not in result
+    assert result["ambiguous"][0]["text"] == "Hamilton"
+    assert candidate_ids(result["ambiguous"][0]) == {1, 708}
+    assert {"id": 1, "name": "Lewis Hamilton", "years": "2007-2024"} in result["ambiguous"][0]["candidates"]
+    assert result["missing"] == []
+
+
+def test_schumacher_three_candidates():
+    result = extract("How many wins did Schumacher have?")
+    assert "drivers" not in result
+    assert len(result["ambiguous"]) == 1
+    assert candidate_ids(result["ambiguous"][0]) == {23, 30, 854}
+
+
+def test_schumacher_in_2021_is_mick():
+    result = extract("How many points did Schumacher score in 2021?")
+    assert result["drivers"][0]["id"] == 854
+    assert result["ambiguous"] == []
+
+
+def test_follow_up_season_only():
+    result = extract("And in 2020?", "none")
+    assert set(result) == {"season", "missing", "ambiguous"}
+    assert result["season"] == 2020
+
+
+def test_follow_up_driver_only():
+    result = extract("What about Norris?", "none")
+    assert set(result) == {"drivers", "missing", "ambiguous"}
+    assert result["drivers"] == [{"id": 846, "name": "Lando Norris"}]
+
+
+def test_pronoun_fills_nothing():
+    result = extract("How many points did he score in 2019?")
+    assert "drivers" not in result
+    assert result["season"] == 2019
+    assert result["missing"] == ["driver"]  # Member 4 fills it from the cache
+
+
+def test_head_to_head_two_drivers_in_order():
+    result = extract("Who finished ahead more often, Norris or Ricciardo at McLaren?", "head_to_head")
+    assert [d["id"] for d in result["drivers"]] == [846, 817]
+    assert result["constructor"] == {"id": 1, "name": "McLaren"}
+    assert result["missing"] == []
+
+
+@pytest.mark.parametrize("message", [
+    "Who won the 2019 German Grand Prix?",
+    "Who won the German GP 2019?",
+    "Who won the German Grand Prix in 2019?",
+])
+def test_race_by_name_and_year(message):
+    result = extract(message, "race_result")
+    assert result["race"] == {"id": 1020, "name": "German Grand Prix", "year": 2019}
+    assert "season" not in result  # the race's year is not read a second time
+    assert result["missing"] == []
+
+
+def test_gp_city_not_a_circuit():
+    result = extract("Predict Norris at the 2024 Miami Grand Prix.", "podium_prediction")
+    assert result["race"]["id"] == 1126
+    assert "circuit" not in result
+
+
+def test_team_alias():
+    assert extract("How many wins did redbull get?", "constructor_performance")["constructor"]["id"] == 9
+    assert extract("Points for Mercedes AMG in 2019", "constructor_performance")["constructor"]["id"] == 131
+
+
+def test_circuit_by_city_and_alias():
+    assert extract("Races held in Sao Paulo", "circuit_info")["circuit"]["id"] == 18
+    assert extract("Where is Interlagos?", "circuit_info")["circuit"]["id"] == 18
+
+
+def test_circuit_plus_year_becomes_race_for_prediction():
+    result = extract("Predict Norris at Miami in 2024", "podium_prediction")
+    assert result["race"] == {"id": 1126, "name": "Miami Grand Prix", "year": 2024}
+    assert result["drivers"] == [{"id": 846, "name": "Lando Norris"}]
+    assert result["missing"] == []
+
+
+def test_circuit_plus_year_stays_for_driver_questions():
+    # driver_performance does not need a race, so the circuit and the season are kept as they are.
+    result = extract("How many points did Norris score at Miami in 2024?")
+    assert result["circuit"]["id"] == 79 and result["season"] == 2024 and "race" not in result
+
+
+def test_missing_entities():
+    assert extract("Who won?", "race_result")["missing"] == ["race"]
+    assert extract("Who got pole?", "qualifying_grid")["missing"] == ["race or driver"]
+    assert extract("Was Norris faster?", "head_to_head")["missing"] == ["second driver"]
+    assert extract("Which drivers changed teams since 2016?", "season_history")["missing"] == ["season"]
+
+
+def test_common_word_surnames_need_full_name():
+    result = extract("Which driver won the most races at Monza?", "circuit_info")
+    assert "drivers" not in result and result["ambiguous"] == []
+    assert extract("How many races did Paddy Driver start?")["drivers"][0]["id"] == 310
+
+
+@pytest.mark.parametrize("message", ["perez points", "PÉREZ points", "Pérez's points", "Checo's points"])
+def test_driver_accent_and_possessive(message):
+    assert extract(message)["drivers"] == [{"id": 815, "name": "Sergio Pérez"}]
+
+
+def test_two_races_at_one_circuit_in_a_year_is_ambiguous():
+    result = extract("Predict Verstappen at the Red Bull Ring in 2020", "podium_prediction")
+    assert result["drivers"] == [{"id": 830, "name": "Max Verstappen"}]  # Jos stopped racing in 2003
+    assert "race" not in result and "constructor" not in result  # "Red Bull Ring" is not the team
+    assert len(result["ambiguous"]) == 1
+    assert candidate_ids(result["ambiguous"][0]) == {1031, 1032}
+    assert result["missing"] == []
+
+
+def test_race_in_a_year_without_data():
+    result = extract("Who won the 2025 Monaco Grand Prix?", "race_result")
+    assert "race" not in result
+    assert result["season"] == 2025
+    assert result["missing"] == ["race"]
+
+
+@pytest.mark.parametrize("message", ["", "   ", "?"])
+def test_empty_message(message):
+    assert extract(message) == {"missing": ["driver"], "ambiguous": []}
+    assert extract(message, "none") == {"missing": [], "ambiguous": []}
+
+
+def test_mentions():
+    assert mentions("Who won the 2019 German Grand Prix?", TABLES) == {"race"}
+    assert mentions("How many wins did Hamilton have at Silverstone before 2020?", TABLES) == \
+        {"driver", "circuit", "year"}
+    assert mentions("How many points did Ferrari score?", TABLES) == {"team"}
+    assert mentions("What is the best pizza place in Cairo?", TABLES) == set()
+
+
+@pytest.mark.skipif(not is_reachable(), reason="Neo4j is not reachable with config.txt")
+def test_live_brief_example():
+    result = extract_entities("How many wins did Hamilton have at Silverstone before 2020?", "driver_performance")
+    assert result["circuit"] == {"id": 9, "name": "Silverstone Circuit"}
+    assert result["year_to"] == 2019
+    assert candidate_ids(result["ambiguous"][0]) == {1, 708}
+    assert result["missing"] == []
