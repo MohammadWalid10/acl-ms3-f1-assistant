@@ -51,3 +51,9 @@ Task 9: fixed (accuracy of own text): classify.py comment 62/66 -> 64/66; report
 Task 9: minor (deferred): cached latency would include the 60 s back-off after a 429 (start timed before the retry sleep); no 429 happened in any run.
 Task 9: Member 2's PDF nits (for Member 2): hand-made PDF can drift from report.md; page 9 "Open:" placeholder; qualifying_grid entities read differently on pages 2 and 3.
 Task 9: complete (commits 2aec80f..2aec80f, tests: .venv/bin/python -m pytest -q → 262 passed in 14.97s)
+Brief audit (after Task 9): every line of 1.a and the extraction part of 1.b checked against the brief text with its own example inputs; all met. Fixed (user chose 1-3):
+Audit: fixed: extract_entities' "missing" is per message, misleading before the cache merge ("And in 2020?" -> ['driver']) -> still_missing(entities, intent) for Member 4 — test_still_missing_is_computed_on_the_merged_entities RED->GREEN; hand-over note updated.
+Audit: fixed: 5 labelled rows only swapped names in their own intent's example (res-1, pit-2, pit-3, con-6, drv-6) -> reworded — test_questions_are_phrased_differently_from_the_examples RED->GREEN. Numbers unchanged (rules 48/66, LLM 64/66; QA 48/50, 50/50).
+Audit: Ruling: the phrasing test compares each question with its OWN intent's examples only (>= 0.5 word overlap) — resembling another intent's example makes a question harder, not easier (drv-4, con-4, pit-4, oos-4 kept) — cost if wrong: a grader reads the rule more strictly; 4 rows to reword.
+Audit: fixed: rules gave "unsure" for the brief's "How many points did he score in 2019?" -> he/she + record word = driver_performance — test_record_question_about_he_is_a_driver_question RED->GREEN.
+Audit: not fixed (user's choice): paraphrase split in report (rules 11/20, LLM 20/20); LLM reply cache not in git (eval/cache/ is git-ignored by the team).
