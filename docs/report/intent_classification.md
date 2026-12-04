@@ -34,7 +34,7 @@ A reply that is not exactly a label becomes `unsure`. If the call fails for any 
 **The set** is `eval/intent_test_set.csv`: 66 questions, 6 per label.
 - Each label has 4 different questions and 2 paraphrases of them.
 - `out_of_scope` has 3 non-F1 questions and 3 about F1 data the graph does not hold (weather, a sprint race, the 2026 season).
-- A test checks that no question repeats or contains one of the examples the classifiers are built from.
+- Tests check that no question repeats or contains one of the examples the classifiers are built from, and that none shares half its words with an example of its own intent. Five questions that only swapped the names in an example (such as "Who won the 2008 Brazilian Grand Prix?") were reworded this way; both classifiers answered them the same before and after.
 - The questions were written before any rule was tuned to them, so some fall into keyword traps, for example "What was the fastest tyre change at the 2021 Bahrain GP?" (a pit-stop question that mentions tyres) and "Who won the 2022 FIFA World Cup?".
 
 **Held-out check.** Member 2's 50 QA questions (`eval/qa_test_set.csv`) were also classified. This leaves out follow-ups and empty messages, because their gold intent is the previous turn's, which a classifier seeing one message cannot know. These questions were written separately. They count as truly held out only before the prompt fix in 3.5, because that fix was made after seeing misses in both sets. So the honest held-out result is the before-fix one: 48/50 for each classifier.
@@ -91,6 +91,7 @@ The fix corrected three labelled questions: cir-3 ("Who is the most successful d
 - A record question that names nobody ("Who has the most wins in Formula 1 history?") is `unsure`, not `none`.
 - The LLM classifier no longer raises when Groq and Neo4j are both down.
 - The evaluation records how many LLM answers were fallbacks (0 in every run).
+- The rules read "he" or "she" with a record word as a driver question, so the brief's follow-up "How many points did he score in 2019?" is `driver_performance`, not `unsure`.
 
 ## 3.6 Entity extraction (brief 1.b)
 
@@ -121,7 +122,7 @@ It always also returns `missing` and `ambiguous`. The ids come from the graph, w
 - If more than one driver is left, the name is reported in `ambiguous` with the candidates and their years, and the app asks the user to pick one. The same happens for a circuit with two races in one year: the Red Bull Ring in 2020 hosted both the Austrian and the Styrian GP.
 
 **Missing entities and follow-ups**
-- `missing` names what the intent still needs, such as `["race"]`, `["second driver"]` or `["race or driver"]`, so the app can ask for it.
+- `missing` names what the intent still needs, such as `["race"]`, `["second driver"]` or `["race or driver"]`, so the app can ask for it. It looks at the one message only. After merging the cached entities, the app calls `still_missing(entities, intent)`, so "And in 2020?" does not ask for a driver the cache already holds.
 - A pronoun ("he", "they") fills nothing: the app takes that entity from the previous turn. A follow-up like "And in 2021?" returns only `season: 2021`, and the cache keeps everything else.
 
 **Check against retrieval.** Each of Member 2's 43 in-scope QA questions was passed through `extract_entities` and then `retrieve`. Every one either returned rows from the expected template, or reported the missing or ambiguous entity to ask about. The ambiguous ones were "Hamilton", "Schumacher" and "Verstappen" without a year. So the keys match the template parameters.

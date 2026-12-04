@@ -85,3 +85,9 @@ def test_past_podium_question_is_not_a_prediction():
 def test_record_question_without_a_name_is_not_a_follow_up():
     # Review: rule 11 answered "none" (keep the last intent) for a new question that names nobody.
     assert label_of("Who has the most wins in Formula 1 history?") == "unsure"
+
+
+def test_record_question_about_he_is_a_driver_question():
+    # The brief's own follow-up example: "he" is the cached driver, so this is a driver's record.
+    assert label_of("How many points did he score in 2019?") == "driver_performance"
+    assert label_of("What about him?") == "none"

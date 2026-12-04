@@ -298,6 +298,15 @@ def find_missing(needs, entities, ambiguous):
 
 # The two entry points -------------------------------------------------------------------------------------
 
+def still_missing(entities, intent):
+    """What to ask the user for, computed on the entities after the app has merged in the cached ones.
+
+    extract_entities' "missing" looks at one message only: "And in 2020?" alone lacks a driver, but after the
+    cached driver is merged in, nothing is missing. Ambiguous names are asked about separately.
+    """
+    return find_missing(needs_of(intent), entities, [])
+
+
 def find_all(message, tables):
     """Steps 1-5 on one message: (race or None, the years dict, the names found in message order)."""
     text = normalise(message)

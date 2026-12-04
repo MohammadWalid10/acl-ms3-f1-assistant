@@ -47,6 +47,24 @@ def test_no_overlap_with_examples():
             assert example not in question and question not in example, (row["id"], example)
 
 
+def word_overlap(a, b):
+    """Shared words over all words (Jaccard) of two normalised questions."""
+    a, b = set(normalise(a).split()), set(normalise(b).split())
+    return len(a & b) / len(a | b)
+
+
+def test_questions_are_phrased_differently_from_the_examples():
+    # Brief 1.a: "Phrase them differently from the examples used to build the classifiers." A question that
+    # only swaps the names in its own intent's example ("Who won the 2008 Brazilian Grand Prix?") shares half
+    # its words. (Resembling another intent's example is allowed: it makes the question harder, not easier.)
+    too_close = []
+    for row in read_set():
+        for example in INTENTS.get(row["intent"], {}).get("examples", []):
+            if word_overlap(row["question"], example) >= 0.5:
+                too_close.append((row["id"], round(word_overlap(row["question"], example), 2), example))
+    assert too_close == []
+
+
 def test_questions_are_different():
     questions = [normalise(row["question"]) for row in read_set()]
     assert len(set(questions)) == len(questions)

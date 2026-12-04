@@ -4,20 +4,20 @@ drv-2,What was Kimi Räikkönen's points total in 2007?,driver_performance,norma
 drv-3,How many career starts has Lewis Hamilton made?,driver_performance,normal
 drv-4,How many times did Charles Leclerc finish on the podium in 2022?,driver_performance,normal
 drv-5,How many points did Raikkonen collect during the 2007 season?,driver_performance,paraphrase
-drv-6,"In total, how many races has Hamilton started?",driver_performance,paraphrase
+drv-6,"Across his whole career, how many Grands Prix has Hamilton lined up for?",driver_performance,paraphrase
 con-1,How many races did Mercedes win in 2016?,constructor_performance,normal
 con-2,What was Ferrari's points total in 2004?,constructor_performance,normal
 con-3,How many podium finishes did Aston Martin get in 2023?,constructor_performance,normal
 con-4,What was Red Bull's win rate in 2023?,constructor_performance,normal
 con-5,"In 2016, how many Grands Prix did the Mercedes team win?",constructor_performance,paraphrase
-con-6,How many championship points did Ferrari collect in 2004?,constructor_performance,paraphrase
+con-6,"In 2004, what did Ferrari's tally of championship points come to?",constructor_performance,paraphrase
 h2h-1,Did Hamilton or Rosberg win more races as Mercedes teammates?,head_to_head,normal
 h2h-2,"Who out-qualified the other more often at Red Bull in 2014, Vettel or Ricciardo?",head_to_head,normal
 h2h-3,How did Pérez stack up against Verstappen in 2023?,head_to_head,normal
 h2h-4,"Who scored more points in 2019, Leclerc or Vettel?",head_to_head,normal
 h2h-5,"Between Lewis Hamilton and Nico Rosberg, who had more wins while they were team-mates?",head_to_head,paraphrase
 h2h-6,In 2019 did Vettel finish ahead of Leclerc more often than the other way round?,head_to_head,paraphrase
-res-1,Who won the 2008 Brazilian Grand Prix?,race_result,normal
+res-1,Name the winner of the 2008 Brazilian Grand Prix.,race_result,normal
 res-2,Who finished second at the 2016 Spanish Grand Prix?,race_result,normal
 res-3,Give me the top 10 from the 2010 Bahrain Grand Prix.,race_result,normal
 res-4,Who got the fastest lap in the 2019 British Grand Prix?,race_result,normal
@@ -36,8 +36,8 @@ qua-4,Who lined up on the front row for the 2023 Italian Grand Prix?,qualifying_
 qua-5,How often did Senna qualify fastest in the 1988 season?,qualifying_grid,paraphrase
 qua-6,Who had pole for the 2022 Monaco GP?,qualifying_grid,paraphrase
 pit-1,Which team had the quickest pit stop at the 2021 Bahrain Grand Prix?,pit_stops,normal
-pit-2,How many pit stops did Hamilton make at the 2021 Abu Dhabi Grand Prix?,pit_stops,normal
-pit-3,What was McLaren's average stop time in 2022?,pit_stops,normal
+pit-2,How often did Hamilton stop in the pits during the 2021 Abu Dhabi Grand Prix?,pit_stops,normal
+pit-3,What was the mean duration of McLaren's stops across 2022?,pit_stops,normal
 pit-4,How many times did Ferrari pit their cars in 2019?,pit_stops,normal
 pit-5,"On average, how long did McLaren's pit stops take in 2022?",pit_stops,paraphrase
 pit-6,What was the fastest tyre change at the 2021 Bahrain GP?,pit_stops,paraphrase

@@ -2,7 +2,7 @@
 copy of the graph's tables. Only the last test needs Neo4j (it skips when Neo4j is down)."""
 import pytest
 
-from nlu.entities import extract_entities, extract_years, mentions
+from nlu.entities import still_missing, extract_entities, extract_years, mentions
 from retrieval.retrieve import is_reachable
 
 
@@ -286,3 +286,13 @@ def test_team_name_stays_a_team_when_the_drivers_are_already_named():
     result = extract("Who finished ahead more often, Norris or Ricciardo at McLaren?", "head_to_head")
     assert [d["id"] for d in result["drivers"]] == [846, 817]
     assert result["constructor"] == {"id": 1, "name": "McLaren"}
+
+
+def test_still_missing_is_computed_on_the_merged_entities():
+    # "And in 2020?" alone lacks a driver; after the app merges the cached driver, nothing is missing.
+    follow_up = extract("And in 2020?")
+    assert follow_up["missing"] == ["driver"]
+    merged = {"drivers": [{"id": 846, "name": "Lando Norris"}], **follow_up}
+    assert still_missing(merged, "driver_performance") == []
+    assert still_missing({"season": 2020}, "driver_performance") == ["driver"]
+    assert still_missing({"drivers": [{"id": 846, "name": "Lando Norris"}]}, "head_to_head") == ["second driver"]

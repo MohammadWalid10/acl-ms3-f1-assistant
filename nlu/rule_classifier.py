@@ -20,7 +20,7 @@ from nlu.names import get_tables, normalise
 #  8 a result word plus a race             before 9-11, which share "won" and "wins"
 #  9 circuit facts (needs a circuit)
 # 10 a whole season (only when no driver or team is named, else it is their record)
-# 11 a record: a team alone -> constructor_performance, a driver -> driver_performance (no one named -> 12-13)
+# 11 a record: a team alone -> constructor_performance, a driver or "he"/"she" -> driver_performance (no one named -> 12-13)
 # 12 a short follow-up (a cue such as "and" or "what about", or a bare name or year) -> none
 # 13 anything else: unsure when it is about F1, out_of_scope when it is not
 OUT_OF_SCOPE = re.compile(
@@ -60,6 +60,8 @@ RECORD_WORDS = re.compile(
     r"\b(wins?|won|victories|podiums?|points?|starts?|started|races?|average|finish\w*|reliab\w*|career|"
     r"records?|scored?|scoring|perform\w*|results?|best|worst)\b")
 PRONOUNS = re.compile(r"\b(he|him|his|she|her|they|them|their|it|its)\b")
+# "he" or "she" can only be a driver, so "How many points did he score in 2019?" is a driver's record.
+DRIVER_PRONOUNS = re.compile(r"\b(he|him|his|she|her)\b")
 F1_WORDS = re.compile(
     r"\b(f1|formula|races?|racing|drivers?|teams?|constructors?|circuits?|tracks?|grand prix|grands prix|gp|"
     r"championship|season|laps?|pit|podium|pole|qualifying)\b")
@@ -125,7 +127,7 @@ def classify_rules(message, tables=None):
 
     # 11. A driver's or a team's record (a record word with no one named goes on to rules 12-13).
     match = RECORD_WORDS.search(text)
-    if match and "driver" in kinds:
+    if match and ("driver" in kinds or DRIVER_PRONOUNS.search(text)):
         return answer("driver_performance", "rule 11 driver record", match.group(0))
     if match and "team" in kinds:
         return answer("constructor_performance", "rule 11 team record", match.group(0))
