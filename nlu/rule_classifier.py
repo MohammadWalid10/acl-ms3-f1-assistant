@@ -20,7 +20,7 @@ from nlu.names import get_tables, normalise
 #  8 a result word plus a race             before 9-11, which share "won" and "wins"
 #  9 circuit facts (needs a circuit)
 # 10 a whole season (only when no driver or team is named, else it is their record)
-# 11 a record: a team alone -> constructor_performance, a driver -> driver_performance
+# 11 a record: a team alone -> constructor_performance, a driver -> driver_performance (no one named -> 12-13)
 # 12 a short follow-up (a cue such as "and" or "what about", or a bare name or year) -> none
 # 13 anything else: unsure when it is about F1, out_of_scope when it is not
 OUT_OF_SCOPE = re.compile(
@@ -29,9 +29,11 @@ OUT_OF_SCOPE = re.compile(
     r"movies?|films?|songs?|music|football|soccer|basketball|tennis|stocks?|bitcoin|crypto|poems?|"
     r"capital of)\b")
 
-PREDICTION = re.compile(
-    r"\b(predict\w*|chances?|odds|likely|likelihood|probability)\b|"
-    r"\b(will|could|can|would)\b.*\b(podium|top three|top 3)\b")
+PREDICTION = re.compile(r"\b(predict\w*|chances?|odds|likely|likelihood|probability)\b")
+# "Will / could / would ... podium" is a prediction too, unless the race is already over ("Could you tell me
+# who was on the podium ...").
+MODAL_PODIUM = re.compile(r"\b(will|could|would)\b.*\b(podium|top three|top 3)\b")
+PAST = re.compile(r"\b(was|were|did|had)\b")
 
 # Rules 4-7: (intent, words).
 TOPIC_RULES = [
@@ -93,7 +95,7 @@ def classify_rules(message, tables=None):
         return answer("out_of_scope", "rule 2 not in the graph", match.group(0))
 
     # 3. A prediction.
-    match = PREDICTION.search(text)
+    match = PREDICTION.search(text) or (MODAL_PODIUM.search(text) if not PAST.search(text) else None)
     if match:
         return answer("podium_prediction", "rule 3 prediction", match.group(0))
 
@@ -121,14 +123,12 @@ def classify_rules(message, tables=None):
     if match and "driver" not in kinds and "team" not in kinds:
         return answer("season_history", "rule 10 season_history", match.group(0))
 
-    # 11. A driver's or a team's record.
+    # 11. A driver's or a team's record (a record word with no one named goes on to rules 12-13).
     match = RECORD_WORDS.search(text)
-    if match:
-        if "driver" in kinds:
-            return answer("driver_performance", "rule 11 driver record", match.group(0))
-        if "team" in kinds:
-            return answer("constructor_performance", "rule 11 team record", match.group(0))
-        return answer("none", "rule 11 record word, no driver or team", match.group(0))
+    if match and "driver" in kinds:
+        return answer("driver_performance", "rule 11 driver record", match.group(0))
+    if match and "team" in kinds:
+        return answer("constructor_performance", "rule 11 team record", match.group(0))
 
     # 12. A short follow-up: "And in 2020?", "What about Norris?", "What about him?", "2021?".
     pronoun = PRONOUNS.search(text)

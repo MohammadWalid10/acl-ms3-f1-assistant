@@ -7,6 +7,8 @@ eval/results/:
     intent_predictions.csv   one row per question: the gold label and each classifier's answer
     intent_accuracy.csv      accuracy, correct/total, how often each asks the user to rephrase ("unsure")
     intent_confusion_rules.png, intent_confusion_llm.png   rows = gold label, columns = predicted label
+    intent_held_out_accuracy.csv   the same accuracy on Member 2's QA questions (eval/qa_test_set.csv), which
+                                   were written separately: a check on wording the classifiers were not tuned on
 
 Every LLM reply is cached in eval/cache/intent_llm/ (one file per prompt), so running it again makes no new
 API calls. New calls are paced to stay under the free plan's 8,000 tokens a minute.
@@ -30,6 +32,7 @@ from nlu.rule_classifier import classify_rules  # noqa: E402
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SET_PATH = os.path.join(REPO_ROOT, "eval", "intent_test_set.csv")
+QA_SET_PATH = os.path.join(REPO_ROOT, "eval", "qa_test_set.csv")
 CACHE_DIR = os.path.join(REPO_ROOT, "eval", "cache", "intent_llm")
 RESULTS_DIR = os.path.join(REPO_ROOT, "eval", "results")
 
@@ -132,6 +135,21 @@ def read_set(path=SET_PATH):
         return list(csv.DictReader(f))
 
 
+def held_out_rows(path=QA_SET_PATH):
+    """Member 2's QA questions as a second labelled set: id, question, intent, kind.
+
+    Follow-ups and empty messages are left out: their gold intent is the previous turn's, which a classifier
+    that sees one message cannot know (it rightly answers "none" or "unsure").
+    """
+    rows = []
+    with open(path, encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            if row["kind"] not in ("follow_up", "empty"):
+                rows.append({"id": row["id"], "question": row["question"], "intent": row["intent"],
+                             "kind": row["kind"]})
+    return rows
+
+
 def write_csv(path, rows):
     with open(path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]))
@@ -139,8 +157,8 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
-def main():
-    questions = read_set()
+def classify_all(questions):
+    """Both classifiers on every question: one dict per question (gold, answers, raw text, timings)."""
     predictions = []
     for number, row in enumerate(questions, start=1):
         start = time.time()
@@ -153,30 +171,53 @@ def main():
                             "rules_latency_s": round(rules_s, 3), "llm_latency_s": llm.get("latency_s", "")})
         print(number, "/", len(questions), row["id"], "gold", row["intent"], "| rules", rules["intent"],
               "| llm", llm["intent"], "(" + llm["method"] + ")", flush=True)
+    return predictions
 
+
+def summarise(predictions, method):
+    """One row of the accuracy table for `method` ("rules" or "llm")."""
+    gold = [p["gold"] for p in predictions]
+    predicted = [p[method] for p in predictions]
+    latencies = [p[method + "_latency_s"] for p in predictions if p[method + "_latency_s"] != ""]
+    # The LLM's answers that came from the rules because the call failed: counted in its accuracy, so shown.
+    fallbacks = sum(1 for p in predictions if p["llm_method"] == "rules_fallback") if method == "llm" else 0
+    return {"method": method, "accuracy": round(accuracy(gold, predicted), 3),
+            "correct": sum(1 for g, p in zip(gold, predicted) if g == p), "total": len(gold),
+            "rephrase_rate": round(predicted.count("unsure") / len(gold), 3),
+            "mean_latency_s": round(sum(latencies) / len(latencies), 3) if latencies else "",
+            "fallbacks": fallbacks}
+
+
+def main():
     os.makedirs(RESULTS_DIR, exist_ok=True)
+    predictions = classify_all(read_set())
     gold = [p["gold"] for p in predictions]
     summary = []
     for method in ["rules", "llm"]:
-        predicted = [p[method] for p in predictions]
-        latencies = [p[method + "_latency_s"] for p in predictions if p[method + "_latency_s"] != ""]
-        summary.append({"method": method, "accuracy": round(accuracy(gold, predicted), 3),
-                        "correct": sum(1 for g, p in zip(gold, predicted) if g == p), "total": len(gold),
-                        "rephrase_rate": round(predicted.count("unsure") / len(gold), 3),
-                        "mean_latency_s": round(sum(latencies) / len(latencies), 3)})
-        matrix = confusion(gold, predicted, MATRIX_LABELS)
+        summary.append(summarise(predictions, method))
+        matrix = confusion(gold, [p[method] for p in predictions], MATRIX_LABELS)
         name = "Rule classifier" if method == "rules" else "LLM classifier (gpt-oss-20b)"
         title = (name + ": " + str(summary[-1]["correct"]) + "/" + str(len(gold)) + " correct ("
                  + str(round(summary[-1]["accuracy"] * 100)) + "%)")
         plot_confusion(matrix, MATRIX_LABELS, title, os.path.join(RESULTS_DIR, "intent_confusion_" + method + ".png"))
-
     write_csv(os.path.join(RESULTS_DIR, "intent_predictions.csv"), predictions)
     write_csv(os.path.join(RESULTS_DIR, "intent_accuracy.csv"), summary)
 
-    print()
+    print("\nHeld-out check on Member 2's QA questions:")
+    held_out = classify_all(held_out_rows())
+    held_out_summary = [summarise(held_out, "rules"), summarise(held_out, "llm")]
+    write_csv(os.path.join(RESULTS_DIR, "intent_held_out_accuracy.csv"), held_out_summary)
+
+    print("\nLabelled set:")
     for row in summary:
         print(row)
-    fallbacks = sum(1 for p in predictions if p["llm_method"] == "rules_fallback")
+    print("Held-out (Member 2's QA questions):")
+    for row in held_out_summary:
+        print(row)
+    for p in held_out:
+        if p["llm"] != p["gold"]:
+            print("  held-out LLM miss:", p["id"], p["gold"], "->", p["llm"], "|", p["question"])
+    fallbacks = sum(1 for p in predictions + held_out if p["llm_method"] == "rules_fallback")
     print("LLM calls that fell back to the rules:", fallbacks)
     best = "llm" if summary[1]["accuracy"] > summary[0]["accuracy"] else "rules"  # a tie -> rules (no API)
     print("Deploy:", best)

@@ -72,12 +72,14 @@ TABLES = {
         driver(844, "Charles", "Leclerc", 2018, 2024), driver(832, "Carlos", "Sainz", 2015, 2024),
         driver(847, "George", "Russell", 2019, 2024), driver(849, "Nicholas", "Latifi", 2020, 2022),
         driver(857, "Oscar", "Piastri", 2023, 2024),
+        driver(117, "Alain", "Prost", 1980, 1993), driver(360, "Bruce", "McLaren", 1958, 1970),
     ],
     "constructors": [
         {"id": 1, "name": "McLaren", "ref": "mclaren"}, {"id": 6, "name": "Ferrari", "ref": "ferrari"},
         {"id": 9, "name": "Red Bull", "ref": "red_bull"}, {"id": 131, "name": "Mercedes", "ref": "mercedes"},
         {"id": 214, "name": "Alpine F1 Team", "ref": "alpine"}, {"id": 3, "name": "Williams", "ref": "williams"},
         {"id": 210, "name": "Haas F1 Team", "ref": "haas"},
+        {"id": 20, "name": "Prost", "ref": "prost"},
     ],
     "circuits": [
         {"id": 6, "name": "Circuit de Monaco", "city": "Monte-Carlo", "country": "Monaco", "ref": "monaco"},
@@ -269,3 +271,18 @@ def test_live_brief_example():
     assert result["year_to"] == 2019
     assert candidate_ids(result["ambiguous"][0]) == {1, 708}
     assert result["missing"] == []
+
+
+def test_surname_that_is_a_team_name_is_the_driver_when_a_driver_is_needed():
+    # Review: "Prost" is also a team; a driver question that names no other driver means Alain Prost.
+    result = extract("How many wins did Prost have in 1989?")
+    assert result["drivers"] == [{"id": 117, "name": "Alain Prost"}]
+    assert "constructor" not in result
+    assert extract("How reliable was Prost?", "constructor_performance")["constructor"]["id"] == 20
+
+
+def test_team_name_stays_a_team_when_the_drivers_are_already_named():
+    # McLaren is also Bruce McLaren's surname, but the two drivers here are named, so McLaren is the team.
+    result = extract("Who finished ahead more often, Norris or Ricciardo at McLaren?", "head_to_head")
+    assert [d["id"] for d in result["drivers"]] == [846, 817]
+    assert result["constructor"] == {"id": 1, "name": "McLaren"}

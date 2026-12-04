@@ -51,6 +51,10 @@ def build_prompt(message):
     """The classification prompt: the labels with descriptions and examples, then the message."""
     lines = ["You sort questions sent to a Formula 1 assistant. Its data covers the Formula 1 World "
              "Championship Grands Prix from 1950 to 2024 (results, qualifying, pit stops, retirements).",
+             "Choose the label by what is asked, not by which names appear: a question about one driver's "
+             "poles or qualifying is qualifying_grid, two drivers compared is head_to_head, and who did best "
+             "at a circuit is circuit_info. A question about anything the data does not hold (sprint races, "
+             "weather, tyres, lap times, money) is out_of_scope even when it names a real race or driver.",
              "", "Labels:"]
     for label, intent in INTENTS.items():
         examples = " | ".join('"' + example + '"' for example in intent["examples"][:PROMPT_EXAMPLES])
@@ -76,7 +80,11 @@ def classify_llm(message, call=call_groq, model=MODEL):
     try:
         reply = call(build_prompt(message), model)
     except Exception as error:  # any failure: the rules still give the app an answer
-        result = classify_rules(message)
+        try:
+            result = classify_rules(message)
+        except Exception as rules_error:  # the rules need the name tables; with Neo4j down too, ask to rephrase
+            return {"intent": "unsure", "method": "rules_fallback",
+                    "raw": type(error).__name__ + ", then " + type(rules_error).__name__}
         result["method"] = "rules_fallback"
         result["raw"] = type(error).__name__
         return result

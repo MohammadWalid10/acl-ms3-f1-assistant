@@ -1,67 +1,67 @@
 id,question,gold,rules,llm,llm_method,rules_raw,llm_raw,kind,rules_latency_s,llm_latency_s
-drv-1,How many Grand Prix victories did Michael Schumacher take in 2004?,driver_performance,driver_performance,driver_performance,llm,rule 11 driver record: victories,driver_performance,normal,0.517,0.74
-drv-2,What was Kimi Räikkönen's points total in 2007?,driver_performance,driver_performance,driver_performance,llm,rule 11 driver record: points,driver_performance,normal,0.046,0.49
-drv-3,How many career starts has Lewis Hamilton made?,driver_performance,driver_performance,driver_performance,llm,rule 11 driver record: career,driver_performance,normal,0.049,0.78
-drv-4,How many times did Charles Leclerc finish on the podium in 2022?,driver_performance,driver_performance,driver_performance,llm,rule 11 driver record: finish,driver_performance,normal,0.046,0.64
-drv-5,How many points did Raikkonen collect during the 2007 season?,driver_performance,driver_performance,driver_performance,llm,rule 11 driver record: points,driver_performance,paraphrase,0.044,0.36
-drv-6,"In total, how many races has Hamilton started?",driver_performance,driver_performance,driver_performance,llm,rule 11 driver record: races,driver_performance,paraphrase,0.046,0.69
-con-1,How many races did Mercedes win in 2016?,constructor_performance,constructor_performance,constructor_performance,llm,rule 11 team record: races,constructor_performance,normal,0.046,0.74
-con-2,What was Ferrari's points total in 2004?,constructor_performance,constructor_performance,constructor_performance,llm,rule 11 team record: points,constructor_performance,normal,0.049,0.45
-con-3,How many podium finishes did Aston Martin get in 2023?,constructor_performance,constructor_performance,constructor_performance,llm,rule 11 team record: podium,constructor_performance,normal,0.05,0.58
-con-4,What was Red Bull's win rate in 2023?,constructor_performance,constructor_performance,constructor_performance,llm,rule 11 team record: win,constructor_performance,normal,0.046,0.46
-con-5,"In 2016, how many Grands Prix did the Mercedes team win?",constructor_performance,constructor_performance,constructor_performance,llm,rule 11 team record: win,constructor_performance,paraphrase,0.048,0.54
-con-6,How many championship points did Ferrari collect in 2004?,constructor_performance,constructor_performance,constructor_performance,llm,rule 11 team record: points,constructor_performance,paraphrase,0.045,0.4
-h2h-1,Did Hamilton or Rosberg win more races as Mercedes teammates?,head_to_head,head_to_head,head_to_head,llm,rule 4 head_to_head: teammates,head_to_head,normal,0.0,0.33
-h2h-2,"Who out-qualified the other more often at Red Bull in 2014, Vettel or Ricciardo?",head_to_head,head_to_head,head_to_head,llm,rule 4 head_to_head: out qualified,head_to_head,normal,0.0,0.46
-h2h-3,How did Pérez stack up against Verstappen in 2023?,head_to_head,head_to_head,head_to_head,llm,rule 4 head_to_head: against,head_to_head,normal,0.0,0.48
-h2h-4,"Who scored more points in 2019, Leclerc or Vettel?",head_to_head,driver_performance,driver_performance,llm,rule 11 driver record: scored,driver_performance,normal,0.043,0.38
-h2h-5,"Between Lewis Hamilton and Nico Rosberg, who had more wins while they were team-mates?",head_to_head,driver_performance,head_to_head,llm,rule 11 driver record: wins,head_to_head,paraphrase,0.044,0.56
-h2h-6,In 2019 did Vettel finish ahead of Leclerc more often than the other way round?,head_to_head,head_to_head,head_to_head,llm,rule 4 head_to_head: ahead,head_to_head,paraphrase,0.0,0.56
-res-1,Who won the 2008 Brazilian Grand Prix?,race_result,race_result,race_result,llm,rule 8 race_result: who won,race_result,normal,0.047,0.33
-res-2,Who finished second at the 2016 Spanish Grand Prix?,race_result,race_result,race_result,llm,rule 8 race_result: finished,race_result,normal,0.046,0.36
-res-3,Give me the top 10 from the 2010 Bahrain Grand Prix.,race_result,race_result,race_result,llm,rule 8 race_result: top 10,race_result,normal,0.045,0.52
-res-4,Who got the fastest lap in the 2019 British Grand Prix?,race_result,race_result,race_result,llm,rule 8 race_result: fastest lap,race_result,normal,0.048,0.34
-res-5,Which driver took victory at Interlagos in 2008?,race_result,unsure,race_result,llm,"rule 13 about F1 but unclear: circuit, year",race_result,paraphrase,0.048,0.43
-res-6,"At Silverstone in 2019, who set the quickest lap of the race?",race_result,none,race_result,llm,"rule 11 record word, no driver or team: race",race_result,paraphrase,0.047,0.37
-cir-1,Which country is the Hungaroring in?,circuit_info,unsure,circuit_info,llm,rule 13 about F1 but unclear: circuit,circuit_info,normal,0.045,0.33
-cir-2,How many times has Spa hosted a Grand Prix?,circuit_info,circuit_info,circuit_info,llm,rule 9 circuit_info: hosted,circuit_info,normal,0.044,0.54
-cir-3,Who is the most successful driver at the Circuit Gilles Villeneuve?,circuit_info,unsure,driver_performance,llm,rule 13 about F1 but unclear: circuit,driver_performance,normal,0.045,0.6
-cir-4,What was the last year Formula 1 raced at Hockenheim?,circuit_info,unsure,circuit_info,llm,rule 13 about F1 but unclear: circuit,circuit_info,normal,0.045,0.65
-cir-5,Where can I find the Hungaroring?,circuit_info,unsure,circuit_info,llm,rule 13 about F1 but unclear: circuit,circuit_info,paraphrase,0.047,0.33
-cir-6,How many Grands Prix have taken place at Spa-Francorchamps?,circuit_info,unsure,circuit_info,llm,rule 13 about F1 but unclear: circuit,circuit_info,paraphrase,0.046,0.51
-qua-1,Who started on pole at the 2022 Monaco Grand Prix?,qualifying_grid,qualifying_grid,qualifying_grid,llm,rule 6 qualifying_grid: pole,qualifying_grid,normal,0.0,0.36
-qua-2,How many pole positions did Ayrton Senna get in 1988?,qualifying_grid,qualifying_grid,qualifying_grid,llm,rule 6 qualifying_grid: pole,qualifying_grid,normal,0.0,0.34
-qua-3,Which driver made up the most places from their starting spot at the 2019 Brazilian Grand Prix?,qualifying_grid,unsure,qualifying_grid,llm,rule 13 about F1 but unclear: race,qualifying_grid,normal,0.046,0.64
-qua-4,Who lined up on the front row for the 2023 Italian Grand Prix?,qualifying_grid,qualifying_grid,qualifying_grid,llm,rule 6 qualifying_grid: front row,qualifying_grid,normal,0.0,0.59
-qua-5,How often did Senna qualify fastest in the 1988 season?,qualifying_grid,qualifying_grid,driver_performance,llm,rule 6 qualifying_grid: qualify,driver_performance,paraphrase,0.0,0.55
-qua-6,Who had pole for the 2022 Monaco GP?,qualifying_grid,qualifying_grid,qualifying_grid,llm,rule 6 qualifying_grid: pole,qualifying_grid,paraphrase,0.0,0.46
-pit-1,Which team had the quickest pit stop at the 2021 Bahrain Grand Prix?,pit_stops,pit_stops,pit_stops,llm,rule 5 pit_stops: pit,pit_stops,normal,0.0,0.56
-pit-2,How many pit stops did Hamilton make at the 2021 Abu Dhabi Grand Prix?,pit_stops,pit_stops,pit_stops,llm,rule 5 pit_stops: pit,pit_stops,normal,0.0,0.35
-pit-3,What was McLaren's average stop time in 2022?,pit_stops,pit_stops,pit_stops,llm,rule 5 pit_stops: stop,pit_stops,normal,0.0,0.38
-pit-4,How many times did Ferrari pit their cars in 2019?,pit_stops,pit_stops,pit_stops,llm,rule 5 pit_stops: pit,pit_stops,normal,0.0,0.48
-pit-5,"On average, how long did McLaren's pit stops take in 2022?",pit_stops,pit_stops,pit_stops,llm,rule 5 pit_stops: pit,pit_stops,paraphrase,0.0,0.73
-pit-6,What was the fastest tyre change at the 2021 Bahrain GP?,pit_stops,out_of_scope,pit_stops,llm,rule 2 not in the graph: tyre,pit_stops,paraphrase,0.0,0.95
-sea-1,Who won the drivers' championship in 2010?,season_history,season_history,season_history,llm,rule 10 season_history: championship,season_history,normal,0.058,0.55
-sea-2,How many Grands Prix were on the 2016 calendar?,season_history,season_history,season_history,llm,rule 10 season_history: calendar,season_history,normal,0.052,0.42
-sea-3,Which drivers moved to a new team between 2018 and 2019?,season_history,unsure,season_history,llm,rule 13 about F1 but unclear: year,season_history,normal,0.049,0.57
-sea-4,How many different race winners were there in 2021?,season_history,none,season_history,llm,"rule 11 record word, no driver or team: race",season_history,normal,0.05,1.0
-sea-5,How many races made up the 2016 season?,season_history,season_history,season_history,llm,rule 10 season_history: how many races,season_history,paraphrase,0.049,0.46
-sea-6,Who finished the 2010 season with the most points?,season_history,season_history,season_history,llm,rule 10 season_history: season,season_history,paraphrase,0.048,0.65
-ret-1,How many races did Verstappen not finish in 2018?,retirements,driver_performance,retirements,llm,rule 11 driver record: races,retirements,normal,0.046,0.54
+drv-1,How many Grand Prix victories did Michael Schumacher take in 2004?,driver_performance,driver_performance,driver_performance,llm,rule 11 driver record: victories,driver_performance,normal,0.522,0.79
+drv-2,What was Kimi Räikkönen's points total in 2007?,driver_performance,driver_performance,driver_performance,llm,rule 11 driver record: points,driver_performance,normal,0.043,0.68
+drv-3,How many career starts has Lewis Hamilton made?,driver_performance,driver_performance,driver_performance,llm,rule 11 driver record: career,driver_performance,normal,0.045,0.34
+drv-4,How many times did Charles Leclerc finish on the podium in 2022?,driver_performance,driver_performance,driver_performance,llm,rule 11 driver record: finish,driver_performance,normal,0.042,0.53
+drv-5,How many points did Raikkonen collect during the 2007 season?,driver_performance,driver_performance,driver_performance,llm,rule 11 driver record: points,driver_performance,paraphrase,0.063,0.57
+drv-6,"In total, how many races has Hamilton started?",driver_performance,driver_performance,driver_performance,llm,rule 11 driver record: races,driver_performance,paraphrase,0.044,0.65
+con-1,How many races did Mercedes win in 2016?,constructor_performance,constructor_performance,constructor_performance,llm,rule 11 team record: races,constructor_performance,normal,0.045,0.38
+con-2,What was Ferrari's points total in 2004?,constructor_performance,constructor_performance,constructor_performance,llm,rule 11 team record: points,constructor_performance,normal,0.044,0.58
+con-3,How many podium finishes did Aston Martin get in 2023?,constructor_performance,constructor_performance,constructor_performance,llm,rule 11 team record: podium,constructor_performance,normal,0.045,0.56
+con-4,What was Red Bull's win rate in 2023?,constructor_performance,constructor_performance,constructor_performance,llm,rule 11 team record: win,constructor_performance,normal,0.044,0.53
+con-5,"In 2016, how many Grands Prix did the Mercedes team win?",constructor_performance,constructor_performance,constructor_performance,llm,rule 11 team record: win,constructor_performance,paraphrase,0.043,0.55
+con-6,How many championship points did Ferrari collect in 2004?,constructor_performance,constructor_performance,constructor_performance,llm,rule 11 team record: points,constructor_performance,paraphrase,0.043,0.53
+h2h-1,Did Hamilton or Rosberg win more races as Mercedes teammates?,head_to_head,head_to_head,head_to_head,llm,rule 4 head_to_head: teammates,head_to_head,normal,0.0,0.43
+h2h-2,"Who out-qualified the other more often at Red Bull in 2014, Vettel or Ricciardo?",head_to_head,head_to_head,head_to_head,llm,rule 4 head_to_head: out qualified,head_to_head,normal,0.0,0.81
+h2h-3,How did Pérez stack up against Verstappen in 2023?,head_to_head,head_to_head,head_to_head,llm,rule 4 head_to_head: against,head_to_head,normal,0.0,0.61
+h2h-4,"Who scored more points in 2019, Leclerc or Vettel?",head_to_head,driver_performance,driver_performance,llm,rule 11 driver record: scored,driver_performance,normal,0.044,0.9
+h2h-5,"Between Lewis Hamilton and Nico Rosberg, who had more wins while they were team-mates?",head_to_head,driver_performance,head_to_head,llm,rule 11 driver record: wins,head_to_head,paraphrase,0.043,0.32
+h2h-6,In 2019 did Vettel finish ahead of Leclerc more often than the other way round?,head_to_head,head_to_head,head_to_head,llm,rule 4 head_to_head: ahead,head_to_head,paraphrase,0.0,0.46
+res-1,Who won the 2008 Brazilian Grand Prix?,race_result,race_result,race_result,llm,rule 8 race_result: who won,race_result,normal,0.043,0.66
+res-2,Who finished second at the 2016 Spanish Grand Prix?,race_result,race_result,race_result,llm,rule 8 race_result: finished,race_result,normal,0.042,0.43
+res-3,Give me the top 10 from the 2010 Bahrain Grand Prix.,race_result,race_result,race_result,llm,rule 8 race_result: top 10,race_result,normal,0.043,0.35
+res-4,Who got the fastest lap in the 2019 British Grand Prix?,race_result,race_result,race_result,llm,rule 8 race_result: fastest lap,race_result,normal,0.045,0.59
+res-5,Which driver took victory at Interlagos in 2008?,race_result,unsure,race_result,llm,"rule 13 about F1 but unclear: circuit, year",race_result,paraphrase,0.043,0.59
+res-6,"At Silverstone in 2019, who set the quickest lap of the race?",race_result,unsure,race_result,llm,"rule 13 about F1 but unclear: circuit, year",race_result,paraphrase,0.042,0.6
+cir-1,Which country is the Hungaroring in?,circuit_info,unsure,circuit_info,llm,rule 13 about F1 but unclear: circuit,circuit_info,normal,0.042,0.37
+cir-2,How many times has Spa hosted a Grand Prix?,circuit_info,circuit_info,circuit_info,llm,rule 9 circuit_info: hosted,circuit_info,normal,0.043,0.36
+cir-3,Who is the most successful driver at the Circuit Gilles Villeneuve?,circuit_info,unsure,circuit_info,llm,rule 13 about F1 but unclear: circuit,circuit_info,normal,0.045,0.44
+cir-4,What was the last year Formula 1 raced at Hockenheim?,circuit_info,unsure,circuit_info,llm,rule 13 about F1 but unclear: circuit,circuit_info,normal,0.044,0.4
+cir-5,Where can I find the Hungaroring?,circuit_info,unsure,circuit_info,llm,rule 13 about F1 but unclear: circuit,circuit_info,paraphrase,0.045,0.74
+cir-6,How many Grands Prix have taken place at Spa-Francorchamps?,circuit_info,unsure,circuit_info,llm,rule 13 about F1 but unclear: circuit,circuit_info,paraphrase,0.046,0.55
+qua-1,Who started on pole at the 2022 Monaco Grand Prix?,qualifying_grid,qualifying_grid,qualifying_grid,llm,rule 6 qualifying_grid: pole,qualifying_grid,normal,0.0,0.64
+qua-2,How many pole positions did Ayrton Senna get in 1988?,qualifying_grid,qualifying_grid,driver_performance,llm,rule 6 qualifying_grid: pole,driver_performance,normal,0.0,0.38
+qua-3,Which driver made up the most places from their starting spot at the 2019 Brazilian Grand Prix?,qualifying_grid,unsure,qualifying_grid,llm,rule 13 about F1 but unclear: race,qualifying_grid,normal,0.045,0.64
+qua-4,Who lined up on the front row for the 2023 Italian Grand Prix?,qualifying_grid,qualifying_grid,qualifying_grid,llm,rule 6 qualifying_grid: front row,qualifying_grid,normal,0.0,0.38
+qua-5,How often did Senna qualify fastest in the 1988 season?,qualifying_grid,qualifying_grid,qualifying_grid,llm,rule 6 qualifying_grid: qualify,qualifying_grid,paraphrase,0.0,0.52
+qua-6,Who had pole for the 2022 Monaco GP?,qualifying_grid,qualifying_grid,qualifying_grid,llm,rule 6 qualifying_grid: pole,qualifying_grid,paraphrase,0.0,0.4
+pit-1,Which team had the quickest pit stop at the 2021 Bahrain Grand Prix?,pit_stops,pit_stops,pit_stops,llm,rule 5 pit_stops: pit,pit_stops,normal,0.0,0.36
+pit-2,How many pit stops did Hamilton make at the 2021 Abu Dhabi Grand Prix?,pit_stops,pit_stops,pit_stops,llm,rule 5 pit_stops: pit,pit_stops,normal,0.0,0.58
+pit-3,What was McLaren's average stop time in 2022?,pit_stops,pit_stops,pit_stops,llm,rule 5 pit_stops: stop,pit_stops,normal,0.0,0.52
+pit-4,How many times did Ferrari pit their cars in 2019?,pit_stops,pit_stops,pit_stops,llm,rule 5 pit_stops: pit,pit_stops,normal,0.0,0.59
+pit-5,"On average, how long did McLaren's pit stops take in 2022?",pit_stops,pit_stops,pit_stops,llm,rule 5 pit_stops: pit,pit_stops,paraphrase,0.0,1.0
+pit-6,What was the fastest tyre change at the 2021 Bahrain GP?,pit_stops,out_of_scope,pit_stops,llm,rule 2 not in the graph: tyre,pit_stops,paraphrase,0.0,0.34
+sea-1,Who won the drivers' championship in 2010?,season_history,season_history,season_history,llm,rule 10 season_history: championship,season_history,normal,0.047,0.64
+sea-2,How many Grands Prix were on the 2016 calendar?,season_history,season_history,season_history,llm,rule 10 season_history: calendar,season_history,normal,0.045,0.38
+sea-3,Which drivers moved to a new team between 2018 and 2019?,season_history,unsure,season_history,llm,rule 13 about F1 but unclear: year,season_history,normal,0.042,0.37
+sea-4,How many different race winners were there in 2021?,season_history,unsure,season_history,llm,rule 13 about F1 but unclear: year,season_history,normal,0.042,0.61
+sea-5,How many races made up the 2016 season?,season_history,season_history,season_history,llm,rule 10 season_history: how many races,season_history,paraphrase,0.043,0.37
+sea-6,Who finished the 2010 season with the most points?,season_history,season_history,season_history,llm,rule 10 season_history: season,season_history,paraphrase,0.043,0.39
+ret-1,How many races did Verstappen not finish in 2018?,retirements,driver_performance,retirements,llm,rule 11 driver record: races,retirements,normal,0.043,0.53
 ret-2,What caused Hamilton's retirements in 2016?,retirements,retirements,retirements,llm,rule 7 retirements: retirements,retirements,normal,0.0,0.34
-ret-3,How many engine failures did McLaren suffer in 2015?,retirements,retirements,retirements,llm,rule 7 retirements: failures,retirements,normal,0.0,0.57
-ret-4,How many times did Williams cars crash out in 2020?,retirements,retirements,retirements,llm,rule 7 retirements: crash,retirements,normal,0.0,1.12
-ret-5,"In 2018, how often did Max Verstappen drop out of a race?",retirements,driver_performance,retirements,llm,rule 11 driver record: race,retirements,paraphrase,0.046,0.72
-ret-6,How many times did McLaren break down in 2015?,retirements,unsure,retirements,llm,"rule 13 about F1 but unclear: team, year",retirements,paraphrase,0.049,0.53
-oos-1,Can you recommend a laptop for programming?,out_of_scope,out_of_scope,out_of_scope,llm,rule 13 not about F1: ,out_of_scope,oos_non_f1,0.044,0.58
-oos-2,What is the tallest mountain in Africa?,out_of_scope,out_of_scope,out_of_scope,llm,rule 13 not about F1: ,out_of_scope,oos_non_f1,0.052,0.53
-oos-3,Who won the 2022 FIFA World Cup?,out_of_scope,none,out_of_scope,llm,"rule 11 record word, no driver or team: won",out_of_scope,oos_non_f1,0.046,0.33
-oos-4,What was the weather like at the 2021 Belgian Grand Prix?,out_of_scope,out_of_scope,out_of_scope,llm,rule 2 not in the graph: weather,out_of_scope,oos_missing_data,0.0,0.42
-oos-5,Who won the sprint race at the 2023 Austrian Grand Prix?,out_of_scope,out_of_scope,race_result,llm,rule 2 not in the graph: sprint,race_result,oos_missing_data,0.0,0.54
-oos-6,Who will win the 2026 drivers' championship?,out_of_scope,out_of_scope,out_of_scope,llm,rule 2 year after 2024: 2026,out_of_scope,oos_missing_data,0.0,0.31
-pre-1,Will Verstappen finish in the top three at the 2024 Dutch Grand Prix?,podium_prediction,podium_prediction,podium_prediction,llm,rule 3 prediction: will verstappen finish in the top three,podium_prediction,normal,0.0,0.29
-pre-2,Predict whether Sainz makes the podium at the 2024 Australian Grand Prix.,podium_prediction,podium_prediction,podium_prediction,llm,rule 3 prediction: predict,podium_prediction,normal,0.0,0.75
-pre-3,How likely is Hamilton to get a podium at the 2024 British Grand Prix if he starts third?,podium_prediction,podium_prediction,podium_prediction,llm,rule 3 prediction: likely,podium_prediction,normal,0.0,0.34
-pre-4,Give me a podium prediction for Norris at the 2024 Italian Grand Prix.,podium_prediction,podium_prediction,podium_prediction,llm,rule 3 prediction: prediction,podium_prediction,normal,0.0,0.36
-pre-5,Does Max have a shot at the podium in Zandvoort 2024?,podium_prediction,race_result,podium_prediction,llm,rule 8 race_result: podium,podium_prediction,paraphrase,0.05,0.64
-pre-6,What are the odds of Carlos Sainz finishing top 3 in Australia in 2024?,podium_prediction,podium_prediction,podium_prediction,llm,rule 3 prediction: odds,podium_prediction,paraphrase,0.0,0.37
+ret-3,How many engine failures did McLaren suffer in 2015?,retirements,retirements,retirements,llm,rule 7 retirements: failures,retirements,normal,0.0,0.4
+ret-4,How many times did Williams cars crash out in 2020?,retirements,retirements,retirements,llm,rule 7 retirements: crash,retirements,normal,0.0,0.38
+ret-5,"In 2018, how often did Max Verstappen drop out of a race?",retirements,driver_performance,retirements,llm,rule 11 driver record: race,retirements,paraphrase,0.043,0.31
+ret-6,How many times did McLaren break down in 2015?,retirements,unsure,retirements,llm,"rule 13 about F1 but unclear: team, year",retirements,paraphrase,0.043,0.59
+oos-1,Can you recommend a laptop for programming?,out_of_scope,out_of_scope,out_of_scope,llm,rule 13 not about F1: ,out_of_scope,oos_non_f1,0.042,0.45
+oos-2,What is the tallest mountain in Africa?,out_of_scope,out_of_scope,out_of_scope,llm,rule 13 not about F1: ,out_of_scope,oos_non_f1,0.043,0.66
+oos-3,Who won the 2022 FIFA World Cup?,out_of_scope,unsure,out_of_scope,llm,rule 13 about F1 but unclear: year,out_of_scope,oos_non_f1,0.045,0.53
+oos-4,What was the weather like at the 2021 Belgian Grand Prix?,out_of_scope,out_of_scope,out_of_scope,llm,rule 2 not in the graph: weather,out_of_scope,oos_missing_data,0.0,0.37
+oos-5,Who won the sprint race at the 2023 Austrian Grand Prix?,out_of_scope,out_of_scope,out_of_scope,llm,rule 2 not in the graph: sprint,out_of_scope,oos_missing_data,0.0,0.77
+oos-6,Who will win the 2026 drivers' championship?,out_of_scope,out_of_scope,out_of_scope,llm,rule 2 year after 2024: 2026,out_of_scope,oos_missing_data,0.0,0.35
+pre-1,Will Verstappen finish in the top three at the 2024 Dutch Grand Prix?,podium_prediction,podium_prediction,podium_prediction,llm,rule 3 prediction: will verstappen finish in the top three,podium_prediction,normal,0.0,0.59
+pre-2,Predict whether Sainz makes the podium at the 2024 Australian Grand Prix.,podium_prediction,podium_prediction,podium_prediction,llm,rule 3 prediction: predict,podium_prediction,normal,0.0,0.33
+pre-3,How likely is Hamilton to get a podium at the 2024 British Grand Prix if he starts third?,podium_prediction,podium_prediction,podium_prediction,llm,rule 3 prediction: likely,podium_prediction,normal,0.0,0.35
+pre-4,Give me a podium prediction for Norris at the 2024 Italian Grand Prix.,podium_prediction,podium_prediction,podium_prediction,llm,rule 3 prediction: prediction,podium_prediction,normal,0.0,0.65
+pre-5,Does Max have a shot at the podium in Zandvoort 2024?,podium_prediction,race_result,podium_prediction,llm,rule 8 race_result: podium,podium_prediction,paraphrase,0.043,0.55
+pre-6,What are the odds of Carlos Sainz finishing top 3 in Australia in 2024?,podium_prediction,podium_prediction,podium_prediction,llm,rule 3 prediction: odds,podium_prediction,paraphrase,0.0,0.51

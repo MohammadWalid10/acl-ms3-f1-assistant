@@ -1,0 +1,135 @@
+# 3. Intent classification and entity extraction
+*Owner: Member 1. For section 3 of `report.md` (Intent comparison); it also covers entity extraction (brief 1.b).*
+
+Every number below comes from `python -m eval.intent_eval`, which writes the files in `eval/results/` named next to each number.
+
+## 3.1 The intents
+
+There are 11 labels (`nlu/intents.py`):
+- the 9 question types answered by Cypher templates (section 2);
+- `podium_prediction`, which goes to the Milestone 1 model;
+- `out_of_scope`, which gets a refusal.
+
+Each label has a one-line description, 4–5 example questions and the entities it needs. Both classifiers are built from these. A test keeps the labels identical to the keys `retrieve()` looks templates up by.
+
+The classifiers can also give two answers that are not labels:
+- **`none`**: a follow-up that names no new question type, such as "And in 2021?" or "What about Norris?". The app keeps the previous intent and merges in the new entities.
+- **`unsure`**: the app asks the user to rephrase.
+
+## 3.2 The two classifiers
+
+**Rule-based** (`nlu/rule_classifier.py`). It checks 13 keyword rules in a fixed order and the first match wins. The order is written above the rules with the reason for each, for example "prediction words come before result words, so *will he get a podium* is a prediction".
+
+Some rules also use the entity types the message names, from `mentions()`. For example, a result word plus a Grand Prix and year gives `race_result`; a team with no driver gives `constructor_performance`. Its `raw` field records which rule decided and on which words.
+
+**LLM-based** (`nlu/llm_classifier.py`). It calls `openai/gpt-oss-20b` on Groq with temperature 0, low reasoning effort and a 20-second timeout. The prompt has three parts:
+1. one line on what the data covers, and a rule that the question asked decides the label, not the names in it (added in 3.5);
+2. every label with its description and two examples, plus `none` and `unsure`;
+3. the message, then "Answer with exactly one label from this list and nothing else."
+
+A reply that is not exactly a label becomes `unsure`. If the call fails for any reason (no key, timeout, rate limit), the rule classifier answers instead, marked `method: "rules_fallback"`. If the rules cannot run either (Neo4j is down, so the name tables cannot load), the answer is `unsure`, so a classification error never stops the app.
+
+## 3.3 Labelled set and results
+
+**The set** is `eval/intent_test_set.csv`: 66 questions, 6 per label.
+- Each label has 4 different questions and 2 paraphrases of them.
+- `out_of_scope` has 3 non-F1 questions and 3 about F1 data the graph does not hold (weather, a sprint race, the 2026 season).
+- A test checks that no question repeats or contains one of the examples the classifiers are built from.
+- The questions were written before any rule was tuned to them, so some fall into keyword traps, for example "What was the fastest tyre change at the 2021 Bahrain GP?" (a pit-stop question that mentions tyres) and "Who won the 2022 FIFA World Cup?".
+
+**Held-out check.** Member 2's 50 QA questions (`eval/qa_test_set.csv`) were also classified. This leaves out follow-ups and empty messages, because their gold intent is the previous turn's, which a classifier seeing one message cannot know. These questions were written separately. They count as truly held out only before the prompt fix in 3.5, because that fix was made after seeing misses in both sets. So the honest held-out result is the before-fix one: 48/50 for each classifier.
+
+| Classifier | Labelled set (66) | Member 2's QA questions (50) | Asks to rephrase (labelled set) | Mean time per message |
+|---|---|---|---|---|
+| Rules | 48 (72.7%) | 48 (96%) | 18.2% | 0.03 s |
+| LLM (gpt-oss-20b) | **64 (97.0%)** | 50 (100%), 48 (96%) before the 3.5 fix | 0% | 0.52 s |
+
+The figures come from `intent_accuracy.csv` and `intent_held_out_accuracy.csv`. No LLM call fell back to the rules. Every reply is cached in `eval/cache/intent_llm/`, so a re-run gives the same table without calling the API.
+
+The confusion matrices put the gold label on the rows and the predicted label on the columns:
+
+![Rule classifier confusion matrix](../../eval/results/intent_confusion_rules.png)
+
+![LLM classifier confusion matrix](../../eval/results/intent_confusion_llm.png)
+
+**Where the rules fail** (18 of 66, all in `intent_predictions.csv` with the deciding rule):
+- 5 of the 6 circuit questions came out `unsure`, because their wording ("Which country…", "last year … raced at", "Where can I find…") has no circuit keyword.
+- Retirements worded as "drop out", "break down" and "not finish" became `driver_performance`.
+- "fastest tyre change" hit the tyre (out-of-scope) rule.
+- "Who won the 2022 FIFA World Cup?" and two other questions that name nobody became `unsure`. Before the code review they became `none`, which would have silently reused the previous intent; see 3.5.
+
+The rules do much better on Member 2's QA questions (96%), whose wording is closer to the template names. In short, the rules are as good as their vocabulary.
+
+**Where the LLM fails** (2 of 66). Both are a pull towards `driver_performance` when one driver is named:
+- "Who scored more points in 2019, Leclerc or Vettel?" (gold: `head_to_head`);
+- "How many pole positions did Ayrton Senna get in 1988?" (gold: `qualifying_grid`).
+
+## 3.4 Deployment decision
+
+**Deployed: the LLM classifier** (`DEPLOYED = "llm"` in `nlu/classify.py`). It is 24 points more accurate on the labelled set and never asks the user to rephrase. On Member 2's QA questions both classifiers scored 48/50 before the 3.5 fix, and the LLM 50/50 after it.
+
+The cost is 0.5 s per message and one API call, about 850 input tokens. The free plan's 1,000 requests a day and 8,000 tokens a minute are enough for a demo.
+
+The rules stay in the system as the fallback. The decision rule was fixed before measuring: the higher accuracy wins, and a tie would go to the rules, since they need no API.
+
+## 3.5 Improvement round (before and after)
+
+**Issue.** On both sets, the LLM picked `driver_performance` for poles, teammate comparisons and circuit records whenever a driver was named. It also answered `race_result` for sprint races, which are not in the graph.
+
+**Fix.** One line added to the prompt: choose the label by what is asked, not by which names appear, and treat questions about data the graph lacks (sprints, weather, tyres, lap times, money) as `out_of_scope` even when they name a real race. A test checks that the line is in the prompt.
+
+| | Before | After |
+|---|---|---|
+| LLM, labelled set | 62/66 (93.9%) | 64/66 (97.0%) |
+| LLM, held-out QA questions | 48/50 (96%) | 50/50 (100%) |
+
+The fix corrected three labelled questions: cir-3 ("Who is the most successful driver at the Circuit Gilles Villeneuve?"), qua-5 ("How often did Senna qualify fastest in the 1988 season?") and oos-5 (the sprint race). It also introduced one new miss: qua-2 ("How many pole positions did Ayrton Senna get in 1988?") is now `driver_performance`. Both sets showed the error, so neither is fully independent of the fix; the after-numbers are best read as an upper estimate.
+
+**Fixes after the code review.** Each fix has a test that failed first.
+- A team name that is also a surname ("Prost", "Stewart", "Hill" and 23 more) now becomes the driver when the intent still needs a driver the message has not named: "How many wins did Prost have in 1989?" is Alain Prost. "Norris or Ricciardo at McLaren" keeps McLaren as the team.
+- The rules no longer read "Can you tell me who was on the podium at …" as a prediction: past-tense wording is excluded.
+- A record question that names nobody ("Who has the most wins in Formula 1 history?") is `unsure`, not `none`.
+- The LLM classifier no longer raises when Groq and Neo4j are both down.
+- The evaluation records how many LLM answers were fallbacks (0 in every run).
+
+## 3.6 Entity extraction (brief 1.b)
+
+`nlu/entities.py`, `extract_entities(message, intent)`, returns only the entities the message names, using Member 2's keys:
+- `drivers` (in message order, two for head-to-head)
+- `constructor`
+- `circuit`
+- `race` (`{id, name, year}`)
+- `season`, `year_from`, `year_to`
+
+It always also returns `missing` and `ambiguous`. The ids come from the graph, which is read once into name tables (`nlu/names.py`).
+
+**Names**
+- Names are compared after lower-casing, removing accents and replacing punctuation with spaces, so "perez", "PÉREZ" and "Pérez's" all find Sergio Pérez.
+- Hand-written aliases cover common names the graph does not hold, such as "redbull", "merc", "interlagos", "spa", "cota" and "checo".
+- Teams, circuits and full driver names are matched in one pass, longest name first, then surnames on their own. So "Red Bull Ring" is the circuit, not the team "Red Bull", and "Damon Hill" is the driver, not the team "Hill".
+- Fourteen surnames that are ordinary words (Driver, May, Brown, …) only match as a full name, so "Which driver won…" names nobody. The same goes for team names like "Era" and "March".
+
+**Years**
+- The rules turn "before 2020" into up to 2019, "since 2016" into 2016 onwards, and "between 2014 and 2021" or "2014–2021" into a range. One year alone becomes a season.
+
+**Races**
+- "2019 German Grand Prix", "German GP 2019" or "German Grand Prix in 2019" becomes race 1020.
+- When the intent needs a race, a circuit plus one year also becomes a race: "Monza in 2021" is the 2021 Italian GP.
+
+**Ambiguity**
+- A shared surname (45 surnames are shared in the graph) is narrowed to the drivers who raced in the message's years. "Schumacher in 2021" is Mick.
+- If more than one driver is left, the name is reported in `ambiguous` with the candidates and their years, and the app asks the user to pick one. The same happens for a circuit with two races in one year: the Red Bull Ring in 2020 hosted both the Austrian and the Styrian GP.
+
+**Missing entities and follow-ups**
+- `missing` names what the intent still needs, such as `["race"]`, `["second driver"]` or `["race or driver"]`, so the app can ask for it.
+- A pronoun ("he", "they") fills nothing: the app takes that entity from the previous turn. A follow-up like "And in 2021?" returns only `season: 2021`, and the cache keeps everything else.
+
+**Check against retrieval.** Each of Member 2's 43 in-scope QA questions was passed through `extract_entities` and then `retrieve`. Every one either returned rows from the expected template, or reported the missing or ambiguous entity to ask about. The ambiguous ones were "Hamilton", "Schumacher" and "Verstappen" without a year. So the keys match the template parameters.
+
+## 3.7 Limitations
+
+- **The LLM still over-uses `driver_performance`** when a single driver is named (the 2 remaining misses).
+- **The rule classifier depends on its vocabulary:** it fails on unseen wording such as "Where can I find…" or "break down", and on non-F1 questions that use F1 words ("Who won the 2022 FIFA World Cup?").
+- **Entities need a surname or full name.** A first name alone ("Max") and a country used as a place ("Australia in 2024") are not matched. A bare surname that is also a team name ("Williams", "Prost") is the driver only when the intent still needs one; otherwise it is the team.
+- **No embeddings are used.** The brief's rule that a question must not be called out of scope by similarity alone applies to embedding-based classifiers. Here out-of-scope comes from explicit rules (a year after 2024, data the graph lacks) or from the model reading the label descriptions.
+- **The labelled set is small** (6 questions per label), so one question is 1.5 points of accuracy.

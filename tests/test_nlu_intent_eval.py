@@ -3,7 +3,7 @@ Fake classifiers and fake calls only: no API key and no Neo4j needed."""
 import pytest
 
 import nlu.names as names
-from eval.intent_eval import MATRIX_LABELS, accuracy, cached_llm, confusion
+from eval.intent_eval import MATRIX_LABELS, accuracy, cached_llm, confusion, held_out_rows, summarise
 from test_nlu_entities import TABLES
 
 
@@ -66,3 +66,22 @@ def test_rate_limit_waits_and_retries_once(tmp_path):
 
 class RateLimited(Exception):
     pass
+
+
+def test_held_out_rows_come_from_member_2s_qa_set():
+    # Member 2's questions were written separately, so they check the classifiers on wording never tuned for.
+    rows = held_out_rows()
+    assert len(rows) == 50
+    assert all(row["kind"] not in ("follow_up", "empty") for row in rows)  # those need the previous turn
+    assert all(row["intent"] == "out_of_scope" for row in rows if row["kind"] == "out_of_scope")
+    assert {"id", "question", "intent", "kind"} <= set(rows[0])
+
+
+def test_summary_counts_fallbacks_and_survives_no_llm_answers():
+    # Review: a run where every call fell back must not crash, and must say how many answers were the rules'.
+    predictions = [{"gold": "race_result", "rules": "race_result", "llm": "race_result",
+                    "llm_method": "rules_fallback", "rules_latency_s": 0.01, "llm_latency_s": ""}] * 3
+    row = summarise(predictions, "llm")
+    assert row["fallbacks"] == 3
+    assert row["mean_latency_s"] == ""
+    assert summarise(predictions, "rules")["fallbacks"] == 0

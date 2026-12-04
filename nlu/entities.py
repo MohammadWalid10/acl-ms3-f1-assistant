@@ -215,6 +215,36 @@ def candidate(slot, row, circuit_years):
     return {"id": row["id"], "name": row["name"], "years": str(first) + "-" + str(last)}
 
 
+def drivers_wanted(needs, entities):
+    """How many drivers the intent still needs: 0 when a team would do, or another alternative is already met
+    (a race for qualifying_grid), else the most drivers any alternative asks for."""
+    wanted = 0
+    for alternative in needs:
+        if "team" in alternative:
+            return 0
+        drivers = alternative.count("driver") + alternative.count("second driver")
+        if drivers == 0 and all(slot in entities for slot in alternative):
+            return 0
+        wanted = max(wanted, drivers)
+    return wanted
+
+
+def teams_as_drivers(names, wanted, tables):
+    """A team name that is also a surname ("Prost", "Hill", "Stewart") becomes that driver while the intent
+    still needs a driver that the message has not named otherwise; else it stays the team."""
+    surnames = surname_phrases(tables)
+    still_wanted = wanted - sum(1 for slot, rows, text in names if slot == "driver")
+    result = []
+    for slot, rows, text in names:
+        phrase = normalise(text)
+        if slot == "team" and still_wanted > 0 and phrase in surnames:
+            result.append(surnames[phrase])
+            still_wanted -= 1
+        else:
+            result.append((slot, rows, text))
+    return result
+
+
 # Steps 6-7 --------------------------------------------------------------------------------------------------
 
 def needs_of(intent):
@@ -286,6 +316,8 @@ def extract_entities(message, intent, tables=None):
     entities = dict(years)
     if race is not None:
         entities["race"] = race
+    needs = needs_of(intent)
+    names = teams_as_drivers(names, drivers_wanted(needs, entities), tables)
     circuit_years = circuit_years_of(tables)
 
     ambiguous = []  # (slot, item) pairs; the slot is needed for "missing" but is not part of the output
@@ -306,7 +338,6 @@ def extract_entities(message, intent, tables=None):
         else:
             entities.setdefault("circuit", value)
 
-    needs = needs_of(intent)
     needs_race = any("race" in alternative for alternative in needs)
     if needs_race and "circuit" in entities and "season" in entities and "race" not in entities:
         circuit_to_race(entities, ambiguous, tables)

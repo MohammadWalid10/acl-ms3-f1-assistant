@@ -74,3 +74,14 @@ def test_f1_but_unclear_is_unsure():
 def test_short_full_question_is_not_a_follow_up(message):
     # A follow-up starts with a cue ("and", "what about") or is only a name or a year; these are new questions.
     assert label_of(message) != "none"
+
+
+def test_past_podium_question_is_not_a_prediction():
+    # Review: "can ... podium" matched the prediction rule even for a finished race.
+    assert label_of("Can you tell me who was on the podium at the 2021 Monaco Grand Prix?") == "race_result"
+    assert label_of("Could Russell make the top three at the 2024 British Grand Prix?") == "podium_prediction"
+
+
+def test_record_question_without_a_name_is_not_a_follow_up():
+    # Review: rule 11 answered "none" (keep the last intent) for a new question that names nobody.
+    assert label_of("Who has the most wins in Formula 1 history?") == "unsure"

@@ -91,3 +91,25 @@ def test_live_brief_examples(capsys):
             print("\n", result["intent"], result["method"], result["latency_s"], "s |", question)
         assert result["method"] == "llm"  # a fallback here means the key or the call is broken
         assert result["intent"] == label
+
+
+def test_prompt_says_the_question_decides_not_the_names():
+    # Task 9: on both the labelled set and Member 2's QA questions the model picked driver_performance for
+    # poles, teammate comparisons and circuit records whenever a driver was named, and race_result for sprints.
+    prompt = build_prompt("How many poles did Max Verstappen take in 2023?")
+    assert "what is asked, not by which names appear" in prompt
+    assert "sprint" in prompt.split("Message:")[0].split("Labels:")[0]  # a rule stated before the label list
+
+
+def test_fallback_never_raises(monkeypatch):
+    # Review: when Groq fails and the rules cannot load the name tables (Neo4j down), answer "unsure".
+    import nlu.llm_classifier as llm_module
+
+    def tables_down(message):
+        raise ConnectionError("Neo4j is not reachable")
+
+    monkeypatch.setattr(llm_module, "classify_rules", tables_down)
+    result = classify_llm("How many points did Ferrari score in 2019?", call=failing_call)
+    assert result["intent"] == "unsure"
+    assert result["method"] == "rules_fallback"
+    assert "TimeoutError" in result["raw"] and "ConnectionError" in result["raw"]
