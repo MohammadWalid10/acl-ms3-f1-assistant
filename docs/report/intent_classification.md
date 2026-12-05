@@ -41,7 +41,7 @@ A reply that is not exactly a label becomes `unsure`. If the call fails for any 
 
 | Classifier | Labelled set (66) | Member 2's QA questions (53) | Asks to rephrase (labelled set) | Mean time per message |
 |---|---|---|---|---|
-| Rules | 48 (72.7%) | 51 (96.2%) | 18.2% | 0.04 s |
+| Rules | 48 (72.7%) | 51 (96.2%) | 18.2% | 0.06 s |
 | LLM (gpt-oss-20b) | **64 (97.0%)** | 53 (100%); 48/50 (96%) before the 3.5 fix | 0% | 0.53 s |
 
 The figures come from `intent_accuracy.csv` and `intent_held_out_accuracy.csv`. No LLM call fell back to the rules. Every reply is cached in `eval/cache/intent_llm/`, so a re-run gives the same table without calling the API.
@@ -102,6 +102,11 @@ The fix corrected three labelled questions: cir-3 ("Who is the most successful d
 - The rules count "championships" (plural) as an F1 word; "earn" is out of scope only as money ("how much … earn").
 - The held-out check now includes Member 2's three "empty answer" questions (above).
 
+**Fixes after a second review.** Same rules: a failing test first, no label changed on either set, and the same entities for Member 2's 46 in-scope questions.
+- A team name that is also a surname is the driver when only the driver was racing in the message's years: "How many times did Hill retire in 1996?" is Damon Hill, not the Embassy Hill team of 1975. The rules use the same step, so "How many wins did Prost have in 1989?" is `driver_performance`; "McLaren in 2019" stays the team. The name tables now hold each team's racing years, so teams are also narrowed by their own years.
+- A Grand Prix named without a year means the circuits that held it: "How many times has Hamilton won the Monaco Grand Prix?" gives Circuit de Monaco. The British Grand Prix (Silverstone, Brands Hatch, Aintree) is narrowed by the message's years ("since 2000" → Silverstone) or asked about. Before, the name was dropped, and "South African Grand Prix" even found a driver called South.
+- "how much … learn" is no longer read as a salary question, and the evaluation no longer stops on a blank question.
+
 **Second prompt round: the brief's follow-ups.** The LLM answered `unsure` to the brief's own follow-up "How many points did he score in 2019?" in 5 of 5 calls. Its reasoning said why: "There's no previous context in this single message. So 'they' is ambiguous." One line was added to the prompt: the model sees only the latest message, the app keeps the previous question, and "he", "she" or "they" means that question's driver or team. It uses its own example, so the brief's sentence stays a fair test.
 
 | 5 calls each | Before | After |
@@ -152,7 +157,7 @@ It always also returns `missing` and `ambiguous`. The ids come from the graph, w
 - **The LLM still over-uses `driver_performance`** when drivers are named (h2h-4), and it reads "lap" as data the graph lacks even for a race's fastest lap (res-6).
 - **"They" is read as a team** (`constructor_performance`); if the previous question was about a driver, the user has to say "he" or the name.
 - **The rule classifier depends on its vocabulary:** it fails on unseen wording such as "Where can I find…" or "break down", and on non-F1 questions that use F1 words ("Who won the 2022 FIFA World Cup?").
-- **Entities need a surname or full name.** A first name alone ("Max") and a country used as a place ("Australia in 2024") are not matched; a first name that is another driver's surname ("Lewis" in 2020) is asked about. A Grand Prix name with a year range keeps the years but not the Grand Prix, and nicknames such as "US GP" are not known.
+- **Entities need a surname or full name.** A first name alone ("Max") and a country used as a place ("Australia in 2024") are not matched; a first name that is another driver's surname ("Lewis" in 2020) is asked about, but with no year there is nothing to check, so "How many wins does Lewis have?" still gives Jackie Lewis. Nicknames such as "US GP" are not known, and a few range wordings ("before 2015 and after 2010", a range written before a Grand Prix name) keep only one end or one race.
 - **The fallback rules have known traps:** "Ferrari against Mercedes" is `head_to_head` (which needs two drivers), and a driver's record at a circuit over several years is `race_result`. The deployed LLM handles both; the rules answer only when Groq fails. A bare surname that is also a team name ("Williams", "Prost") is the driver only when the intent still needs one; otherwise it is the team.
 - **No embeddings are used.** The brief's rule that a question must not be called out of scope by similarity alone applies to embedding-based classifiers. Here out-of-scope comes from explicit rules (a year after 2024, data the graph lacks) or from the model reading the label descriptions.
 - **The labelled set is small** (6 questions per label), so one question is 1.5 points of accuracy.

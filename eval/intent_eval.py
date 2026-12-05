@@ -82,7 +82,7 @@ def cached_llm(message, cache_dir=CACHE_DIR, call=call_groq, sleep=time.sleep,
         return replies[-1]
 
     result = classify_llm(message, call=call_with_cache)
-    if result["method"] == "llm":
+    if result["method"] == "llm" and replies:  # an empty message is answered without a call
         result["latency_s"] = replies[-1]["latency_s"]
     return result
 

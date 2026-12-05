@@ -147,6 +147,13 @@ def name_phrases(tables):
     for row in tables["drivers"]:
         by_id[("driver", row["id"])] = row
         add(row["name"], "driver", row)
+    # A Grand Prix named without a year ("the British Grand Prix") means the circuits that held it; one with a
+    # year was already taken as a race by match_race.
+    for race in tables["races"]:
+        if ("circuit", race["circuit_id"]) in by_id:
+            circuit = by_id[("circuit", race["circuit_id"])]
+            add(race["name"], "circuit", circuit)
+            add(race["name"].replace("Grand Prix", "GP"), "circuit", circuit)
 
     for slot, aliases in [("team", TEAM_ALIASES), ("circuit", CIRCUIT_ALIASES), ("driver", DRIVER_ALIASES)]:
         for alias, alias_id in aliases.items():
@@ -189,10 +196,10 @@ def find_names(text, tables):
 
 
 def active_years(slot, row, circuit_years):
-    """(first, last) year a driver raced or a circuit held a Grand Prix."""
-    if slot == "driver":
-        return row["first"], row["last"]
-    return circuit_years.get(row["id"], (None, None))
+    """(first, last) year a driver or team raced, or a circuit held a Grand Prix."""
+    if slot == "circuit":
+        return circuit_years.get(row["id"], (None, None))
+    return row["first"], row["last"]
 
 
 def narrow(slot, rows, window, circuit_years):
@@ -243,19 +250,24 @@ def drivers_wanted(needs, entities):
     return wanted
 
 
-def teams_as_drivers(names, wanted, tables):
+def teams_as_drivers(names, wanted, tables, window):
     """A team name that is also a surname ("Prost", "Hill", "Stewart") becomes that driver while the intent
-    still needs a driver that the message has not named otherwise; else it stays the team."""
+    still needs a driver that the message has not named otherwise, or when the team was not racing in the
+    message's years but such a driver was ("Hill in 1996" is Damon Hill, not Embassy Hill of 1975).
+    Else it stays the team."""
     surnames = surname_phrases(tables)
     still_wanted = wanted - sum(1 for slot, rows, text in names if slot == "driver")
     result = []
     for slot, rows, text in names:
         phrase = normalise(text)
-        if slot == "team" and still_wanted > 0 and phrase in surnames:
-            result.append(surnames[phrase])
-            still_wanted -= 1
-        else:
-            result.append((slot, rows, text))
+        if slot == "team" and phrase in surnames:
+            drivers = surnames[phrase][1]
+            driver_not_team = narrow("team", rows, window, {}) == [] and narrow("driver", drivers, window, {}) != []
+            if still_wanted > 0 or driver_not_team:
+                result.append(surnames[phrase])
+                still_wanted -= 1
+                continue
+        result.append((slot, rows, text))
     return result
 
 
@@ -340,11 +352,11 @@ def extract_entities(message, intent, tables=None):
     if race is not None:
         entities["race"] = race
     needs = needs_of(intent)
-    names = teams_as_drivers(names, drivers_wanted(needs, entities), tables)
+    window = year_window(entities)
+    names = teams_as_drivers(names, drivers_wanted(needs, entities), tables, window)
     circuit_years = circuit_years_of(tables)
 
     ambiguous = []  # (slot, item) pairs; the slot is needed for "missing" but is not part of the output
-    window = year_window(entities)
     surnames = surname_phrases(tables)
     for slot, rows, text in names:
         active = narrow(slot, rows, window, circuit_years)
@@ -383,6 +395,10 @@ def mentions(message, tables=None):
     if tables is None:
         tables = get_tables()
     race, years, names = find_all(message, tables)
+    entities = dict(years)
+    if race is not None:
+        entities["race"] = race
+    names = teams_as_drivers(names, 0, tables, year_window(entities))  # "Prost in 1989" names a driver
     kinds = set()
     if race is not None:
         kinds.add("race")

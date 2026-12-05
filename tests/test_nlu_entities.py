@@ -64,6 +64,10 @@ def driver(id, forename, surname, first, last):
             "first": first, "last": last}
 
 
+def team(id, name, ref, first, last):
+    return {"id": id, "name": name, "ref": ref, "first": first, "last": last}
+
+
 TABLES = {
     "drivers": [
         driver(1, "Lewis", "Hamilton", 2007, 2024), driver(708, "Duncan", "Hamilton", 1951, 1953),
@@ -78,13 +82,14 @@ TABLES = {
         driver(857, "Oscar", "Piastri", 2023, 2024),
         driver(117, "Alain", "Prost", 1980, 1993), driver(360, "Bruce", "McLaren", 1958, 1970),
         driver(453, "Jackie", "Lewis", 1961, 1962), driver(250, "Carlos", "Pace", 1972, 1977),
+        driver(71, "Damon", "Hill", 1992, 1999), driver(289, "Graham", "Hill", 1958, 1975),
     ],
     "constructors": [
-        {"id": 1, "name": "McLaren", "ref": "mclaren"}, {"id": 6, "name": "Ferrari", "ref": "ferrari"},
-        {"id": 9, "name": "Red Bull", "ref": "red_bull"}, {"id": 131, "name": "Mercedes", "ref": "mercedes"},
-        {"id": 214, "name": "Alpine F1 Team", "ref": "alpine"}, {"id": 3, "name": "Williams", "ref": "williams"},
-        {"id": 210, "name": "Haas F1 Team", "ref": "haas"},
-        {"id": 20, "name": "Prost", "ref": "prost"},
+        team(1, "McLaren", "mclaren", 1968, 2024), team(6, "Ferrari", "ferrari", 1950, 2024),
+        team(9, "Red Bull", "red_bull", 2005, 2024), team(131, "Mercedes", "mercedes", 1954, 2024),
+        team(214, "Alpine F1 Team", "alpine", 2021, 2024), team(3, "Williams", "williams", 1975, 2024),
+        team(210, "Haas F1 Team", "haas", 2016, 2024),
+        team(20, "Prost", "prost", 1997, 2001), team(75, "Embassy Hill", "hill", 1975, 1975),
     ],
     "circuits": [
         {"id": 6, "name": "Circuit de Monaco", "city": "Monte-Carlo", "country": "Monaco", "ref": "monaco"},
@@ -101,8 +106,10 @@ TABLES = {
          "ref": "zandvoort"},
         {"id": 78, "name": "Losail International Circuit", "city": "Al Daayen", "country": "Qatar",
          "ref": "losail"},
+        {"id": 38, "name": "Brands Hatch", "city": "Kent", "country": "UK", "ref": "brands_hatch"},
     ],
     "races": [
+        {"id": 412, "name": "British Grand Prix", "year": 1986, "circuit_id": 38},
         {"id": 1020, "name": "German Grand Prix", "year": 2019, "circuit_id": 10},
         {"id": 1031, "name": "Austrian Grand Prix", "year": 2020, "circuit_id": 70},
         {"id": 1032, "name": "Styrian Grand Prix", "year": 2020, "circuit_id": 70},
@@ -324,3 +331,31 @@ def test_grand_prix_name_before_a_year_range_is_not_one_race(message):
     result = extract(message)
     assert "race" not in result and "season" not in result
     assert (result["year_from"], result["year_to"]) == (2021, 2024)
+
+
+@pytest.mark.parametrize("message, intent, expected", [
+    # The team was not racing in that year but a driver with that surname was: the driver.
+    ("How many times did Hill retire in 1996?", "retirements", {"drivers": [{"id": 71, "name": "Damon Hill"}]}),
+    ("How many wins did Prost have in 1989?", "constructor_performance",
+     {"drivers": [{"id": 117, "name": "Alain Prost"}]}),
+    # The team was racing and the driver was not: the team.
+    ("How many times did Prost retire in 2000?", "retirements", {"constructor": {"id": 20, "name": "Prost"}}),
+    ("How many points did McLaren score in 2019?", "constructor_performance",
+     {"constructor": {"id": 1, "name": "McLaren"}}),
+])
+def test_team_or_driver_by_who_was_racing_that_year(message, intent, expected):
+    result = extract(message, intent)
+    assert {key: result.get(key) for key in expected} == expected
+    assert ("constructor" in result) == ("constructor" in expected)
+
+
+def test_grand_prix_name_without_a_year_is_its_circuit():
+    assert extract("How many times has Hamilton won the Monaco Grand Prix?")["circuit"] == \
+        {"id": 6, "name": "Circuit de Monaco"}
+    # Held at two circuits: narrowed by the message's years, else asked.
+    assert extract("Hamilton's wins at the British Grand Prix since 2000")["circuit"]["id"] == 9
+    result = extract("Who has won the British Grand Prix most often?", "circuit_info")
+    assert "circuit" not in result
+    assert result["ambiguous"][0]["text"] == "British Grand Prix"
+    assert candidate_ids(result["ambiguous"][0]) == {9, 38}
+    assert result["missing"] == []

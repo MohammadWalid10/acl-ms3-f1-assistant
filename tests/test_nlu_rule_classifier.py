@@ -101,3 +101,13 @@ def test_points_earned_is_a_record_not_a_salary():
 
 def test_plural_championships_is_about_f1():
     assert label_of("Who won the most championships?") != "out_of_scope"
+
+
+def test_surname_team_not_racing_that_year_is_the_driver():
+    assert label_of("How many wins did Prost have in 1989?") == "driver_performance"
+    assert label_of("How many races did Hill win in 1996?") == "driver_performance"
+    assert label_of("How many points did McLaren score in 2019?") == "constructor_performance"
+
+
+def test_learn_is_not_earn():
+    assert label_of("How much do I need to learn to understand Hamilton's results?") != "out_of_scope"

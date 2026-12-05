@@ -86,3 +86,11 @@ def test_summary_counts_fallbacks_and_survives_no_llm_answers():
     assert row["fallbacks"] == 3
     assert row["mean_latency_s"] == ""
     assert summarise(predictions, "rules")["fallbacks"] == 0
+
+
+def test_blank_question_is_unsure_without_a_crash(tmp_path):
+    def boom(prompt, model):
+        raise AssertionError("no call expected")
+
+    result = cached_llm("   ", cache_dir=str(tmp_path), call=boom)
+    assert result["intent"] == "unsure"
