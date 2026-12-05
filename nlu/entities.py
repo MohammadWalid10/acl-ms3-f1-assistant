@@ -24,21 +24,33 @@ from nlu.names import CIRCUIT_ALIASES, DRIVER_ALIASES, TEAM_ALIASES, get_tables,
 YEAR = r"\b((?:19|20)\d\d)\b"
 
 # One rule per way of writing years, tried in this order; the first that matches wins.
-# Each rule: (pattern, the keys its years fill in, a shift added to them).
+# Each rule: (pattern, the keys its years fill in, a shift added to each).
 #   "before 2020" means up to 2019 (shift -1); "after 2015" means from 2016 (shift +1).
+# Two years joined by a word ("from 2000 until 2004") are a range, before the one-ended rules can take one.
 YEAR_RULES = [
-    (re.compile(r"(?:between\s+)?" + YEAR + r"\s*(?:and|to|-|–)\s*" + YEAR, re.IGNORECASE),
-     ["year_from", "year_to"], 0),
-    (re.compile(r"\bbefore\s+" + YEAR, re.IGNORECASE), ["year_to"], -1),
-    (re.compile(r"\b(?:until|up to|through)\s+" + YEAR, re.IGNORECASE), ["year_to"], 0),
-    (re.compile(r"\b(?:since|from)\s+" + YEAR, re.IGNORECASE), ["year_from"], 0),
-    (re.compile(r"\bafter\s+" + YEAR, re.IGNORECASE), ["year_from"], 1),
+    (re.compile(r"\bafter\s+" + YEAR + r"\s+and\s+before\s+" + YEAR, re.IGNORECASE),
+     ["year_from", "year_to"], [1, -1]),
+    (re.compile(r"(?:between\s+)?" + YEAR + r"\s*(?:and|to|until|till|through|up to|-|–)\s*" + YEAR,
+                re.IGNORECASE),
+     ["year_from", "year_to"], [0, 0]),
+    (re.compile(r"\bbefore\s+" + YEAR, re.IGNORECASE), ["year_to"], [-1]),
+    (re.compile(r"\b(?:until|up to|through)\s+" + YEAR, re.IGNORECASE), ["year_to"], [0]),
+    (re.compile(r"\b(?:since|from)\s+" + YEAR, re.IGNORECASE), ["year_from"], [0]),
+    (re.compile(r"\bafter\s+" + YEAR, re.IGNORECASE), ["year_from"], [1]),
 ]
 
 # Surnames that are also ordinary words: they name a driver only as part of a full name ("Paddy Driver"),
-# so "Which driver won ..." names nobody.
+# so "Which driver won ..." names nobody and "race pace" is not Carlos Pace. Famous surnames (Hill, Hunt,
+# Moss) stay: people ask about them by surname.
 COMMON_WORD_SURNAMES = {"driver", "may", "miles", "love", "mass", "green", "brown", "rose", "bell", "ward",
-                        "reed", "brooks", "oliver", "parsons"}
+                        "reed", "brooks", "oliver", "parsons", "pace", "speed", "england", "holland", "said",
+                        "cross", "force", "courage", "duke", "hall", "stuck"}
+
+# A year straight after a Grand Prix name that starts a range ("British Grand Prix 2014-2020") is not a race.
+NOT_A_RANGE = r"(?! (?:and |to |until |till |through |up to )?(?:19|20)\d\d\b)"
+
+# year_window() when the message gives no year.
+NO_YEARS = (0, 9999)
 
 # Team names that are also ordinary words ("they're" normalises to "they re", "the hybrid era").
 COMMON_WORD_TEAMS = {"re", "era", "bar", "march", "life", "spirit", "token", "shadow", "eagle", "elder", "ram"}
@@ -46,12 +58,12 @@ COMMON_WORD_TEAMS = {"re", "era", "bar", "march", "life", "spirit", "token", "sh
 
 def extract_years(text):
     """{"year_to": 2019, "consumed": ["2020"]} for "... before 2020?"; {"consumed": []} when there is no year."""
-    for pattern, keys, shift in YEAR_RULES:
+    for pattern, keys, shifts in YEAR_RULES:
         match = pattern.search(text)
         if match:
             years = sorted(int(year) for year in match.groups())  # "between 2021 and 2014" still runs forwards
             result = {}
-            for key, year in zip(keys, years):
+            for key, year, shift in zip(keys, years, shifts):
                 result[key] = year + shift
             result["consumed"] = list(match.groups())
             return result
@@ -77,7 +89,8 @@ def match_race(text, tables):
     """Find "2019 German Grand Prix", "German GP 2019" or "German Grand Prix in 2019". Returns (race, text).
 
     A Grand Prix with a year the graph has no race for gives no race; only its name is blanked, so the year
-    is still read as a season ("the 2025 Monaco Grand Prix" -> season 2025).
+    is still read as a season ("the 2025 Monaco Grand Prix" -> season 2025). A name followed by a range
+    ("British Grand Prix 2014-2020") is not one race: both years are left to extract_years.
     """
     races = {}
     for race in tables["races"]:
@@ -85,7 +98,8 @@ def match_race(text, tables):
     names = sorted({name for name, year in races}, key=len, reverse=True)
     for name in names:
         for written in [name, name.replace("grand prix", "gp")]:
-            pattern = r"\b(?:" + YEAR + r" (?:the )?" + written + "|" + written + r" (?:in )?(?:the )?" + YEAR + r")\b"
+            pattern = (r"\b(?:" + YEAR + r" (?:the )?" + written + "|"
+                       + written + r" (?:in )?(?:the )?" + YEAR + NOT_A_RANGE + r")\b")
             match = re.search(pattern, text)
             if match is None:
                 continue
@@ -182,14 +196,14 @@ def active_years(slot, row, circuit_years):
 
 
 def narrow(slot, rows, window, circuit_years):
-    """Keep the candidates active in the message's years; all of them when none is (or there are no years)."""
+    """The candidates active in the message's years (may be none)."""
     low, high = window
     kept = []
     for row in rows:
         first, last = active_years(slot, row, circuit_years)
         if first is not None and first <= high and last >= low:
             kept.append(row)
-    return kept or rows
+    return kept
 
 
 def circuit_years_of(tables):
@@ -207,7 +221,7 @@ def year_window(entities):
         return entities["race"]["year"], entities["race"]["year"]
     if "season" in entities:
         return entities["season"], entities["season"]
-    return entities.get("year_from", 0), entities.get("year_to", 9999)
+    return entities.get("year_from", NO_YEARS[0]), entities.get("year_to", NO_YEARS[1])
 
 
 def candidate(slot, row, circuit_years):
@@ -331,9 +345,14 @@ def extract_entities(message, intent, tables=None):
 
     ambiguous = []  # (slot, item) pairs; the slot is needed for "missing" but is not part of the output
     window = year_window(entities)
+    surnames = surname_phrases(tables)
     for slot, rows, text in names:
-        rows = narrow(slot, rows, window, circuit_years)
-        if len(rows) > 1:
+        active = narrow(slot, rows, window, circuit_years)
+        # A surname alone whose drivers all raced in other years is likely a first name ("Lewis" in 2020 is
+        # not Jackie Lewis, 1961-62): ask instead of guessing. A full name is taken as written.
+        guessed = slot == "driver" and normalise(text) in surnames and window != NO_YEARS and active == []
+        rows = active or rows
+        if len(rows) > 1 or guessed:
             ambiguous.append((slot, {"text": text,
                                      "candidates": [candidate(slot, row, circuit_years) for row in rows]}))
             continue

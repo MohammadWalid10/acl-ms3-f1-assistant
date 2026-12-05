@@ -13,6 +13,7 @@ import time
 from langchain_groq import ChatGroq
 
 from nlu.intents import INTENTS
+from nlu.names import normalise
 from nlu.rule_classifier import classify_rules
 from shared.config import has_groq_key, load_config
 
@@ -80,6 +81,9 @@ def parse_label(text):
 def classify_llm(message, call=call_groq, model=MODEL):
     """The intent of `message` from the model, or from the rules when the call fails (see the top)."""
     start = time.time()
+    if normalise(message) == "":  # "", "   ", "?": nothing to classify, so no request is spent on it
+        return {"intent": "unsure", "method": "llm", "raw": "empty message, not sent",
+                "input_tokens": 0, "output_tokens": 0, "latency_s": 0.0}
     try:
         reply = call(build_prompt(message), model)
     except Exception as error:  # any failure: the rules still give the app an answer

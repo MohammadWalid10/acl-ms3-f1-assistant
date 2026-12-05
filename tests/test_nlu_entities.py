@@ -13,6 +13,10 @@ from retrieval.retrieve import is_reachable
     ("Hamilton's podiums 2014-2021", {"year_from": 2014, "year_to": 2021}),
     ("Hamilton's podiums 2014–2021", {"year_from": 2014, "year_to": 2021}),
     ("Points 2014 to 2021", {"year_from": 2014, "year_to": 2021}),
+    ("Ferrari's wins from 2000 until 2004", {"year_from": 2000, "year_to": 2004}),
+    ("Points from 2010 through 2015", {"year_from": 2010, "year_to": 2015}),
+    ("Points since 2014 up to 2020", {"year_from": 2014, "year_to": 2020}),
+    ("Wins after 2015 and before 2020", {"year_from": 2016, "year_to": 2019}),
     # One end only.
     ("How many wins did Hamilton have at Silverstone before 2020?", {"year_to": 2019}),
     ("Norris's points until 2020", {"year_to": 2020}),
@@ -73,6 +77,7 @@ TABLES = {
         driver(847, "George", "Russell", 2019, 2024), driver(849, "Nicholas", "Latifi", 2020, 2022),
         driver(857, "Oscar", "Piastri", 2023, 2024),
         driver(117, "Alain", "Prost", 1980, 1993), driver(360, "Bruce", "McLaren", 1958, 1970),
+        driver(453, "Jackie", "Lewis", 1961, 1962), driver(250, "Carlos", "Pace", 1972, 1977),
     ],
     "constructors": [
         {"id": 1, "name": "McLaren", "ref": "mclaren"}, {"id": 6, "name": "Ferrari", "ref": "ferrari"},
@@ -296,3 +301,26 @@ def test_still_missing_is_computed_on_the_merged_entities():
     assert still_missing(merged, "driver_performance") == []
     assert still_missing({"season": 2020}, "driver_performance") == ["driver"]
     assert still_missing({"drivers": [{"id": 846, "name": "Lando Norris"}]}, "head_to_head") == ["second driver"]
+
+
+def test_a_surname_nobody_raced_with_in_those_years_is_asked_not_guessed():
+    # "Lewis" is Lewis Hamilton's first name; the only driver surnamed Lewis raced in 1961-62.
+    result = extract("How many points did Lewis score in 2020?")
+    assert "drivers" not in result
+    assert result["ambiguous"] == [{"text": "Lewis",
+                                    "candidates": [{"id": 453, "name": "Jackie Lewis", "years": "1961-1962"}]}]
+    # A full name is kept in a year the driver did not race: the answer is then empty, not a question.
+    assert extract("How many wins did Lando Norris have in 2015?")["drivers"] == [{"id": 846, "name": "Lando Norris"}]
+
+
+def test_everyday_words_are_not_surnames():
+    result = extract("Who had the better race pace in 2022, Leclerc or Sainz?", "head_to_head")
+    assert result["drivers"] == [{"id": 844, "name": "Charles Leclerc"}, {"id": 832, "name": "Carlos Sainz"}]
+
+
+@pytest.mark.parametrize("message", ["How many times did Hamilton win the British Grand Prix 2021-2024?",
+                                     "Hamilton's wins at the British Grand Prix 2021 to 2024"])
+def test_grand_prix_name_before_a_year_range_is_not_one_race(message):
+    result = extract(message)
+    assert "race" not in result and "season" not in result
+    assert (result["year_from"], result["year_to"]) == (2021, 2024)

@@ -138,13 +138,14 @@ def read_set(path=SET_PATH):
 def held_out_rows(path=QA_SET_PATH):
     """Member 2's QA questions as a second labelled set: id, question, intent, kind.
 
-    Follow-ups and empty messages are left out: their gold intent is the previous turn's, which a classifier
-    that sees one message cannot know (it rightly answers "none" or "unsure").
+    Follow-ups are left out: their gold intent is the previous turn's, which a classifier that sees one
+    message cannot know (it rightly answers "none"). Kind "empty" is kept: those are full questions whose
+    answer is empty ("How many wins did Lando Norris have in 2015?").
     """
     rows = []
     with open(path, encoding="utf-8") as f:
         for row in csv.DictReader(f):
-            if row["kind"] not in ("follow_up", "empty"):
+            if row["kind"] != "follow_up":
                 rows.append({"id": row["id"], "question": row["question"], "intent": row["intent"],
                              "kind": row["kind"]})
     return rows

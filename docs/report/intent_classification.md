@@ -37,12 +37,12 @@ A reply that is not exactly a label becomes `unsure`. If the call fails for any 
 - Tests check that no question repeats or contains one of the examples the classifiers are built from, and that none shares half its words with an example of its own intent. Five questions that only swapped the names in an example (such as "Who won the 2008 Brazilian Grand Prix?") were reworded this way; both classifiers answered them the same before and after.
 - The questions were written before any rule was tuned to them, so some fall into keyword traps, for example "What was the fastest tyre change at the 2021 Bahrain GP?" (a pit-stop question that mentions tyres) and "Who won the 2022 FIFA World Cup?".
 
-**Held-out check.** Member 2's 50 QA questions (`eval/qa_test_set.csv`) were also classified. This leaves out follow-ups and empty messages, because their gold intent is the previous turn's, which a classifier seeing one message cannot know. These questions were written separately. They count as truly held out only before the prompt fix in 3.5, because that fix was made after seeing misses in both sets. So the honest held-out result is the before-fix one: 48/50 for each classifier.
+**Held-out check.** Member 2's 53 QA questions (`eval/qa_test_set.csv`) were also classified. Follow-ups are left out, because their gold intent is the previous turn's, which a classifier seeing one message cannot know. These questions were written separately. They count as truly held out only before the prompt fix in 3.5, because that fix was made after seeing misses in both sets. So the honest held-out result is the before-fix one: 48/50 for each classifier. The final review added three questions the check had wrongly skipped (emp-1 to emp-3: full questions whose answer is empty, such as "How many wins did Lando Norris have in 2015?"); both classifiers label all three correctly.
 
-| Classifier | Labelled set (66) | Member 2's QA questions (50) | Asks to rephrase (labelled set) | Mean time per message |
+| Classifier | Labelled set (66) | Member 2's QA questions (53) | Asks to rephrase (labelled set) | Mean time per message |
 |---|---|---|---|---|
-| Rules | 48 (72.7%) | 48 (96%) | 18.2% | 0.04 s |
-| LLM (gpt-oss-20b) | **64 (97.0%)** | 50 (100%), 48 (96%) before the 3.5 fix | 0% | 0.53 s |
+| Rules | 48 (72.7%) | 51 (96.2%) | 18.2% | 0.04 s |
+| LLM (gpt-oss-20b) | **64 (97.0%)** | 53 (100%); 48/50 (96%) before the 3.5 fix | 0% | 0.53 s |
 
 The figures come from `intent_accuracy.csv` and `intent_held_out_accuracy.csv`. No LLM call fell back to the rules. Every reply is cached in `eval/cache/intent_llm/`, so a re-run gives the same table without calling the API.
 
@@ -66,7 +66,7 @@ The rules do much better on Member 2's QA questions (96%), whose wording is clos
 
 ## 3.4 Deployment decision
 
-**Deployed: the LLM classifier** (`DEPLOYED = "llm"` in `nlu/classify.py`). It is 24 points more accurate on the labelled set and never asks the user to rephrase. On Member 2's QA questions both classifiers scored 48/50 before the 3.5 fix, and the LLM 50/50 after it.
+**Deployed: the LLM classifier** (`DEPLOYED = "llm"` in `nlu/classify.py`). It is 24 points more accurate on the labelled set and never asks the user to rephrase. On Member 2's QA questions both classifiers scored 48/50 before the 3.5 fix; the LLM now scores 53/53.
 
 The cost is 0.5 s per message and one API call, about 850 input tokens. The free plan's 1,000 requests a day and 8,000 tokens a minute are enough for a demo.
 
@@ -92,6 +92,15 @@ The fix corrected three labelled questions: cir-3 ("Who is the most successful d
 - The LLM classifier no longer raises when Groq and Neo4j are both down.
 - The evaluation records how many LLM answers were fallbacks (0 in every run).
 - The rules read "he" or "she" with a record word as a driver question, so the brief's follow-up "How many points did he score in 2019?" is `driver_performance`, not `unsure`.
+
+**Fixes after the final review.** Each again has a test that failed first. None changed a label on the labelled set, and the entities extracted for Member 2's 46 in-scope QA questions are identical before and after.
+- A surname alone whose only drivers raced in other years is asked about, not guessed: "How many points did Lewis score in 2020?" used to give Jackie Lewis (1961-62); it now lists him under `ambiguous` so the user can say who they meant. A full name is still taken as written.
+- More everyday words are not read as surnames on their own (pace, speed, cross, force, hall and others), so "race pace … Leclerc or Sainz" compares Leclerc and Sainz, not Carlos Pace. Famous surnames such as Hunt and Hill still match.
+- "from 2000 until 2004", "through" and "up to" between two years, and "after 2015 and before 2020", give a full range; before, the start year was lost.
+- A Grand Prix name followed by a range ("British Grand Prix 2014-2020") is no longer read as the 2014 race plus a 2020 season.
+- An empty message ("", "?") is `unsure` without an API call.
+- The rules count "championships" (plural) as an F1 word; "earn" is out of scope only as money ("how much … earn").
+- The held-out check now includes Member 2's three "empty answer" questions (above).
 
 **Second prompt round: the brief's follow-ups.** The LLM answered `unsure` to the brief's own follow-up "How many points did he score in 2019?" in 5 of 5 calls. Its reasoning said why: "There's no previous context in this single message. So 'they' is ambiguous." One line was added to the prompt: the model sees only the latest message, the app keeps the previous question, and "he", "she" or "they" means that question's driver or team. It uses its own example, so the brief's sentence stays a fair test.
 
@@ -143,6 +152,7 @@ It always also returns `missing` and `ambiguous`. The ids come from the graph, w
 - **The LLM still over-uses `driver_performance`** when drivers are named (h2h-4), and it reads "lap" as data the graph lacks even for a race's fastest lap (res-6).
 - **"They" is read as a team** (`constructor_performance`); if the previous question was about a driver, the user has to say "he" or the name.
 - **The rule classifier depends on its vocabulary:** it fails on unseen wording such as "Where can I find…" or "break down", and on non-F1 questions that use F1 words ("Who won the 2022 FIFA World Cup?").
-- **Entities need a surname or full name.** A first name alone ("Max") and a country used as a place ("Australia in 2024") are not matched. A bare surname that is also a team name ("Williams", "Prost") is the driver only when the intent still needs one; otherwise it is the team.
+- **Entities need a surname or full name.** A first name alone ("Max") and a country used as a place ("Australia in 2024") are not matched; a first name that is another driver's surname ("Lewis" in 2020) is asked about. A Grand Prix name with a year range keeps the years but not the Grand Prix, and nicknames such as "US GP" are not known.
+- **The fallback rules have known traps:** "Ferrari against Mercedes" is `head_to_head` (which needs two drivers), and a driver's record at a circuit over several years is `race_result`. The deployed LLM handles both; the rules answer only when Groq fails. A bare surname that is also a team name ("Williams", "Prost") is the driver only when the intent still needs one; otherwise it is the team.
 - **No embeddings are used.** The brief's rule that a question must not be called out of scope by similarity alone applies to embedding-based classifiers. Here out-of-scope comes from explicit rules (a year after 2024, data the graph lacks) or from the model reading the label descriptions.
 - **The labelled set is small** (6 questions per label), so one question is 1.5 points of accuracy.

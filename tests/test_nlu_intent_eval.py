@@ -71,8 +71,9 @@ class RateLimited(Exception):
 def test_held_out_rows_come_from_member_2s_qa_set():
     # Member 2's questions were written separately, so they check the classifiers on wording never tuned for.
     rows = held_out_rows()
-    assert len(rows) == 50
-    assert all(row["kind"] not in ("follow_up", "empty") for row in rows)  # those need the previous turn
+    assert len(rows) == 53
+    assert all(row["kind"] != "follow_up" for row in rows)  # a follow-up's intent is the previous turn's
+    assert {"emp-1", "emp-2", "emp-3"} <= {row["id"] for row in rows}  # full questions with an empty answer
     assert all(row["intent"] == "out_of_scope" for row in rows if row["kind"] == "out_of_scope")
     assert {"id", "question", "intent", "kind"} <= set(rows[0])
 

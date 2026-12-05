@@ -125,3 +125,16 @@ def test_prompt_says_a_pronoun_is_the_previous_turns_driver_or_team():
     assert "only the latest message" in header
     assert "How many points did he score in 2019?" not in prompt
 
+
+
+@pytest.mark.parametrize("message", ["", "   ", "?"])
+def test_empty_message_is_unsure_without_a_call(message):
+    calls = []
+
+    def call(prompt, model):
+        calls.append(prompt)
+        return {"text": "none", "input_tokens": 700, "output_tokens": 12}
+
+    result = classify_llm(message, call=call)
+    assert calls == []  # nothing to classify: no request spent
+    assert result["intent"] == "unsure" and result["method"] == "llm"

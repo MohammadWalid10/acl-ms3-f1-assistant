@@ -55,7 +55,7 @@ CIRCUIT_WORDS = re.compile(
     r"\b(where is|where s|located|location|held|hosted|hosts?|won the most|most wins|first race|last race|"
     r"first grand prix|last grand prix|first held|last held)\b")
 SEASON_WORDS = re.compile(
-    r"\b(champions?|championship|title|points leader|led the championship|how many races|races were held|"
+    r"\b(champions?|championships?|title|points leader|led the championship|how many races|races were held|"
     r"changed teams|switched teams|moved teams|different winners|different drivers|seasons?|calendar)\b")
 RECORD_WORDS = re.compile(
     r"\b(wins?|won|victories|podiums?|points?|starts?|started|races?|average|finish\w*|reliab\w*|career|"
@@ -65,7 +65,7 @@ PRONOUNS = re.compile(r"\b(he|him|his|she|her|they|them|their|it|its)\b")
 DRIVER_PRONOUNS = re.compile(r"\b(he|him|his|she|her)\b")
 F1_WORDS = re.compile(
     r"\b(f1|formula|races?|racing|drivers?|teams?|constructors?|circuits?|tracks?|grand prix|grands prix|gp|"
-    r"championship|season|laps?|pit|podium|pole|qualifying)\b")
+    r"championships?|season|laps?|pit|podium|pole|qualifying)\b")
 
 # Rule 12: a follow-up starts with one of these cues and is at most FOLLOW_UP_WORDS long ("And in 2020?",
 # "What about Norris?"), or is only a name or a year of at most BARE_FOLLOW_UP_WORDS ("Hamilton?", "2021?").

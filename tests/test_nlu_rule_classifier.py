@@ -97,3 +97,7 @@ def test_points_earned_is_a_record_not_a_salary():
     # "earn" is out of scope only for money ("How much does Lewis Hamilton earn per year?", an INTENTS example).
     assert label_of("How many points did Hamilton earn in 2019?") == "driver_performance"
     assert label_of("How many points did Ferrari earn in 2004?") == "constructor_performance"
+
+
+def test_plural_championships_is_about_f1():
+    assert label_of("Who won the most championships?") != "out_of_scope"
