@@ -23,9 +23,10 @@ from nlu.names import get_tables, normalise
 # 11 a record: a team alone -> constructor_performance, a driver or "he"/"she" -> driver_performance (no one named -> 12-13)
 # 12 a short follow-up (a cue such as "and" or "what about", or a bare name or year) -> none
 # 13 anything else: unsure when it is about F1, out_of_scope when it is not
+# "earn" is money only after "how much": "How many points did he earn?" is a record question.
 OUT_OF_SCOPE = re.compile(
     r"\b(weather|rain\w*|wet|temperature|tyres?|tires?|compounds?|lap \d+|lap times?|sprints?|salar\w+|"
-    r"earns?|paid|contracts?|net worth|standings|pizza|restaurants?|recipes?|cook\w*|food|hotels?|"
+    r"how much .*earns?|earnings|paid|contracts?|net worth|standings|pizza|restaurants?|recipes?|cook\w*|food|hotels?|"
     r"movies?|films?|songs?|music|football|soccer|basketball|tennis|stocks?|bitcoin|crypto|poems?|"
     r"capital of)\b")
 

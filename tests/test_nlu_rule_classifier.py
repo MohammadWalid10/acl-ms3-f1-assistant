@@ -91,3 +91,9 @@ def test_record_question_about_he_is_a_driver_question():
     # The brief's own follow-up example: "he" is the cached driver, so this is a driver's record.
     assert label_of("How many points did he score in 2019?") == "driver_performance"
     assert label_of("What about him?") == "none"
+
+
+def test_points_earned_is_a_record_not_a_salary():
+    # "earn" is out of scope only for money ("How much does Lewis Hamilton earn per year?", an INTENTS example).
+    assert label_of("How many points did Hamilton earn in 2019?") == "driver_performance"
+    assert label_of("How many points did Ferrari earn in 2004?") == "constructor_performance"
