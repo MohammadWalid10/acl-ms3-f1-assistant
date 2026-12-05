@@ -106,7 +106,7 @@ race, year). Every answer carries `raw`: which rule fired and on which words, so
 
 | | Labelled set (66) | Member 2's QA questions (53) | Rephrase rate | Time per message |
 |---|---|---|---|---|
-| Rules | 48 (72.7%) | 51 (96.2%) | 18.2% | 0.06 s |
+| Rules | 48 (72.7%) | 51 (96.2%) | 18.2% | 0.07 s |
 | LLM | **64 (97.0%)** | 53 (100%) | 0% | 0.53 s |
 
 (53 = Member 2's questions minus follow-ups. Until the final review it was 50: three "empty answer" questions
@@ -165,13 +165,16 @@ such as "How many wins did Lando Norris have in 2015?" were wrongly skipped as i
 | "How many points did Hamilton earn?" was out of scope (rules) | final review | "earn" is money only after "how much" | `driver_performance` |
 | "Hill in 1996" was the Embassy Hill team (1975); rules called "Prost in 1989" a team question | second review | teams get their racing years; the driver wins when only he was racing then | Damon Hill / `driver_performance` |
 | "Hamilton's wins at the British Grand Prix" dropped the Grand Prix | second review | a GP name without a year = its circuits, narrowed by years or asked | Silverstone |
+| "2020 Monaco GP" (cancelled) asked for the race again and again | third review | `no_race: "2020 Monaco Grand Prix"`, nothing missing | the app can say "no such race" |
+| "in 2014, 2015 and 2016" dropped 2014; "since the 2015 season" was one season | third review | 3+ years = first..last; "the" allowed before a year; till / prior to / pre | 2014-2016 / from 2015 |
 
 ## 9. Limitations (say them before the TA does)
 
 - LLM: one comparison still read as `driver_performance`; the fastest lap read as missing data.
 - Rules: only as good as their vocabulary (18% asks to rephrase).
 - Names: a first name alone ("Max") and a country as a place ("Australia in 2024") are not matched; "US GP"
-  is not known; "How many wins does Lewis have?" (no year) is still Jackie Lewis; rare range wordings
+  is not known; "How many wins does Lewis have?" (no year) is still Jackie Lewis; "the 2010s", "2019-20",
+  "by 2015" are not read as ranges; rare range wordings
   ("before 2015 and after 2010", "2014 to 2020 British GP") keep one end or one race.
 - Fallback rules: "Ferrari against Mercedes" → `head_to_head`; a record at a circuit over years → `race_result`.
 - "They" is read as a team.
