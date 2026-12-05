@@ -1,4 +1,9 @@
-# Member 1 hand-over note (for Members 2 and 4)
+# Hand-over from Member 1: intent classification and entity extraction (for Members 2 and 4)
+
+Branch `Ahmedhass349`, merged into `Milestone3` (commit `9e5d528`). Everything below is built and tested
+(`pytest -q`, 297 tests), so you can call it as written. Each function's docstring has an example.
+
+**To get the code:** on your own branch, run `git pull origin Milestone3`.
 
 1. **Labels:** exactly Member 2's 11 (`nlu/intents.py` `LABELS`), plus two non-labels: `none` = the message names no new intent (a follow-up such as "And in 2020?": keep the cached intent), `unsure` = ask the user to rephrase.
 2. **Classify (Member 4 calls this):** `from nlu.classify import classify` → `classify("Who won the 2019 German Grand Prix?")` → `{"intent": "race_result", "method": "llm", "raw": "race_result", ...}`. `method` is `"rules"`, `"llm"` or `"rules_fallback"` (Groq failed or no key: the rule classifier answered). It never raises: if Groq and Neo4j are both down, it returns `"unsure"`.
