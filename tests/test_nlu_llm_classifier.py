@@ -113,3 +113,15 @@ def test_fallback_never_raises(monkeypatch):
     assert result["intent"] == "unsure"
     assert result["method"] == "rules_fallback"
     assert "TimeoutError" in result["raw"] and "ConnectionError" in result["raw"]
+
+
+def test_prompt_says_a_pronoun_is_the_previous_turns_driver_or_team():
+    # The brief's follow-up "How many points did he score in 2019?" came back "unsure": the model did not know
+    # who "he" is. The prompt says so, with its own example, so the brief's sentence stays a fair test.
+    prompt = build_prompt("anything")
+    header = prompt.split("Labels:")[0]
+    assert "previous question" in header
+    # Its reasoning was "there's no previous context in this single message": say the app keeps it.
+    assert "only the latest message" in header
+    assert "How many points did he score in 2019?" not in prompt
+

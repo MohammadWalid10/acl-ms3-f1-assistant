@@ -41,8 +41,8 @@ A reply that is not exactly a label becomes `unsure`. If the call fails for any 
 
 | Classifier | Labelled set (66) | Member 2's QA questions (50) | Asks to rephrase (labelled set) | Mean time per message |
 |---|---|---|---|---|
-| Rules | 48 (72.7%) | 48 (96%) | 18.2% | 0.03 s |
-| LLM (gpt-oss-20b) | **64 (97.0%)** | 50 (100%), 48 (96%) before the 3.5 fix | 0% | 0.52 s |
+| Rules | 48 (72.7%) | 48 (96%) | 18.2% | 0.04 s |
+| LLM (gpt-oss-20b) | **64 (97.0%)** | 50 (100%), 48 (96%) before the 3.5 fix | 0% | 0.53 s |
 
 The figures come from `intent_accuracy.csv` and `intent_held_out_accuracy.csv`. No LLM call fell back to the rules. Every reply is cached in `eval/cache/intent_llm/`, so a re-run gives the same table without calling the API.
 
@@ -60,9 +60,9 @@ The confusion matrices put the gold label on the rows and the predicted label on
 
 The rules do much better on Member 2's QA questions (96%), whose wording is closer to the template names. In short, the rules are as good as their vocabulary.
 
-**Where the LLM fails** (2 of 66). Both are a pull towards `driver_performance` when one driver is named:
-- "Who scored more points in 2019, Leclerc or Vettel?" (gold: `head_to_head`);
-- "How many pole positions did Ayrton Senna get in 1988?" (gold: `qualifying_grid`).
+**Where the LLM fails** (2 of 66):
+- "Who scored more points in 2019, Leclerc or Vettel?" became `driver_performance` (gold: `head_to_head`), a pull towards `driver_performance` when drivers are named;
+- "At Silverstone in 2019, who set the quickest lap of the race?" became `out_of_scope` (gold: `race_result`). The prompt lists "lap times" as data the graph lacks (3.5), and the model counted a race's fastest lap as one. It was not fixed, because the fix would be tuned on this test question.
 
 ## 3.4 Deployment decision
 
@@ -92,6 +92,17 @@ The fix corrected three labelled questions: cir-3 ("Who is the most successful d
 - The LLM classifier no longer raises when Groq and Neo4j are both down.
 - The evaluation records how many LLM answers were fallbacks (0 in every run).
 - The rules read "he" or "she" with a record word as a driver question, so the brief's follow-up "How many points did he score in 2019?" is `driver_performance`, not `unsure`.
+
+**Second prompt round: the brief's follow-ups.** The LLM answered `unsure` to the brief's own follow-up "How many points did he score in 2019?" in 5 of 5 calls. Its reasoning said why: "There's no previous context in this single message. So 'they' is ambiguous." One line was added to the prompt: the model sees only the latest message, the app keeps the previous question, and "he", "she" or "they" means that question's driver or team. It uses its own example, so the brief's sentence stays a fair test.
+
+| 5 calls each | Before | After |
+|---|---|---|
+| "How many points did he score in 2019?" | `unsure` 5 | `driver_performance` 5 |
+| "How many points did they score in 2021?" | `unsure` 5 | `constructor_performance` 5 |
+| "Tell me something about F1" (should stay `unsure`) | `unsure` 4, `none` 1 | `unsure` 5 |
+| "And in 2020?", "2021?", "What about Norris?" | `none` 5 each | `none` 5 each |
+
+A second change, telling the model that a missing name is "not a reason for unsure", was tried and reverted. It turned "Tell me something about F1" into `none`, which would silently reuse the previous intent. After the round the totals were unchanged (64/66 and 50/50), but the misses moved: qua-2 (Senna's pole positions) was fixed, and res-6 (the quickest lap) became `out_of_scope`.
 
 ## 3.6 Entity extraction (brief 1.b)
 
@@ -129,7 +140,8 @@ It always also returns `missing` and `ambiguous`. The ids come from the graph, w
 
 ## 3.7 Limitations
 
-- **The LLM still over-uses `driver_performance`** when a single driver is named (the 2 remaining misses).
+- **The LLM still over-uses `driver_performance`** when drivers are named (h2h-4), and it reads "lap" as data the graph lacks even for a race's fastest lap (res-6).
+- **"They" is read as a team** (`constructor_performance`); if the previous question was about a driver, the user has to say "he" or the name.
 - **The rule classifier depends on its vocabulary:** it fails on unseen wording such as "Where can I find…" or "break down", and on non-F1 questions that use F1 words ("Who won the 2022 FIFA World Cup?").
 - **Entities need a surname or full name.** A first name alone ("Max") and a country used as a place ("Australia in 2024") are not matched. A bare surname that is also a team name ("Williams", "Prost") is the driver only when the intent still needs one; otherwise it is the team.
 - **No embeddings are used.** The brief's rule that a question must not be called out of scope by similarity alone applies to embedding-based classifiers. Here out-of-scope comes from explicit rules (a year after 2024, data the graph lacks) or from the model reading the label descriptions.

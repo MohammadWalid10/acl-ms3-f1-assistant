@@ -55,6 +55,9 @@ def build_prompt(message):
              "poles or qualifying is qualifying_grid, two drivers compared is head_to_head, and who did best "
              "at a circuit is circuit_info. A question about anything the data does not hold (sprint races, "
              "weather, tyres, lap times, money) is out_of_scope even when it names a real race or driver.",
+             "You see only the latest message; the app keeps the previous question and its names. So a message "
+             'that says "he", "she" or "they" means the driver or team of that previous question: label it by '
+             'what is asked ("How many races did he win in 2016?" is driver_performance), not unsure.',
              "", "Labels:"]
     for label, intent in INTENTS.items():
         examples = " | ".join('"' + example + '"' for example in intent["examples"][:PROMPT_EXAMPLES])
