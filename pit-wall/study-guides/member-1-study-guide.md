@@ -106,7 +106,7 @@ race, year). Every answer carries `raw`: which rule fired and on which words, so
 
 | | Labelled set (66) | Member 2's QA questions (53) | Rephrase rate | Time per message |
 |---|---|---|---|---|
-| Rules | 48 (72.7%) | 51 (96.2%) | 18.2% | 0.04 s |
+| Rules | 48 (72.7%) | 51 (96.2%) | 18.2% | 0.06 s |
 | LLM | **64 (97.0%)** | 53 (100%) | 0% | 0.53 s |
 
 (53 = Member 2's questions minus follow-ups. Until the final review it was 50: three "empty answer" questions
@@ -132,7 +132,10 @@ such as "How many wins did Lando Norris have in 2015?" were wrongly skipped as i
 - **Common-word surnames** (Driver, May, Brown... 14) only match as a full name, so "Which driver won" names
   nobody. Same for team names like "March", "Era".
 - **Surname = team name** (Prost, Stewart, Hill: 26 in the graph): the driver if the intent still needs a
-  driver the message has not named, else the team.
+  driver the message has not named, or if only the driver was racing in the message's years ("Hill in 1996"
+  = Damon Hill, not Embassy Hill of 1975); else the team ("McLaren in 2019").
+- **A Grand Prix without a year** = the circuits that held it ("Monaco Grand Prix" → Circuit de Monaco;
+  "British Grand Prix" → Silverstone / Brands Hatch / Aintree, narrowed by years or asked).
 - **Years**: "before 2020" → `year_to: 2019`; "since 2016" → `year_from: 2016`; "between 2014 and 2021",
   "from 2000 until 2004", "after 2015 and before 2020" → range; one year → `season`. A Grand Prix name
   followed by a range ("British Grand Prix 2014-2020") is the range, not one race.
@@ -160,13 +163,16 @@ such as "How many wins did Lando Norris have in 2015?" were wrongly skipped as i
 | "Lewis … in 2020" silently became Jackie Lewis; "race pace" added Carlos Pace | final review, checked on the live graph | ask when no candidate raced in those years; more everyday words blocked as bare surnames | asked / Leclerc vs Sainz only |
 | "from 2000 until 2004" lost 2000; "British Grand Prix 2014-2020" became the 2014 race | final review | two years joined by a word are a range; a GP name followed by a range is not a race | full ranges |
 | "How many points did Hamilton earn?" was out of scope (rules) | final review | "earn" is money only after "how much" | `driver_performance` |
+| "Hill in 1996" was the Embassy Hill team (1975); rules called "Prost in 1989" a team question | second review | teams get their racing years; the driver wins when only he was racing then | Damon Hill / `driver_performance` |
+| "Hamilton's wins at the British Grand Prix" dropped the Grand Prix | second review | a GP name without a year = its circuits, narrowed by years or asked | Silverstone |
 
 ## 9. Limitations (say them before the TA does)
 
 - LLM: one comparison still read as `driver_performance`; the fastest lap read as missing data.
 - Rules: only as good as their vocabulary (18% asks to rephrase).
 - Names: a first name alone ("Max") and a country as a place ("Australia in 2024") are not matched; "US GP"
-  is not known; a GP name with a year range keeps only the years.
+  is not known; "How many wins does Lewis have?" (no year) is still Jackie Lewis; rare range wordings
+  ("before 2015 and after 2010", "2014 to 2020 British GP") keep one end or one race.
 - Fallback rules: "Ferrari against Mercedes" → `head_to_head`; a record at a circuit over years → `race_result`.
 - "They" is read as a team.
 - The labelled set is small: one question = 1.5 points.
