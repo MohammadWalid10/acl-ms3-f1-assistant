@@ -70,3 +70,16 @@ Final: minor (deferred): a message naming two teams or two circuits keeps only t
 Final: minor (deferred): rules read "in the wet" as out_of_scope even when the rest is a race-result question.
 Final: minor (deferred): the rule classifier's mentions() and the app's extract_entities parse the same message twice, and the phrase tables are rebuilt per call; milliseconds, not worth the extra state.
 Final: review fix committed and pushed as e57b54f; plan workspace moved to pit-wall/member-1-log/workspace/ (not deleted, at the user's request).
+Final review 2 (/code-review high, run by the user): delivery of all 10 tasks confirmed; 7 important + 3 nit findings, each reproduced on the live graph before fixing. The user approved fixes 1-6 and the plural.
+Final: fixed a surname alone with no candidate active in the message's years was resolved silently ("Lewis" 2020 -> Jackie Lewis) — now ambiguous with that one candidate — test_a_surname_nobody_raced_with_in_those_years_is_asked_not_guessed RED→GREEN.
+Final: fixed everyday words matched as surnames ("race pace" -> Carlos Pace) — added pace, speed, england, holland, said, cross, force, courage, duke, hall, stuck — test_everyday_words_are_not_surnames RED→GREEN.
+Final: fixed "from X until/through/up to Y" and "after X and before Y" lost a bound — range rule takes those connectors, new after-and-before rule, per-key shifts — test_year_rules (4 new cases) RED→GREEN.
+Final: fixed "British Grand Prix 2014-2020" became the 2014 race plus season 2020 — NOT_A_RANGE lookahead in match_race — test_grand_prix_name_before_a_year_range_is_not_one_race RED→GREEN.
+Final: fixed held-out check skipped emp-1..3 (full questions with an empty answer) and the report gave a wrong reason — now only follow-ups are skipped: 53 questions, rules 51/53, LLM 53/53 — test_held_out_rows_come_from_member_2s_qa_set RED→GREEN.
+Final: fixed classify_llm sent "", "   ", "?" to Groq — now unsure with no call — test_empty_message_is_unsure_without_a_call RED→GREEN.
+Final: fixed "championships" (plural) not an F1 word in the rules — test_plural_championships_is_about_f1 RED→GREEN.
+Final: suite 279/279; labelled-set labels unchanged (rules 48/66, LLM 64/66); entities on Member 2's 46 in-scope QA questions identical before and after; report, study guide and hand-over note updated.
+Final: Ruling: Hunt, Hill, Moss and Amon stay matchable as bare surnames (the reviewer listed "hunt") — people ask "How many wins did Hunt have in 1976?" far more than about a "title hunt" — cost if wrong: "title hunt" adds James Hunt as a driver.
+Final: Ruling: a surname with no candidate in the message's years becomes a one-candidate ambiguous item instead of being dropped — dropping would turn "Norris in 2015" into a missing driver; asking lets the user confirm or correct — cost if wrong: one extra question in the chat.
+Final: Ruling: the rule-classifier traps ("Ferrari against Mercedes" -> head_to_head, a record at a circuit over several years -> race_result) and "US GP" aliases are listed as limitations, not fixed — they affect only the fallback or rare wording, and more rule tuning risks fitting the test set — cost if wrong: those questions fail when Groq is down.
+Final: minor (deferred): a range written before the GP name ("2014 to 2020 British Grand Prix") still matches the 2020 race.

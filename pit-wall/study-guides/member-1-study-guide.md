@@ -104,10 +104,13 @@ race, year). Every answer carries `raw`: which rule fired and on which words, so
 - Tests check that no question repeats or contains an example, and none shares half its words with an example
   of its own intent (the brief: "phrased differently from the examples").
 
-| | Labelled set (66) | Member 2's QA questions (50) | Rephrase rate | Time per message |
+| | Labelled set (66) | Member 2's QA questions (53) | Rephrase rate | Time per message |
 |---|---|---|---|---|
-| Rules | 48 (72.7%) | 48 (96%) | 18.2% | 0.04 s |
-| LLM | **64 (97.0%)** | 50 (100%) | 0% | 0.53 s |
+| Rules | 48 (72.7%) | 51 (96.2%) | 18.2% | 0.04 s |
+| LLM | **64 (97.0%)** | 53 (100%) | 0% | 0.53 s |
+
+(53 = Member 2's questions minus follow-ups. Until the final review it was 50: three "empty answer" questions
+such as "How many wins did Lando Norris have in 2015?" were wrongly skipped as if they were empty messages.)
 
 - **Deployed: the LLM** (`DEPLOYED = "llm"` in `nlu/classify.py`): 24 points better, never asks to rephrase.
   The rule was fixed before measuring: higher accuracy wins; a tie goes to the rules (no API needed).
@@ -130,12 +133,15 @@ race, year). Every answer carries `raw`: which rule fired and on which words, so
   nobody. Same for team names like "March", "Era".
 - **Surname = team name** (Prost, Stewart, Hill: 26 in the graph): the driver if the intent still needs a
   driver the message has not named, else the team.
-- **Years**: "before 2020" → `year_to: 2019`; "since 2016" → `year_from: 2016`; "between 2014 and 2021" →
-  range; one year → `season`.
+- **Years**: "before 2020" → `year_to: 2019`; "since 2016" → `year_from: 2016`; "between 2014 and 2021",
+  "from 2000 until 2004", "after 2015 and before 2020" → range; one year → `season`. A Grand Prix name
+  followed by a range ("British Grand Prix 2014-2020") is the range, not one race.
 - **Races**: "2019 German Grand Prix", "German GP 2019" → race 1020; a circuit + one year → a race when the
   intent needs one (Red Bull Ring 2020 had two races → `ambiguous`).
 - **Ambiguous**: 45 surnames are shared. Narrowed by the message's years ("Schumacher in 2021" = Mick); if
-  more than one remains → `ambiguous` with each candidate's id, name and years.
+  more than one remains → `ambiguous` with each candidate's id, name and years. A surname alone whose only
+  drivers raced in other years ("Lewis" in 2020 → Jackie Lewis, 1961-62) is also `ambiguous`, with one
+  candidate: probably a first name, so the app asks instead of guessing. A full name is taken as written.
 - **Missing**: what the intent still needs: `["race"]`, `["second driver"]`, `["race or driver"]`. It covers the
   message alone; after merging the cache, the app calls `still_missing(entities, intent)`.
 - **Only the keys the message names** are returned, so a follow-up replaces only that slot. A pronoun fills
@@ -151,12 +157,17 @@ race, year). Every answer carries `raw`: which rule fired and on which words, so
 | "Can you tell me who was on the podium" was a prediction | code review | past tense excluded from the prediction rule | `race_result` |
 | "And in 2020?" says `missing: driver` | checking against the brief | `still_missing` on the merged entities | nothing missing |
 | 5 labelled questions only swapped the names of an example | checking against the brief | reworded + a test on word overlap | same accuracy |
+| "Lewis … in 2020" silently became Jackie Lewis; "race pace" added Carlos Pace | final review, checked on the live graph | ask when no candidate raced in those years; more everyday words blocked as bare surnames | asked / Leclerc vs Sainz only |
+| "from 2000 until 2004" lost 2000; "British Grand Prix 2014-2020" became the 2014 race | final review | two years joined by a word are a range; a GP name followed by a range is not a race | full ranges |
+| "How many points did Hamilton earn?" was out of scope (rules) | final review | "earn" is money only after "how much" | `driver_performance` |
 
 ## 9. Limitations (say them before the TA does)
 
 - LLM: one comparison still read as `driver_performance`; the fastest lap read as missing data.
 - Rules: only as good as their vocabulary (18% asks to rephrase).
-- Names: a first name alone ("Max") and a country as a place ("Australia in 2024") are not matched.
+- Names: a first name alone ("Max") and a country as a place ("Australia in 2024") are not matched; "US GP"
+  is not known; a GP name with a year range keeps only the years.
+- Fallback rules: "Ferrari against Mercedes" → `head_to_head`; a record at a circuit over years → `race_result`.
 - "They" is read as a team.
 - The labelled set is small: one question = 1.5 points.
 - The 100% on Member 2's questions came after a fix that saw those misses: the honest held-out figure is the
