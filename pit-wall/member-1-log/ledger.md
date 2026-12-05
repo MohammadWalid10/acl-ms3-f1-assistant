@@ -62,3 +62,4 @@ Task 10: fixed (b): model reasoning "There's no previous context in this single 
 Task 10: Ruling: a second change ("a missing name is not a reason for unsure" in the unsure description) was reverted — it turned "Tell me something about F1" into none (silently reusing the previous intent) and did not help "he" — cost if wrong: none, the kept line alone gives 5/5.
 Task 10: re-run: rules 48/66, LLM 64/66 (misses h2h-4, res-6 "quickest lap" -> out_of_scope; qua-2 now right), QA 48/50 and 50/50, 0 fallbacks.
 Task 10: minor (deferred): res-6 "quickest lap of the race" -> out_of_scope because the prompt lists "lap times" as missing data; not fixed, it would be tuned on the test question.
+Task 10: complete (commits 2c275e6..1d63dfb, tests: .venv/bin/python -m pytest -q → 266 passed in 20.57s)
