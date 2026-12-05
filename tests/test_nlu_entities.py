@@ -17,6 +17,12 @@ from retrieval.retrieve import is_reachable
     ("Points from 2010 through 2015", {"year_from": 2010, "year_to": 2015}),
     ("Points since 2014 up to 2020", {"year_from": 2014, "year_to": 2020}),
     ("Wins after 2015 and before 2020", {"year_from": 2016, "year_to": 2019}),
+    ("Wins in 2014, 2015 and 2016", {"year_from": 2014, "year_to": 2016}),
+    ("Hamilton's wins since the 2015 season", {"year_from": 2015}),
+    ("Wins before the 2015 season", {"year_to": 2014}),
+    ("Points till 2015", {"year_to": 2015}),
+    ("Wins prior to 2015", {"year_to": 2014}),
+    ("Wins pre-2015", {"year_to": 2014}),
     # One end only.
     ("How many wins did Hamilton have at Silverstone before 2020?", {"year_to": 2019}),
     ("Norris's points until 2020", {"year_to": 2020}),
@@ -256,10 +262,12 @@ def test_two_races_at_one_circuit_in_a_year_is_ambiguous():
 
 
 def test_race_in_a_year_without_data():
+    # The race is named, so asking for it again would loop: "no_race" tells the app the data has no such race.
     result = extract("Who won the 2025 Monaco Grand Prix?", "race_result")
     assert "race" not in result
     assert result["season"] == 2025
-    assert result["missing"] == ["race"]
+    assert result["no_race"] == "2025 Monaco Grand Prix"
+    assert result["missing"] == []
 
 
 @pytest.mark.parametrize("message", ["", "   ", "?"])
@@ -359,3 +367,18 @@ def test_grand_prix_name_without_a_year_is_its_circuit():
     assert result["ambiguous"][0]["text"] == "British Grand Prix"
     assert candidate_ids(result["ambiguous"][0]) == {9, 38}
     assert result["missing"] == []
+
+
+def test_circuit_and_year_with_no_race_is_flagged():
+    # Monaco had no Grand Prix in 2020 (the fixture, like the graph, has none).
+    result = extract("Who won at Monaco in 2020?", "race_result")
+    assert result["no_race"] == "Circuit de Monaco 2020"
+    assert result["missing"] == []
+    assert "no_race" not in extract("Who won the 2019 German Grand Prix?", "race_result")
+
+
+def test_racing_team_named_before_the_drivers_stays_the_team():
+    result = extract("Compare McLaren teammates Prost and Norris in 1989", "head_to_head")
+    assert result["constructor"] == {"id": 1, "name": "McLaren"}
+    assert result["drivers"][0] == {"id": 117, "name": "Alain Prost"}
+    assert all(item["text"] != "McLaren" for item in result["ambiguous"])

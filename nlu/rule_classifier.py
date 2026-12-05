@@ -25,7 +25,8 @@ from nlu.names import get_tables, normalise
 # 13 anything else: unsure when it is about F1, out_of_scope when it is not
 # "earn" is money only after "how much": "How many points did he earn?" is a record question.
 OUT_OF_SCOPE = re.compile(
-    r"\b(weather|rain\w*|wet|temperature|tyres?|tires?|compounds?|lap \d+|lap times?|sprints?|salar\w+|"
+    r"\b(weather|rain\w*|wet|temperature|tyres?|tires?|compounds?|lap \d+|(?<!fastest )(?<!quickest )lap times?|"
+    r"sprints?|salar\w+|"
     r"how much .*\bearns?|earnings|paid|contracts?|net worth|standings|pizza|restaurants?|recipes?|cook\w*|food|hotels?|"
     r"movies?|films?|songs?|music|football|soccer|basketball|tennis|stocks?|bitcoin|crypto|poems?|"
     r"capital of)\b")

@@ -61,6 +61,7 @@ def cached_call(prompt, model, cache_dir, call, sleep, rate_limit_errors):
         reply = call(prompt, model)
     except rate_limit_errors:
         sleep(RATE_LIMIT_WAIT_S)
+        start = time.time()  # the wait is not the call's latency
         reply = call(prompt, model)  # one retry; a second failure reaches classify_llm's fallback
     reply = dict(reply, latency_s=round(time.time() - start, 2))
 

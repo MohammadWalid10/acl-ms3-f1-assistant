@@ -111,3 +111,8 @@ def test_surname_team_not_racing_that_year_is_the_driver():
 
 def test_learn_is_not_earn():
     assert label_of("How much do I need to learn to understand Hamilton's results?") != "out_of_scope"
+
+
+def test_fastest_lap_time_is_a_race_result():
+    assert label_of("Who set the fastest lap time at the 2023 Monaco GP?") == "race_result"
+    assert label_of("What were Norris's lap times at the 2023 Monaco GP?") == "out_of_scope"

@@ -6,6 +6,8 @@ extract_entities(message, intent) returns only the keys the message names, with 
     "circuit"     {"id", "name"}
     "race"        {"id", "name", "year"}
     "season", "year_from", "year_to"      ints
+    "no_race"     "2020 Monaco Grand Prix": a race the message names that the data does not hold (it then
+                  counts as given, so "missing" does not ask for it again)
 and always:
     "missing"     what the intent still needs, e.g. ["race"], ["second driver"], ["race or driver"]
     "ambiguous"   [{"text": "Hamilton", "candidates": [{"id", "name", "years": "2007-2024"}, ...]}]
@@ -33,10 +35,11 @@ YEAR_RULES = [
     (re.compile(r"(?:between\s+)?" + YEAR + r"\s*(?:and|to|until|till|through|up to|-|–)\s*" + YEAR,
                 re.IGNORECASE),
      ["year_from", "year_to"], [0, 0]),
-    (re.compile(r"\bbefore\s+" + YEAR, re.IGNORECASE), ["year_to"], [-1]),
-    (re.compile(r"\b(?:until|up to|through)\s+" + YEAR, re.IGNORECASE), ["year_to"], [0]),
-    (re.compile(r"\b(?:since|from)\s+" + YEAR, re.IGNORECASE), ["year_from"], [0]),
-    (re.compile(r"\bafter\s+" + YEAR, re.IGNORECASE), ["year_from"], [1]),
+    # One end only; "the" may come before the year ("since the 2015 season").
+    (re.compile(r"\b(?:before|prior to|pre)[\s-]+(?:the\s+)?" + YEAR, re.IGNORECASE), ["year_to"], [-1]),
+    (re.compile(r"\b(?:until|till|up to|through)\s+(?:the\s+)?" + YEAR, re.IGNORECASE), ["year_to"], [0]),
+    (re.compile(r"\b(?:since|from)\s+(?:the\s+)?" + YEAR, re.IGNORECASE), ["year_from"], [0]),
+    (re.compile(r"\bafter\s+(?:the\s+)?" + YEAR, re.IGNORECASE), ["year_from"], [1]),
 ]
 
 # Surnames that are also ordinary words: they name a driver only as part of a full name ("Paddy Driver"),
@@ -58,6 +61,12 @@ COMMON_WORD_TEAMS = {"re", "era", "bar", "march", "life", "spirit", "token", "sh
 
 def extract_years(text):
     """{"year_to": 2019, "consumed": ["2020"]} for "... before 2020?"; {"consumed": []} when there is no year."""
+    found = re.findall(YEAR, text)
+    # Three or more years ("in 2014, 2015 and 2016") run from the first to the last.
+    if len(found) >= 3:
+        years = [int(year) for year in found]
+        return {"year_from": min(years), "year_to": max(years), "consumed": found}
+
     for pattern, keys, shifts in YEAR_RULES:
         match = pattern.search(text)
         if match:
@@ -68,8 +77,7 @@ def extract_years(text):
             result["consumed"] = list(match.groups())
             return result
 
-    # No wording around the years: two or more years make a range, one year is a season.
-    found = re.findall(YEAR, text)
+    # No wording around the years: two years make a range, one year is a season.
     if len(found) >= 2:
         years = [int(year) for year in found]
         return {"year_from": min(years), "year_to": max(years), "consumed": found}
@@ -86,15 +94,19 @@ def blank(text, start, end):
 # Step 1 -----------------------------------------------------------------------------------------------------
 
 def match_race(text, tables):
-    """Find "2019 German Grand Prix", "German GP 2019" or "German Grand Prix in 2019". Returns (race, text).
+    """Find "2019 German Grand Prix", "German GP 2019" or "German Grand Prix in 2019".
+    Returns (race, text, no_race).
 
-    A Grand Prix with a year the graph has no race for gives no race; only its name is blanked, so the year
-    is still read as a season ("the 2025 Monaco Grand Prix" -> season 2025). A name followed by a range
-    ("British Grand Prix 2014-2020") is not one race: both years are left to extract_years.
+    A Grand Prix with a year the graph has no race for gives no race but no_race = "2020 Monaco Grand Prix",
+    so the app says the data has no such race instead of asking for one; only its name is blanked, so the
+    year is still read as a season. A name followed by a range ("British Grand Prix 2014-2020") is not one
+    race: both years are left to extract_years.
     """
     races = {}
+    display = {}
     for race in tables["races"]:
         races[(normalise(race["name"]), race["year"])] = race
+        display[normalise(race["name"])] = race["name"]
     names = sorted({name for name, year in races}, key=len, reverse=True)
     for name in names:
         for written in [name, name.replace("grand prix", "gp")]:
@@ -107,9 +119,10 @@ def match_race(text, tables):
             race = races.get((name, year))
             if race is None:
                 start = text.index(written, match.start())
-                return None, blank(text, start, start + len(written))
-            return {"id": race["id"], "name": race["name"], "year": race["year"]}, blank(text, *match.span())
-    return None, text
+                return None, blank(text, start, start + len(written)), str(year) + " " + display[name]
+            found = {"id": race["id"], "name": race["name"], "year": race["year"]}
+            return found, blank(text, *match.span()), None
+    return None, text, None
 
 
 # Steps 3-5 --------------------------------------------------------------------------------------------------
@@ -251,23 +264,31 @@ def drivers_wanted(needs, entities):
 
 
 def teams_as_drivers(names, wanted, tables, window):
-    """A team name that is also a surname ("Prost", "Hill", "Stewart") becomes that driver while the intent
-    still needs a driver that the message has not named otherwise, or when the team was not racing in the
-    message's years but such a driver was ("Hill in 1996" is Damon Hill, not Embassy Hill of 1975).
+    """A team name that is also a surname ("Prost", "Hill", "Stewart") may mean the driver. In two passes:
+    1. it is the driver when the team was not racing in the message's years but such a driver was
+       ("Hill in 1996" is Damon Hill, not Embassy Hill of 1975);
+    2. then, while the intent still needs a driver the message has not named, the remaining ones in message
+       order, unless the team was racing then and no such driver was ("McLaren ... in 1989" stays the team).
     Else it stays the team."""
     surnames = surname_phrases(tables)
-    still_wanted = wanted - sum(1 for slot, rows, text in names if slot == "driver")
-    result = []
-    for slot, rows, text in names:
+
+    def racing(slot, rows):
+        return narrow(slot, rows, window, {}) != []
+
+    result = list(names)
+    for index, (slot, rows, text) in enumerate(result):
         phrase = normalise(text)
         if slot == "team" and phrase in surnames:
-            drivers = surnames[phrase][1]
-            driver_not_team = narrow("team", rows, window, {}) == [] and narrow("driver", drivers, window, {}) != []
-            if still_wanted > 0 or driver_not_team:
-                result.append(surnames[phrase])
+            if racing("driver", surnames[phrase][1]) and not racing("team", rows):
+                result[index] = surnames[phrase]
+
+    still_wanted = wanted - sum(1 for slot, rows, text in result if slot == "driver")
+    for index, (slot, rows, text) in enumerate(result):
+        phrase = normalise(text)
+        if still_wanted > 0 and slot == "team" and phrase in surnames:
+            if not (racing("team", rows) and not racing("driver", surnames[phrase][1])):
+                result[index] = surnames[phrase]
                 still_wanted -= 1
-                continue
-        result.append((slot, rows, text))
     return result
 
 
@@ -285,7 +306,8 @@ def circuit_to_race(entities, ambiguous, tables):
     year = entities["season"]
     races = [race for race in tables["races"]
              if race["circuit_id"] == entities["circuit"]["id"] and race["year"] == year]
-    if len(races) == 0:
+    if len(races) == 0:  # no race there that year (Monaco 2020): say so rather than ask for a race
+        entities["no_race"] = entities["circuit"]["name"] + " " + str(year)
         return
     if len(races) == 1:
         entities["race"] = {"id": races[0]["id"], "name": races[0]["name"], "year": year}
@@ -311,6 +333,8 @@ def find_missing(needs, entities, ambiguous):
             present.add(slot)
     if "year_from" in entities and "year_to" in entities:
         present.add("season")
+    if "no_race" in entities:  # the race was named but the data has none: nothing to ask for
+        present.add("race")
 
     if len(needs) == 0:
         return []
@@ -334,23 +358,25 @@ def still_missing(entities, intent):
 
 
 def find_all(message, tables):
-    """Steps 1-5 on one message: (race or None, the years dict, the names found in message order)."""
+    """Steps 1-5 on one message: (race or None, the years dict, the names in message order, no_race or None)."""
     text = normalise(message)
-    race, text = match_race(text, tables)
+    race, text, no_race = match_race(text, tables)
     years = extract_years(text)
     del years["consumed"]
-    return race, years, find_names(text, tables)
+    return race, years, find_names(text, tables), no_race
 
 
 def extract_entities(message, intent, tables=None):
     """The entities `message` names, in Member 2's keys, plus "missing" and "ambiguous" (see the top)."""
     if tables is None:
         tables = get_tables()
-    race, years, names = find_all(message, tables)
+    race, years, names, no_race = find_all(message, tables)
 
     entities = dict(years)
     if race is not None:
         entities["race"] = race
+    if no_race is not None:
+        entities["no_race"] = no_race
     needs = needs_of(intent)
     window = year_window(entities)
     names = teams_as_drivers(names, drivers_wanted(needs, entities), tables, window)
@@ -394,7 +420,7 @@ def mentions(message, tables=None):
     """
     if tables is None:
         tables = get_tables()
-    race, years, names = find_all(message, tables)
+    race, years, names, no_race = find_all(message, tables)
     entities = dict(years)
     if race is not None:
         entities["race"] = race

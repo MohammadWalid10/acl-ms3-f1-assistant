@@ -1,7 +1,7 @@
 """llm_classifier.py - the LLM-based intent classifier (brief 1.a, the second of the two classifiers).
 
 classify_llm(message) -> {"intent": "race_result", "method": "llm", "raw": "race_result",
-                          "input_tokens": 690, "output_tokens": 35, "latency_s": 0.6}
+                          "input_tokens": 1020, "output_tokens": 35, "latency_s": 0.6}
 
 The model sees every label with its description and two examples, plus "none" and "unsure", and answers
 with one label. A reply that is not exactly a label becomes "unsure". When the call fails for any reason
@@ -19,8 +19,8 @@ from shared.config import has_groq_key, load_config
 
 MODEL = "openai/gpt-oss-20b"
 
-# How many of each intent's examples the prompt shows: two keeps a call near 700 input tokens, so the free
-# plan's 8,000 tokens a minute allows about ten classifications a minute.
+# How many of each intent's examples the prompt shows: two keeps a call near 1,000 input tokens (890-1,054 in
+# the evaluation's cached replies), so the free plan's 8,000 tokens a minute allows about seven a minute.
 PROMPT_EXAMPLES = 2
 
 # The two answers that are not intents (the app keeps the last intent for "none", asks to rephrase for "unsure").

@@ -41,7 +41,7 @@ A reply that is not exactly a label becomes `unsure`. If the call fails for any 
 
 | Classifier | Labelled set (66) | Member 2's QA questions (53) | Asks to rephrase (labelled set) | Mean time per message |
 |---|---|---|---|---|
-| Rules | 48 (72.7%) | 51 (96.2%) | 18.2% | 0.06 s |
+| Rules | 48 (72.7%) | 51 (96.2%) | 18.2% | 0.07 s |
 | LLM (gpt-oss-20b) | **64 (97.0%)** | 53 (100%); 48/50 (96%) before the 3.5 fix | 0% | 0.53 s |
 
 The figures come from `intent_accuracy.csv` and `intent_held_out_accuracy.csv`. No LLM call fell back to the rules. Every reply is cached in `eval/cache/intent_llm/`, so a re-run gives the same table without calling the API.
@@ -68,7 +68,7 @@ The rules do much better on Member 2's QA questions (96%), whose wording is clos
 
 **Deployed: the LLM classifier** (`DEPLOYED = "llm"` in `nlu/classify.py`). It is 24 points more accurate on the labelled set and never asks the user to rephrase. On Member 2's QA questions both classifiers scored 48/50 before the 3.5 fix; the LLM now scores 53/53.
 
-The cost is 0.5 s per message and one API call, about 850 input tokens. The free plan's 1,000 requests a day and 8,000 tokens a minute are enough for a demo.
+The cost is 0.5 s per message and one API call, about 1,000 input tokens (890 to 1,054 in the cached replies). The free plan's 1,000 requests a day and 8,000 tokens a minute are enough for a demo.
 
 The rules stay in the system as the fallback. The decision rule was fixed before measuring: the higher accuracy wins, and a tie would go to the rules, since they need no API.
 
@@ -107,6 +107,13 @@ The fix corrected three labelled questions: cir-3 ("Who is the most successful d
 - A Grand Prix named without a year means the circuits that held it: "How many times has Hamilton won the Monaco Grand Prix?" gives Circuit de Monaco. The British Grand Prix (Silverstone, Brands Hatch, Aintree) is narrowed by the message's years ("since 2000" → Silverstone) or asked about. Before, the name was dropped, and "South African Grand Prix" even found a driver called South.
 - "how much … learn" is no longer read as a salary question, and the evaluation no longer stops on a blank question.
 
+**Fixes after a third review.** Same rules again, and again no label or QA entity changed.
+- A race the message names but the data does not hold ("Who won the 2020 Monaco Grand Prix?", cancelled that year, or "at Monaco in 2020") gives `no_race: "2020 Monaco Grand Prix"` instead of asking for the race, which would loop.
+- A racing team named before the drivers stays the team: "Compare McLaren teammates Prost and Senna in 1989" no longer asks "Did you mean Bruce McLaren?".
+- Three or more years ("in 2014, 2015 and 2016") run from the first to the last; "since the 2015 season", "till", "prior to" and "pre-2015" give one-ended ranges instead of a single season.
+- The rules no longer call "fastest lap time" out of scope (lap times in general still are). The LLM's res-6 miss was left alone, since changing the prompt for it would tune on a test question.
+- A rate-limit wait is no longer counted in the recorded time per message.
+
 **Second prompt round: the brief's follow-ups.** The LLM answered `unsure` to the brief's own follow-up "How many points did he score in 2019?" in 5 of 5 calls. Its reasoning said why: "There's no previous context in this single message. So 'they' is ambiguous." One line was added to the prompt: the model sees only the latest message, the app keeps the previous question, and "he", "she" or "they" means that question's driver or team. It uses its own example, so the brief's sentence stays a fair test.
 
 | 5 calls each | Before | After |
@@ -133,7 +140,7 @@ It always also returns `missing` and `ambiguous`. The ids come from the graph, w
 - Names are compared after lower-casing, removing accents and replacing punctuation with spaces, so "perez", "PÉREZ" and "Pérez's" all find Sergio Pérez.
 - Hand-written aliases cover common names the graph does not hold, such as "redbull", "merc", "interlagos", "spa", "cota" and "checo".
 - Teams, circuits and full driver names are matched in one pass, longest name first, then surnames on their own. So "Red Bull Ring" is the circuit, not the team "Red Bull", and "Damon Hill" is the driver, not the team "Hill".
-- Fourteen surnames that are ordinary words (Driver, May, Brown, …) only match as a full name, so "Which driver won…" names nobody. The same goes for team names like "Era" and "March".
+- Twenty-five surnames that are ordinary words (Driver, May, Brown, Pace, Speed, …) only match as a full name, so "Which driver won…" names nobody. The same goes for team names like "Era" and "March".
 
 **Years**
 - The rules turn "before 2020" into up to 2019, "since 2016" into 2016 onwards, and "between 2014 and 2021" or "2014–2021" into a range. One year alone becomes a season.
@@ -150,14 +157,14 @@ It always also returns `missing` and `ambiguous`. The ids come from the graph, w
 - `missing` names what the intent still needs, such as `["race"]`, `["second driver"]` or `["race or driver"]`, so the app can ask for it. It looks at the one message only. After merging the cached entities, the app calls `still_missing(entities, intent)`, so "And in 2020?" does not ask for a driver the cache already holds.
 - A pronoun ("he", "they") fills nothing: the app takes that entity from the previous turn. A follow-up like "And in 2021?" returns only `season: 2021`, and the cache keeps everything else.
 
-**Check against retrieval.** Each of Member 2's 43 in-scope QA questions was passed through `extract_entities` and then `retrieve`. Every one either returned rows from the expected template, or reported the missing or ambiguous entity to ask about. The ambiguous ones were "Hamilton", "Schumacher" and "Verstappen" without a year. So the keys match the template parameters.
+**Check against retrieval.** Member 2's 46 in-scope QA questions include 2 prediction questions, which go to the model rather than to a Cypher template. Each of the other 44 was passed through `extract_entities` and then `retrieve`: 41 returned rows from the expected template, and the other 3 reported the ambiguous name to ask about. None ran a wrong template. The ambiguous ones were "Hamilton", "Schumacher" and "Verstappen" without a year. So the keys match the template parameters.
 
 ## 3.7 Limitations
 
 - **The LLM still over-uses `driver_performance`** when drivers are named (h2h-4), and it reads "lap" as data the graph lacks even for a race's fastest lap (res-6).
 - **"They" is read as a team** (`constructor_performance`); if the previous question was about a driver, the user has to say "he" or the name.
 - **The rule classifier depends on its vocabulary:** it fails on unseen wording such as "Where can I find…" or "break down", and on non-F1 questions that use F1 words ("Who won the 2022 FIFA World Cup?").
-- **Entities need a surname or full name.** A first name alone ("Max") and a country used as a place ("Australia in 2024") are not matched; a first name that is another driver's surname ("Lewis" in 2020) is asked about, but with no year there is nothing to check, so "How many wins does Lewis have?" still gives Jackie Lewis. Nicknames such as "US GP" are not known, and a few range wordings ("before 2015 and after 2010", a range written before a Grand Prix name) keep only one end or one race.
+- **Entities need a surname or full name.** A first name alone ("Max") and a country used as a place ("Australia in 2024") are not matched; a first name that is another driver's surname ("Lewis" in 2020) is asked about, but with no year there is nothing to check, so "How many wins does Lewis have?" still gives Jackie Lewis. Nicknames such as "US GP" are not known, and a few range wordings ("before 2015 and after 2010", "the 2010s", "2019-20", "by 2015", a range written before a Grand Prix name) keep only one end, one season or one race.
 - **The fallback rules have known traps:** "Ferrari against Mercedes" is `head_to_head` (which needs two drivers), and a driver's record at a circuit over several years is `race_result`. The deployed LLM handles both; the rules answer only when Groq fails. A bare surname that is also a team name ("Williams", "Prost") is the driver only when the intent still needs one; otherwise it is the team.
 - **No embeddings are used.** The brief's rule that a question must not be called out of scope by similarity alone applies to embedding-based classifiers. Here out-of-scope comes from explicit rules (a year after 2024, data the graph lacks) or from the model reading the label descriptions.
 - **The labelled set is small** (6 questions per label), so one question is 1.5 points of accuracy.

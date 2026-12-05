@@ -2,6 +2,7 @@
 Fake classifiers and fake calls only: no API key and no Neo4j needed."""
 import pytest
 
+import eval.intent_eval as intent_eval
 import nlu.names as names
 from eval.intent_eval import MATRIX_LABELS, accuracy, cached_llm, confusion, held_out_rows, summarise
 from test_nlu_entities import TABLES
@@ -94,3 +95,23 @@ def test_blank_question_is_unsure_without_a_crash(tmp_path):
 
     result = cached_llm("   ", cache_dir=str(tmp_path), call=boom)
     assert result["intent"] == "unsure"
+
+
+def test_rate_limit_wait_is_not_counted_as_latency(tmp_path, monkeypatch):
+    clock = [1000.0]
+    monkeypatch.setattr(intent_eval.time, "time", lambda: clock[0])
+    attempts = []
+
+    def limited_once(prompt, model):
+        attempts.append(1)
+        if len(attempts) == 1:
+            raise RateLimited("429")
+        clock[0] += 0.5  # the answered call takes half a second
+        return {"text": "pit_stops", "input_tokens": 0, "output_tokens": 0}
+
+    def sleep(seconds):
+        clock[0] += seconds
+
+    result = cached_llm("How many stops did Mercedes make in 2021?", cache_dir=str(tmp_path), call=limited_once,
+                        sleep=sleep, rate_limit_errors=(RateLimited,))
+    assert result["latency_s"] == 0.5
