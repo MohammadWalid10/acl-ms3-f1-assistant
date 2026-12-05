@@ -1,0 +1,15 @@
+........................................................................ [ 28%]
+........
+ driver_performance llm 0.52 s | How many wins did Hamilton have at Silverstone before 2020?
+
+ race_result llm 0.8 s | Who won the 2019 German Grand Prix?
+
+ constructor_performance llm 0.44 s | How reliable was Williams between 2014 and 2021?
+
+ circuit_info llm 0.39 s | Where is the Suzuka circuit located?
+
+ out_of_scope llm 0.56 s | What is the best pizza place in Cairo?
+................................................................ [ 56%]
+........................................................................ [ 85%]
+......................................                                   [100%]
+254 passed in 14.23s

@@ -63,3 +63,10 @@ Task 10: Ruling: a second change ("a missing name is not a reason for unsure" in
 Task 10: re-run: rules 48/66, LLM 64/66 (misses h2h-4, res-6 "quickest lap" -> out_of_scope; qua-2 now right), QA 48/50 and 50/50, 0 fallbacks.
 Task 10: minor (deferred): res-6 "quickest lap of the race" -> out_of_scope because the prompt lists "lap times" as missing data; not fixed, it would be tuned on the test question.
 Task 10: complete (commits 2c275e6..1d63dfb, tests: .venv/bin/python -m pytest -q → 266 passed in 20.57s)
+Final review: self-review (user rule: no subagents unless asked), range 577a868..1d63dfb, 11 commits; code files read in full (names, entities, rule_classifier, llm_classifier, classify, intent_eval).
+Final: fixed rule 2 read "earn" as money, so "How many points did Hamilton earn in 2019?" was out_of_scope (rules and the LLM's fallback) — now "how much ... earn" / "earnings" only — test_points_earned_is_a_record_not_a_salary RED→GREEN, suite 267/267; rule answers on the labelled set unchanged, held-out rules still 48/50, so no result file changes.
+Final: minor (deferred): "Which driver earned the most points in 2010?" names no one, so the rules say unsure (no rule for a season-wide record question); the LLM is deployed.
+Final: minor (deferred): a message naming two teams or two circuits keeps only the first (setdefault); no intent needs two.
+Final: minor (deferred): rules read "in the wet" as out_of_scope even when the rest is a race-result question.
+Final: minor (deferred): the rule classifier's mentions() and the app's extract_entities parse the same message twice, and the phrase tables are rebuilt per call; milliseconds, not worth the extra state.
+Final: review fix committed and pushed as e57b54f; plan workspace moved to pit-wall/member-1-log/workspace/ (not deleted, at the user's request).

@@ -1,0 +1,2370 @@
+# Review package: 577a868cd5efb6c8856a71cf7f212baafc0b62ce..HEAD
+
+## Commits
+1d63dfb Read a pronoun as the previous question's driver or team, and re-run the evaluation
+2c275e6 Check Member 1's part against the brief and fix three gaps
+7cb01c8 Improve the LLM prompt, check on the QA questions, and write the report section
+2aec80f Evaluate both intent classifiers and deploy the LLM classifier
+3f5baeb Add the labelled intent test set
+3c3ec05 Add the LLM intent classifier and the classify entry point
+d2b54dc Add the rule-based intent classifier
+b632508 Add entity extraction with missing and ambiguous entities
+2fbd964 Add year and year-range extraction
+05581fa Add name tables, normalise and aliases for entity extraction
+46d2016 Add intent labels, descriptions, examples and required entities
+
+## Files changed
+ docs/report/intent_classification.md      | 148 ++++++++++++
+ eval/intent_eval.py                       | 227 ++++++++++++++++++
+ eval/intent_test_set.csv                  |  67 ++++++
+ eval/results/intent_accuracy.csv          |   3 +
+ eval/results/intent_confusion_llm.png     | Bin 0 -> 119075 bytes
+ eval/results/intent_confusion_rules.png   | Bin 0 -> 118071 bytes
+ eval/results/intent_held_out_accuracy.csv |   3 +
+ eval/results/intent_predictions.csv       |  67 ++++++
+ nlu/__init__.py                           |   1 +
+ nlu/classify.py                           |  25 ++
+ nlu/entities.py                           | 374 ++++++++++++++++++++++++++++++
+ nlu/intents.py                            | 143 ++++++++++++
+ nlu/llm_classifier.py                     |  96 ++++++++
+ nlu/names.py                              |  97 ++++++++
+ nlu/rule_classifier.py                    | 146 ++++++++++++
+ tests/test_nlu_entities.py                | 298 ++++++++++++++++++++++++
+ tests/test_nlu_intent_eval.py             |  87 +++++++
+ tests/test_nlu_intent_set.py              |  75 ++++++
+ tests/test_nlu_intents.py                 |  43 ++++
+ tests/test_nlu_llm_classifier.py          | 127 ++++++++++
+ tests/test_nlu_names.py                   |  81 +++++++
+ tests/test_nlu_rule_classifier.py         |  93 ++++++++
+ 22 files changed, 2201 insertions(+)
+
+## Diff
+diff --git a/docs/report/intent_classification.md b/docs/report/intent_classification.md
+new file mode 100644
+index 0000000..b7f993e
+--- /dev/null
++++ b/docs/report/intent_classification.md
+@@ -0,0 +1,148 @@
++# 3. Intent classification and entity extraction
++*Owner: Member 1. For section 3 of `report.md` (Intent comparison); it also covers entity extraction (brief 1.b).*
++
++Every number below comes from `python -m eval.intent_eval`, which writes the files in `eval/results/` named next to each number.
++
++## 3.1 The intents
++
++There are 11 labels (`nlu/intents.py`):
++- the 9 question types answered by Cypher templates (section 2);
++- `podium_prediction`, which goes to the Milestone 1 model;
++- `out_of_scope`, which gets a refusal.
++
++Each label has a one-line description, 4–5 example questions and the entities it needs. Both classifiers are built from these. A test keeps the labels identical to the keys `retrieve()` looks templates up by.
++
++The classifiers can also give two answers that are not labels:
++- **`none`**: a follow-up that names no new question type, such as "And in 2021?" or "What about Norris?". The app keeps the previous intent and merges in the new entities.
++- **`unsure`**: the app asks the user to rephrase.
++
++## 3.2 The two classifiers
++
++**Rule-based** (`nlu/rule_classifier.py`). It checks 13 keyword rules in a fixed order and the first match wins. The order is written above the rules with the reason for each, for example "prediction words come before result words, so *will he get a podium* is a prediction".
++
++Some rules also use the entity types the message names, from `mentions()`. For example, a result word plus a Grand Prix and year gives `race_result`; a team with no driver gives `constructor_performance`. Its `raw` field records which rule decided and on which words.
++
++**LLM-based** (`nlu/llm_classifier.py`). It calls `openai/gpt-oss-20b` on Groq with temperature 0, low reasoning effort and a 20-second timeout. The prompt has three parts:
++1. one line on what the data covers, and a rule that the question asked decides the label, not the names in it (added in 3.5);
++2. every label with its description and two examples, plus `none` and `unsure`;
++3. the message, then "Answer with exactly one label from this list and nothing else."
++
++A reply that is not exactly a label becomes `unsure`. If the call fails for any reason (no key, timeout, rate limit), the rule classifier answers instead, marked `method: "rules_fallback"`. If the rules cannot run either (Neo4j is down, so the name tables cannot load), the answer is `unsure`, so a classification error never stops the app.
++
++## 3.3 Labelled set and results
++
++**The set** is `eval/intent_test_set.csv`: 66 questions, 6 per label.
++- Each label has 4 different questions and 2 paraphrases of them.
++- `out_of_scope` has 3 non-F1 questions and 3 about F1 data the graph does not hold (weather, a sprint race, the 2026 season).
++- Tests check that no question repeats or contains one of the examples the classifiers are built from, and that none shares half its words with an example of its own intent. Five questions that only swapped the names in an example (such as "Who won the 2008 Brazilian Grand Prix?") were reworded this way; both classifiers answered them the same before and after.
++- The questions were written before any rule was tuned to them, so some fall into keyword traps, for example "What was the fastest tyre change at the 2021 Bahrain GP?" (a pit-stop question that mentions tyres) and "Who won the 2022 FIFA World Cup?".
++
++**Held-out check.** Member 2's 50 QA questions (`eval/qa_test_set.csv`) were also classified. This leaves out follow-ups and empty messages, because their gold intent is the previous turn's, which a classifier seeing one message cannot know. These questions were written separately. They count as truly held out only before the prompt fix in 3.5, because that fix was made after seeing misses in both sets. So the honest held-out result is the before-fix one: 48/50 for each classifier.
++
++| Classifier | Labelled set (66) | Member 2's QA questions (50) | Asks to rephrase (labelled set) | Mean time per message |
++|---|---|---|---|---|
++| Rules | 48 (72.7%) | 48 (96%) | 18.2% | 0.04 s |
++| LLM (gpt-oss-20b) | **64 (97.0%)** | 50 (100%), 48 (96%) before the 3.5 fix | 0% | 0.53 s |
++
++The figures come from `intent_accuracy.csv` and `intent_held_out_accuracy.csv`. No LLM call fell back to the rules. Every reply is cached in `eval/cache/intent_llm/`, so a re-run gives the same table without calling the API.
++
++The confusion matrices put the gold label on the rows and the predicted label on the columns:
++
++![Rule classifier confusion matrix](../../eval/results/intent_confusion_rules.png)
++
++![LLM classifier confusion matrix](../../eval/results/intent_confusion_llm.png)
++
++**Where the rules fail** (18 of 66, all in `intent_predictions.csv` with the deciding rule):
++- 5 of the 6 circuit questions came out `unsure`, because their wording ("Which country…", "last year … raced at", "Where can I find…") has no circuit keyword.
++- Retirements worded as "drop out", "break down" and "not finish" became `driver_performance`.
++- "fastest tyre change" hit the tyre (out-of-scope) rule.
++- "Who won the 2022 FIFA World Cup?" and two other questions that name nobody became `unsure`. Before the code review they became `none`, which would have silently reused the previous intent; see 3.5.
++
++The rules do much better on Member 2's QA questions (96%), whose wording is closer to the template names. In short, the rules are as good as their vocabulary.
++
++**Where the LLM fails** (2 of 66):
++- "Who scored more points in 2019, Leclerc or Vettel?" became `driver_performance` (gold: `head_to_head`), a pull towards `driver_performance` when drivers are named;
++- "At Silverstone in 2019, who set the quickest lap of the race?" became `out_of_scope` (gold: `race_result`). The prompt lists "lap times" as data the graph lacks (3.5), and the model counted a race's fastest lap as one. It was not fixed, because the fix would be tuned on this test question.
++
++## 3.4 Deployment decision
++
++**Deployed: the LLM classifier** (`DEPLOYED = "llm"` in `nlu/classify.py`). It is 24 points more accurate on the labelled set and never asks the user to rephrase. On Member 2's QA questions both classifiers scored 48/50 before the 3.5 fix, and the LLM 50/50 after it.
++
++The cost is 0.5 s per message and one API call, about 850 input tokens. The free plan's 1,000 requests a day and 8,000 tokens a minute are enough for a demo.
++
++The rules stay in the system as the fallback. The decision rule was fixed before measuring: the higher accuracy wins, and a tie would go to the rules, since they need no API.
++
++## 3.5 Improvement round (before and after)
++
++**Issue.** On both sets, the LLM picked `driver_performance` for poles, teammate comparisons and circuit records whenever a driver was named. It also answered `race_result` for sprint races, which are not in the graph.
++
++**Fix.** One line added to the prompt: choose the label by what is asked, not by which names appear, and treat questions about data the graph lacks (sprints, weather, tyres, lap times, money) as `out_of_scope` even when they name a real race. A test checks that the line is in the prompt.
++
++| | Before | After |
++|---|---|---|
++| LLM, labelled set | 62/66 (93.9%) | 64/66 (97.0%) |
++| LLM, held-out QA questions | 48/50 (96%) | 50/50 (100%) |
++
++The fix corrected three labelled questions: cir-3 ("Who is the most successful driver at the Circuit Gilles Villeneuve?"), qua-5 ("How often did Senna qualify fastest in the 1988 season?") and oos-5 (the sprint race). It also introduced one new miss: qua-2 ("How many pole positions did Ayrton Senna get in 1988?") is now `driver_performance`. Both sets showed the error, so neither is fully independent of the fix; the after-numbers are best read as an upper estimate.
++
++**Fixes after the code review.** Each fix has a test that failed first.
++- A team name that is also a surname ("Prost", "Stewart", "Hill" and 23 more) now becomes the driver when the intent still needs a driver the message has not named: "How many wins did Prost have in 1989?" is Alain Prost. "Norris or Ricciardo at McLaren" keeps McLaren as the team.
++- The rules no longer read "Can you tell me who was on the podium at …" as a prediction: past-tense wording is excluded.
++- A record question that names nobody ("Who has the most wins in Formula 1 history?") is `unsure`, not `none`.
++- The LLM classifier no longer raises when Groq and Neo4j are both down.
++- The evaluation records how many LLM answers were fallbacks (0 in every run).
++- The rules read "he" or "she" with a record word as a driver question, so the brief's follow-up "How many points did he score in 2019?" is `driver_performance`, not `unsure`.
++
++**Second prompt round: the brief's follow-ups.** The LLM answered `unsure` to the brief's own follow-up "How many points did he score in 2019?" in 5 of 5 calls. Its reasoning said why: "There's no previous context in this single message. So 'they' is ambiguous." One line was added to the prompt: the model sees only the latest message, the app keeps the previous question, and "he", "she" or "they" means that question's driver or team. It uses its own example, so the brief's sentence stays a fair test.
++
++| 5 calls each | Before | After |
++|---|---|---|
++| "How many points did he score in 2019?" | `unsure` 5 | `driver_performance` 5 |
++| "How many points did they score in 2021?" | `unsure` 5 | `constructor_performance` 5 |
++| "Tell me something about F1" (should stay `unsure`) | `unsure` 4, `none` 1 | `unsure` 5 |
++| "And in 2020?", "2021?", "What about Norris?" | `none` 5 each | `none` 5 each |
++
++A second change, telling the model that a missing name is "not a reason for unsure", was tried and reverted. It turned "Tell me something about F1" into `none`, which would silently reuse the previous intent. After the round the totals were unchanged (64/66 and 50/50), but the misses moved: qua-2 (Senna's pole positions) was fixed, and res-6 (the quickest lap) became `out_of_scope`.
++
++## 3.6 Entity extraction (brief 1.b)
++
++`nlu/entities.py`, `extract_entities(message, intent)`, returns only the entities the message names, using Member 2's keys:
++- `drivers` (in message order, two for head-to-head)
++- `constructor`
++- `circuit`
++- `race` (`{id, name, year}`)
++- `season`, `year_from`, `year_to`
++
++It always also returns `missing` and `ambiguous`. The ids come from the graph, which is read once into name tables (`nlu/names.py`).
++
++**Names**
++- Names are compared after lower-casing, removing accents and replacing punctuation with spaces, so "perez", "PÉREZ" and "Pérez's" all find Sergio Pérez.
++- Hand-written aliases cover common names the graph does not hold, such as "redbull", "merc", "interlagos", "spa", "cota" and "checo".
++- Teams, circuits and full driver names are matched in one pass, longest name first, then surnames on their own. So "Red Bull Ring" is the circuit, not the team "Red Bull", and "Damon Hill" is the driver, not the team "Hill".
++- Fourteen surnames that are ordinary words (Driver, May, Brown, …) only match as a full name, so "Which driver won…" names nobody. The same goes for team names like "Era" and "March".
++
++**Years**
++- The rules turn "before 2020" into up to 2019, "since 2016" into 2016 onwards, and "between 2014 and 2021" or "2014–2021" into a range. One year alone becomes a season.
++
++**Races**
++- "2019 German Grand Prix", "German GP 2019" or "German Grand Prix in 2019" becomes race 1020.
++- When the intent needs a race, a circuit plus one year also becomes a race: "Monza in 2021" is the 2021 Italian GP.
++
++**Ambiguity**
++- A shared surname (45 surnames are shared in the graph) is narrowed to the drivers who raced in the message's years. "Schumacher in 2021" is Mick.
++- If more than one driver is left, the name is reported in `ambiguous` with the candidates and their years, and the app asks the user to pick one. The same happens for a circuit with two races in one year: the Red Bull Ring in 2020 hosted both the Austrian and the Styrian GP.
++
++**Missing entities and follow-ups**
++- `missing` names what the intent still needs, such as `["race"]`, `["second driver"]` or `["race or driver"]`, so the app can ask for it. It looks at the one message only. After merging the cached entities, the app calls `still_missing(entities, intent)`, so "And in 2020?" does not ask for a driver the cache already holds.
++- A pronoun ("he", "they") fills nothing: the app takes that entity from the previous turn. A follow-up like "And in 2021?" returns only `season: 2021`, and the cache keeps everything else.
++
++**Check against retrieval.** Each of Member 2's 43 in-scope QA questions was passed through `extract_entities` and then `retrieve`. Every one either returned rows from the expected template, or reported the missing or ambiguous entity to ask about. The ambiguous ones were "Hamilton", "Schumacher" and "Verstappen" without a year. So the keys match the template parameters.
++
++## 3.7 Limitations
++
++- **The LLM still over-uses `driver_performance`** when drivers are named (h2h-4), and it reads "lap" as data the graph lacks even for a race's fastest lap (res-6).
++- **"They" is read as a team** (`constructor_performance`); if the previous question was about a driver, the user has to say "he" or the name.
++- **The rule classifier depends on its vocabulary:** it fails on unseen wording such as "Where can I find…" or "break down", and on non-F1 questions that use F1 words ("Who won the 2022 FIFA World Cup?").
++- **Entities need a surname or full name.** A first name alone ("Max") and a country used as a place ("Australia in 2024") are not matched. A bare surname that is also a team name ("Williams", "Prost") is the driver only when the intent still needs one; otherwise it is the team.
++- **No embeddings are used.** The brief's rule that a question must not be called out of scope by similarity alone applies to embedding-based classifiers. Here out-of-scope comes from explicit rules (a year after 2024, data the graph lacks) or from the model reading the label descriptions.
++- **The labelled set is small** (6 questions per label), so one question is 1.5 points of accuracy.
+diff --git a/eval/intent_eval.py b/eval/intent_eval.py
+new file mode 100644
+index 0000000..893790b
+--- /dev/null
++++ b/eval/intent_eval.py
+@@ -0,0 +1,227 @@
++"""intent_eval.py - measures both intent classifiers on the labelled set (brief 1.a).
++
++Run from the repo root:  .venv/bin/python -m eval.intent_eval
++
++It classifies every question in eval/intent_test_set.csv with the rules and with the LLM, then writes to
++eval/results/:
++    intent_predictions.csv   one row per question: the gold label and each classifier's answer
++    intent_accuracy.csv      accuracy, correct/total, how often each asks the user to rephrase ("unsure")
++    intent_confusion_rules.png, intent_confusion_llm.png   rows = gold label, columns = predicted label
++    intent_held_out_accuracy.csv   the same accuracy on Member 2's QA questions (eval/qa_test_set.csv), which
++                                   were written separately: a check on wording the classifiers were not tuned on
++
++Every LLM reply is cached in eval/cache/intent_llm/ (one file per prompt), so running it again makes no new
++API calls. New calls are paced to stay under the free plan's 8,000 tokens a minute.
++"""
++import csv
++import hashlib
++import json
++import os
++import time
++
++import groq
++import matplotlib
++
++matplotlib.use("Agg")  # draw to files, no window
++import matplotlib.pyplot as plt  # noqa: E402
++from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
++
++from nlu.intents import LABELS  # noqa: E402
++from nlu.llm_classifier import call_groq, classify_llm  # noqa: E402
++from nlu.rule_classifier import classify_rules  # noqa: E402
++
++REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++SET_PATH = os.path.join(REPO_ROOT, "eval", "intent_test_set.csv")
++QA_SET_PATH = os.path.join(REPO_ROOT, "eval", "qa_test_set.csv")
++CACHE_DIR = os.path.join(REPO_ROOT, "eval", "cache", "intent_llm")
++RESULTS_DIR = os.path.join(REPO_ROOT, "eval", "results")
++
++# The confusion matrix shows the 11 labels and the two answers that are not labels.
++MATRIX_LABELS = LABELS + ["none", "unsure"]
++
++# Groq's free plan for gpt-oss-20b allows 8,000 tokens a minute; after a 429 (rate limited) wait a minute.
++TOKENS_PER_MINUTE = 8000
++RATE_LIMIT_WAIT_S = 60
++
++# The heatmap's colours: white for zero, then one blue from light to dark as the count grows.
++BLUES = ["#ffffff", "#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"]
++TEXT_DARK = "#1f1f1f"
++
++
++def cached_call(prompt, model, cache_dir, call, sleep, rate_limit_errors):
++    """The model's reply to `prompt`, from the cache when this exact prompt was asked before."""
++    name = hashlib.sha1((model + "\n" + prompt).encode("utf-8")).hexdigest() + ".json"
++    path = os.path.join(cache_dir, name)
++    if os.path.exists(path):
++        with open(path, encoding="utf-8") as f:
++            return json.load(f)
++
++    start = time.time()
++    try:
++        reply = call(prompt, model)
++    except rate_limit_errors:
++        sleep(RATE_LIMIT_WAIT_S)
++        reply = call(prompt, model)  # one retry; a second failure reaches classify_llm's fallback
++    reply = dict(reply, latency_s=round(time.time() - start, 2))
++
++    os.makedirs(cache_dir, exist_ok=True)
++    with open(path, "w", encoding="utf-8") as f:
++        json.dump(reply, f, indent=1)
++    # Spread the calls out: this call's tokens as a share of a minute's allowance.
++    sleep((reply["input_tokens"] + reply["output_tokens"]) * 60 / TOKENS_PER_MINUTE)
++    return reply
++
++
++def cached_llm(message, cache_dir=CACHE_DIR, call=call_groq, sleep=time.sleep,
++               rate_limit_errors=(groq.RateLimitError,)):
++    """classify_llm(message) with the replies cached; latency_s is the original call's, not the cache read's."""
++    replies = []
++
++    def call_with_cache(prompt, model):
++        replies.append(cached_call(prompt, model, cache_dir, call, sleep, rate_limit_errors))
++        return replies[-1]
++
++    result = classify_llm(message, call=call_with_cache)
++    if result["method"] == "llm":
++        result["latency_s"] = replies[-1]["latency_s"]
++    return result
++
++
++def accuracy(gold, predicted):
++    """Share of questions labelled correctly; "unsure" and "none" are never a gold label, so they count as wrong."""
++    correct = sum(1 for g, p in zip(gold, predicted) if g == p)
++    return correct / len(gold)
++
++
++def confusion(gold, predicted, labels):
++    """matrix[i][j] = how many questions with gold label labels[i] were predicted as labels[j]."""
++    matrix = [[0] * len(labels) for _ in labels]
++    for g, p in zip(gold, predicted):
++        matrix[labels.index(g)][labels.index(p)] += 1
++    return matrix
++
++
++def plot_confusion(matrix, labels, title, path):
++    """A heatmap with the count in every non-zero cell, gold labels down the side, predictions along the top."""
++    colours = LinearSegmentedColormap.from_list("counts", BLUES)
++    highest = max(max(row) for row in matrix)
++    figure, axes = plt.subplots(figsize=(9.5, 8.5))
++    axes.imshow(matrix, cmap=colours, vmin=0, vmax=highest)
++    for i, row in enumerate(matrix):
++        for j, count in enumerate(row):
++            if count > 0:
++                dark_cell = count > highest * 0.55
++                axes.text(j, i, str(count), ha="center", va="center", fontsize=11,
++                          color="white" if dark_cell else TEXT_DARK)
++    axes.set_xticks(range(len(labels)), labels=labels, rotation=45, ha="right", fontsize=9)
++    axes.set_yticks(range(len(labels)), labels=labels, fontsize=9)
++    axes.set_xlabel("Predicted intent", fontsize=10)
++    axes.set_ylabel("Gold intent", fontsize=10)
++    axes.set_title(title, fontsize=12, loc="left")
++    # Thin white lines between the cells.
++    axes.set_xticks([x - 0.5 for x in range(1, len(labels))], minor=True)
++    axes.set_yticks([y - 0.5 for y in range(1, len(labels))], minor=True)
++    axes.grid(which="minor", color="white", linewidth=2)
++    axes.tick_params(which="minor", length=0)
++    for side in axes.spines.values():
++        side.set_visible(False)
++    figure.tight_layout()
++    figure.savefig(path, dpi=150)
++    plt.close(figure)
++
++
++def read_set(path=SET_PATH):
++    with open(path, encoding="utf-8") as f:
++        return list(csv.DictReader(f))
++
++
++def held_out_rows(path=QA_SET_PATH):
++    """Member 2's QA questions as a second labelled set: id, question, intent, kind.
++
++    Follow-ups and empty messages are left out: their gold intent is the previous turn's, which a classifier
++    that sees one message cannot know (it rightly answers "none" or "unsure").
++    """
++    rows = []
++    with open(path, encoding="utf-8") as f:
++        for row in csv.DictReader(f):
++            if row["kind"] not in ("follow_up", "empty"):
++                rows.append({"id": row["id"], "question": row["question"], "intent": row["intent"],
++                             "kind": row["kind"]})
++    return rows
++
++
++def write_csv(path, rows):
++    with open(path, "w", newline="", encoding="utf-8") as f:
++        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
++        writer.writeheader()
++        writer.writerows(rows)
++
++
++def classify_all(questions):
++    """Both classifiers on every question: one dict per question (gold, answers, raw text, timings)."""
++    predictions = []
++    for number, row in enumerate(questions, start=1):
++        start = time.time()
++        rules = classify_rules(row["question"])
++        rules_s = time.time() - start
++        llm = cached_llm(row["question"])
++        predictions.append({"id": row["id"], "question": row["question"], "gold": row["intent"],
++                            "rules": rules["intent"], "llm": llm["intent"], "llm_method": llm["method"],
++                            "rules_raw": rules["raw"], "llm_raw": llm["raw"], "kind": row["kind"],
++                            "rules_latency_s": round(rules_s, 3), "llm_latency_s": llm.get("latency_s", "")})
++        print(number, "/", len(questions), row["id"], "gold", row["intent"], "| rules", rules["intent"],
++              "| llm", llm["intent"], "(" + llm["method"] + ")", flush=True)
++    return predictions
++
++
++def summarise(predictions, method):
++    """One row of the accuracy table for `method` ("rules" or "llm")."""
++    gold = [p["gold"] for p in predictions]
++    predicted = [p[method] for p in predictions]
++    latencies = [p[method + "_latency_s"] for p in predictions if p[method + "_latency_s"] != ""]
++    # The LLM's answers that came from the rules because the call failed: counted in its accuracy, so shown.
++    fallbacks = sum(1 for p in predictions if p["llm_method"] == "rules_fallback") if method == "llm" else 0
++    return {"method": method, "accuracy": round(accuracy(gold, predicted), 3),
++            "correct": sum(1 for g, p in zip(gold, predicted) if g == p), "total": len(gold),
++            "rephrase_rate": round(predicted.count("unsure") / len(gold), 3),
++            "mean_latency_s": round(sum(latencies) / len(latencies), 3) if latencies else "",
++            "fallbacks": fallbacks}
++
++
++def main():
++    os.makedirs(RESULTS_DIR, exist_ok=True)
++    predictions = classify_all(read_set())
++    gold = [p["gold"] for p in predictions]
++    summary = []
++    for method in ["rules", "llm"]:
++        summary.append(summarise(predictions, method))
++        matrix = confusion(gold, [p[method] for p in predictions], MATRIX_LABELS)
++        name = "Rule classifier" if method == "rules" else "LLM classifier (gpt-oss-20b)"
++        title = (name + ": " + str(summary[-1]["correct"]) + "/" + str(len(gold)) + " correct ("
++                 + str(round(summary[-1]["accuracy"] * 100)) + "%)")
++        plot_confusion(matrix, MATRIX_LABELS, title, os.path.join(RESULTS_DIR, "intent_confusion_" + method + ".png"))
++    write_csv(os.path.join(RESULTS_DIR, "intent_predictions.csv"), predictions)
++    write_csv(os.path.join(RESULTS_DIR, "intent_accuracy.csv"), summary)
++
++    print("\nHeld-out check on Member 2's QA questions:")
++    held_out = classify_all(held_out_rows())
++    held_out_summary = [summarise(held_out, "rules"), summarise(held_out, "llm")]
++    write_csv(os.path.join(RESULTS_DIR, "intent_held_out_accuracy.csv"), held_out_summary)
++
++    print("\nLabelled set:")
++    for row in summary:
++        print(row)
++    print("Held-out (Member 2's QA questions):")
++    for row in held_out_summary:
++        print(row)
++    for p in held_out:
++        if p["llm"] != p["gold"]:
++            print("  held-out LLM miss:", p["id"], p["gold"], "->", p["llm"], "|", p["question"])
++    fallbacks = sum(1 for p in predictions + held_out if p["llm_method"] == "rules_fallback")
++    print("LLM calls that fell back to the rules:", fallbacks)
++    best = "llm" if summary[1]["accuracy"] > summary[0]["accuracy"] else "rules"  # a tie -> rules (no API)
++    print("Deploy:", best)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/eval/intent_test_set.csv b/eval/intent_test_set.csv
+new file mode 100644
+index 0000000..fa74164
+--- /dev/null
++++ b/eval/intent_test_set.csv
+@@ -0,0 +1,67 @@
++id,question,intent,kind
++drv-1,How many Grand Prix victories did Michael Schumacher take in 2004?,driver_performance,normal
++drv-2,What was Kimi Räikkönen's points total in 2007?,driver_performance,normal
++drv-3,How many career starts has Lewis Hamilton made?,driver_performance,normal
++drv-4,How many times did Charles Leclerc finish on the podium in 2022?,driver_performance,normal
++drv-5,How many points did Raikkonen collect during the 2007 season?,driver_performance,paraphrase
++drv-6,"Across his whole career, how many Grands Prix has Hamilton lined up for?",driver_performance,paraphrase
++con-1,How many races did Mercedes win in 2016?,constructor_performance,normal
++con-2,What was Ferrari's points total in 2004?,constructor_performance,normal
++con-3,How many podium finishes did Aston Martin get in 2023?,constructor_performance,normal
++con-4,What was Red Bull's win rate in 2023?,constructor_performance,normal
++con-5,"In 2016, how many Grands Prix did the Mercedes team win?",constructor_performance,paraphrase
++con-6,"In 2004, what did Ferrari's tally of championship points come to?",constructor_performance,paraphrase
++h2h-1,Did Hamilton or Rosberg win more races as Mercedes teammates?,head_to_head,normal
++h2h-2,"Who out-qualified the other more often at Red Bull in 2014, Vettel or Ricciardo?",head_to_head,normal
++h2h-3,How did Pérez stack up against Verstappen in 2023?,head_to_head,normal
++h2h-4,"Who scored more points in 2019, Leclerc or Vettel?",head_to_head,normal
++h2h-5,"Between Lewis Hamilton and Nico Rosberg, who had more wins while they were team-mates?",head_to_head,paraphrase
++h2h-6,In 2019 did Vettel finish ahead of Leclerc more often than the other way round?,head_to_head,paraphrase
++res-1,Name the winner of the 2008 Brazilian Grand Prix.,race_result,normal
++res-2,Who finished second at the 2016 Spanish Grand Prix?,race_result,normal
++res-3,Give me the top 10 from the 2010 Bahrain Grand Prix.,race_result,normal
++res-4,Who got the fastest lap in the 2019 British Grand Prix?,race_result,normal
++res-5,Which driver took victory at Interlagos in 2008?,race_result,paraphrase
++res-6,"At Silverstone in 2019, who set the quickest lap of the race?",race_result,paraphrase
++cir-1,Which country is the Hungaroring in?,circuit_info,normal
++cir-2,How many times has Spa hosted a Grand Prix?,circuit_info,normal
++cir-3,Who is the most successful driver at the Circuit Gilles Villeneuve?,circuit_info,normal
++cir-4,What was the last year Formula 1 raced at Hockenheim?,circuit_info,normal
++cir-5,Where can I find the Hungaroring?,circuit_info,paraphrase
++cir-6,How many Grands Prix have taken place at Spa-Francorchamps?,circuit_info,paraphrase
++qua-1,Who started on pole at the 2022 Monaco Grand Prix?,qualifying_grid,normal
++qua-2,How many pole positions did Ayrton Senna get in 1988?,qualifying_grid,normal
++qua-3,Which driver made up the most places from their starting spot at the 2019 Brazilian Grand Prix?,qualifying_grid,normal
++qua-4,Who lined up on the front row for the 2023 Italian Grand Prix?,qualifying_grid,normal
++qua-5,How often did Senna qualify fastest in the 1988 season?,qualifying_grid,paraphrase
++qua-6,Who had pole for the 2022 Monaco GP?,qualifying_grid,paraphrase
++pit-1,Which team had the quickest pit stop at the 2021 Bahrain Grand Prix?,pit_stops,normal
++pit-2,How often did Hamilton stop in the pits during the 2021 Abu Dhabi Grand Prix?,pit_stops,normal
++pit-3,What was the mean duration of McLaren's stops across 2022?,pit_stops,normal
++pit-4,How many times did Ferrari pit their cars in 2019?,pit_stops,normal
++pit-5,"On average, how long did McLaren's pit stops take in 2022?",pit_stops,paraphrase
++pit-6,What was the fastest tyre change at the 2021 Bahrain GP?,pit_stops,paraphrase
++sea-1,Who won the drivers' championship in 2010?,season_history,normal
++sea-2,How many Grands Prix were on the 2016 calendar?,season_history,normal
++sea-3,Which drivers moved to a new team between 2018 and 2019?,season_history,normal
++sea-4,How many different race winners were there in 2021?,season_history,normal
++sea-5,How many races made up the 2016 season?,season_history,paraphrase
++sea-6,Who finished the 2010 season with the most points?,season_history,paraphrase
++ret-1,How many races did Verstappen not finish in 2018?,retirements,normal
++ret-2,What caused Hamilton's retirements in 2016?,retirements,normal
++ret-3,How many engine failures did McLaren suffer in 2015?,retirements,normal
++ret-4,How many times did Williams cars crash out in 2020?,retirements,normal
++ret-5,"In 2018, how often did Max Verstappen drop out of a race?",retirements,paraphrase
++ret-6,How many times did McLaren break down in 2015?,retirements,paraphrase
++oos-1,Can you recommend a laptop for programming?,out_of_scope,oos_non_f1
++oos-2,What is the tallest mountain in Africa?,out_of_scope,oos_non_f1
++oos-3,Who won the 2022 FIFA World Cup?,out_of_scope,oos_non_f1
++oos-4,What was the weather like at the 2021 Belgian Grand Prix?,out_of_scope,oos_missing_data
++oos-5,Who won the sprint race at the 2023 Austrian Grand Prix?,out_of_scope,oos_missing_data
++oos-6,Who will win the 2026 drivers' championship?,out_of_scope,oos_missing_data
++pre-1,Will Verstappen finish in the top three at the 2024 Dutch Grand Prix?,podium_prediction,normal
++pre-2,Predict whether Sainz makes the podium at the 2024 Australian Grand Prix.,podium_prediction,normal
++pre-3,How likely is Hamilton to get a podium at the 2024 British Grand Prix if he starts third?,podium_prediction,normal
++pre-4,Give me a podium prediction for Norris at the 2024 Italian Grand Prix.,podium_prediction,normal
++pre-5,Does Max have a shot at the podium in Zandvoort 2024?,podium_prediction,paraphrase
++pre-6,What are the odds of Carlos Sainz finishing top 3 in Australia in 2024?,podium_prediction,paraphrase
+diff --git a/eval/results/intent_accuracy.csv b/eval/results/intent_accuracy.csv
+new file mode 100644
+index 0000000..ccf7d29
+--- /dev/null
++++ b/eval/results/intent_accuracy.csv
+@@ -0,0 +1,3 @@
++method,accuracy,correct,total,rephrase_rate,mean_latency_s,fallbacks
++rules,0.727,48,66,0.182,0.041,0
++llm,0.97,64,66,0.0,0.529,0
+diff --git a/eval/results/intent_confusion_llm.png b/eval/results/intent_confusion_llm.png
+new file mode 100644
+index 0000000..a68a25e
+Binary files /dev/null and b/eval/results/intent_confusion_llm.png differ
+diff --git a/eval/results/intent_confusion_rules.png b/eval/results/intent_confusion_rules.png
+new file mode 100644
+index 0000000..1734a45
+Binary files /dev/null and b/eval/results/intent_confusion_rules.png differ
+diff --git a/eval/results/intent_held_out_accuracy.csv b/eval/results/intent_held_out_accuracy.csv
+new file mode 100644
+index 0000000..273aca8
+--- /dev/null
++++ b/eval/results/intent_held_out_accuracy.csv
+@@ -0,0 +1,3 @@
++method,accuracy,correct,total,rephrase_rate,mean_latency_s,fallbacks
++rules,0.96,48,50,0.02,0.025,0
++llm,1.0,50,50,0.0,0.407,0
+diff --git a/eval/results/intent_predictions.csv b/eval/results/intent_predictions.csv
+new file mode 100644
+index 0000000..2beda12
+--- /dev/null
++++ b/eval/results/intent_predictions.csv
+@@ -0,0 +1,67 @@
++id,question,gold,rules,llm,llm_method,rules_raw,llm_raw,kind,rules_latency_s,llm_latency_s
++drv-1,How many Grand Prix victories did Michael Schumacher take in 2004?,driver_performance,driver_performance,driver_performance,llm,rule 11 driver record: victories,driver_performance,normal,0.689,0.77
++drv-2,What was Kimi Räikkönen's points total in 2007?,driver_performance,driver_performance,driver_performance,llm,rule 11 driver record: points,driver_performance,normal,0.054,0.35
++drv-3,How many career starts has Lewis Hamilton made?,driver_performance,driver_performance,driver_performance,llm,rule 11 driver record: career,driver_performance,normal,0.067,0.59
++drv-4,How many times did Charles Leclerc finish on the podium in 2022?,driver_performance,driver_performance,driver_performance,llm,rule 11 driver record: finish,driver_performance,normal,0.057,0.34
++drv-5,How many points did Raikkonen collect during the 2007 season?,driver_performance,driver_performance,driver_performance,llm,rule 11 driver record: points,driver_performance,paraphrase,0.05,0.51
++drv-6,"Across his whole career, how many Grands Prix has Hamilton lined up for?",driver_performance,driver_performance,driver_performance,llm,rule 11 driver record: career,driver_performance,paraphrase,0.055,0.58
++con-1,How many races did Mercedes win in 2016?,constructor_performance,constructor_performance,constructor_performance,llm,rule 11 team record: races,constructor_performance,normal,0.049,0.65
++con-2,What was Ferrari's points total in 2004?,constructor_performance,constructor_performance,constructor_performance,llm,rule 11 team record: points,constructor_performance,normal,0.058,0.55
++con-3,How many podium finishes did Aston Martin get in 2023?,constructor_performance,constructor_performance,constructor_performance,llm,rule 11 team record: podium,constructor_performance,normal,0.051,0.31
++con-4,What was Red Bull's win rate in 2023?,constructor_performance,constructor_performance,constructor_performance,llm,rule 11 team record: win,constructor_performance,normal,0.061,0.33
++con-5,"In 2016, how many Grands Prix did the Mercedes team win?",constructor_performance,constructor_performance,constructor_performance,llm,rule 11 team record: win,constructor_performance,paraphrase,0.062,0.31
++con-6,"In 2004, what did Ferrari's tally of championship points come to?",constructor_performance,constructor_performance,constructor_performance,llm,rule 11 team record: points,constructor_performance,paraphrase,0.05,0.32
++h2h-1,Did Hamilton or Rosberg win more races as Mercedes teammates?,head_to_head,head_to_head,head_to_head,llm,rule 4 head_to_head: teammates,head_to_head,normal,0.0,0.48
++h2h-2,"Who out-qualified the other more often at Red Bull in 2014, Vettel or Ricciardo?",head_to_head,head_to_head,head_to_head,llm,rule 4 head_to_head: out qualified,head_to_head,normal,0.0,0.36
++h2h-3,How did Pérez stack up against Verstappen in 2023?,head_to_head,head_to_head,head_to_head,llm,rule 4 head_to_head: against,head_to_head,normal,0.0,0.6
++h2h-4,"Who scored more points in 2019, Leclerc or Vettel?",head_to_head,driver_performance,driver_performance,llm,rule 11 driver record: scored,driver_performance,normal,0.059,0.9
++h2h-5,"Between Lewis Hamilton and Nico Rosberg, who had more wins while they were team-mates?",head_to_head,driver_performance,head_to_head,llm,rule 11 driver record: wins,head_to_head,paraphrase,0.029,0.49
++h2h-6,In 2019 did Vettel finish ahead of Leclerc more often than the other way round?,head_to_head,head_to_head,head_to_head,llm,rule 4 head_to_head: ahead,head_to_head,paraphrase,0.0,0.45
++res-1,Name the winner of the 2008 Brazilian Grand Prix.,race_result,race_result,race_result,llm,rule 8 race_result: winner,race_result,normal,0.047,0.56
++res-2,Who finished second at the 2016 Spanish Grand Prix?,race_result,race_result,race_result,llm,rule 8 race_result: finished,race_result,normal,0.047,0.56
++res-3,Give me the top 10 from the 2010 Bahrain Grand Prix.,race_result,race_result,race_result,llm,rule 8 race_result: top 10,race_result,normal,0.047,0.64
++res-4,Who got the fastest lap in the 2019 British Grand Prix?,race_result,race_result,race_result,llm,rule 8 race_result: fastest lap,race_result,normal,0.091,0.54
++res-5,Which driver took victory at Interlagos in 2008?,race_result,unsure,race_result,llm,"rule 13 about F1 but unclear: circuit, year",race_result,paraphrase,0.047,0.34
++res-6,"At Silverstone in 2019, who set the quickest lap of the race?",race_result,unsure,out_of_scope,llm,"rule 13 about F1 but unclear: circuit, year",out_of_scope,paraphrase,0.047,0.64
++cir-1,Which country is the Hungaroring in?,circuit_info,unsure,circuit_info,llm,rule 13 about F1 but unclear: circuit,circuit_info,normal,0.048,0.89
++cir-2,How many times has Spa hosted a Grand Prix?,circuit_info,circuit_info,circuit_info,llm,rule 9 circuit_info: hosted,circuit_info,normal,0.048,0.41
++cir-3,Who is the most successful driver at the Circuit Gilles Villeneuve?,circuit_info,unsure,circuit_info,llm,rule 13 about F1 but unclear: circuit,circuit_info,normal,0.053,0.34
++cir-4,What was the last year Formula 1 raced at Hockenheim?,circuit_info,unsure,circuit_info,llm,rule 13 about F1 but unclear: circuit,circuit_info,normal,0.059,0.68
++cir-5,Where can I find the Hungaroring?,circuit_info,unsure,circuit_info,llm,rule 13 about F1 but unclear: circuit,circuit_info,paraphrase,0.047,0.47
++cir-6,How many Grands Prix have taken place at Spa-Francorchamps?,circuit_info,unsure,circuit_info,llm,rule 13 about F1 but unclear: circuit,circuit_info,paraphrase,0.047,0.62
++qua-1,Who started on pole at the 2022 Monaco Grand Prix?,qualifying_grid,qualifying_grid,qualifying_grid,llm,rule 6 qualifying_grid: pole,qualifying_grid,normal,0.0,0.35
++qua-2,How many pole positions did Ayrton Senna get in 1988?,qualifying_grid,qualifying_grid,qualifying_grid,llm,rule 6 qualifying_grid: pole,qualifying_grid,normal,0.0,0.43
++qua-3,Which driver made up the most places from their starting spot at the 2019 Brazilian Grand Prix?,qualifying_grid,unsure,qualifying_grid,llm,rule 13 about F1 but unclear: race,qualifying_grid,normal,0.048,0.31
++qua-4,Who lined up on the front row for the 2023 Italian Grand Prix?,qualifying_grid,qualifying_grid,qualifying_grid,llm,rule 6 qualifying_grid: front row,qualifying_grid,normal,0.0,0.35
++qua-5,How often did Senna qualify fastest in the 1988 season?,qualifying_grid,qualifying_grid,qualifying_grid,llm,rule 6 qualifying_grid: qualify,qualifying_grid,paraphrase,0.0,0.62
++qua-6,Who had pole for the 2022 Monaco GP?,qualifying_grid,qualifying_grid,qualifying_grid,llm,rule 6 qualifying_grid: pole,qualifying_grid,paraphrase,0.0,0.35
++pit-1,Which team had the quickest pit stop at the 2021 Bahrain Grand Prix?,pit_stops,pit_stops,pit_stops,llm,rule 5 pit_stops: pit,pit_stops,normal,0.0,0.31
++pit-2,How often did Hamilton stop in the pits during the 2021 Abu Dhabi Grand Prix?,pit_stops,pit_stops,pit_stops,llm,rule 5 pit_stops: stop,pit_stops,normal,0.0,0.35
++pit-3,What was the mean duration of McLaren's stops across 2022?,pit_stops,pit_stops,pit_stops,llm,rule 5 pit_stops: stops,pit_stops,normal,0.0,0.64
++pit-4,How many times did Ferrari pit their cars in 2019?,pit_stops,pit_stops,pit_stops,llm,rule 5 pit_stops: pit,pit_stops,normal,0.0,0.65
++pit-5,"On average, how long did McLaren's pit stops take in 2022?",pit_stops,pit_stops,pit_stops,llm,rule 5 pit_stops: pit,pit_stops,paraphrase,0.0,0.3
++pit-6,What was the fastest tyre change at the 2021 Bahrain GP?,pit_stops,out_of_scope,pit_stops,llm,rule 2 not in the graph: tyre,pit_stops,paraphrase,0.0,0.38
++sea-1,Who won the drivers' championship in 2010?,season_history,season_history,season_history,llm,rule 10 season_history: championship,season_history,normal,0.048,2.66
++sea-2,How many Grands Prix were on the 2016 calendar?,season_history,season_history,season_history,llm,rule 10 season_history: calendar,season_history,normal,0.048,0.89
++sea-3,Which drivers moved to a new team between 2018 and 2019?,season_history,unsure,season_history,llm,rule 13 about F1 but unclear: year,season_history,normal,0.056,0.51
++sea-4,How many different race winners were there in 2021?,season_history,unsure,season_history,llm,rule 13 about F1 but unclear: year,season_history,normal,0.05,0.53
++sea-5,How many races made up the 2016 season?,season_history,season_history,season_history,llm,rule 10 season_history: how many races,season_history,paraphrase,0.048,0.35
++sea-6,Who finished the 2010 season with the most points?,season_history,season_history,season_history,llm,rule 10 season_history: season,season_history,paraphrase,0.049,0.59
++ret-1,How many races did Verstappen not finish in 2018?,retirements,driver_performance,retirements,llm,rule 11 driver record: races,retirements,normal,0.047,0.35
++ret-2,What caused Hamilton's retirements in 2016?,retirements,retirements,retirements,llm,rule 7 retirements: retirements,retirements,normal,0.0,0.64
++ret-3,How many engine failures did McLaren suffer in 2015?,retirements,retirements,retirements,llm,rule 7 retirements: failures,retirements,normal,0.0,0.47
++ret-4,How many times did Williams cars crash out in 2020?,retirements,retirements,retirements,llm,rule 7 retirements: crash,retirements,normal,0.0,0.32
++ret-5,"In 2018, how often did Max Verstappen drop out of a race?",retirements,driver_performance,retirements,llm,rule 11 driver record: race,retirements,paraphrase,0.047,0.51
++ret-6,How many times did McLaren break down in 2015?,retirements,unsure,retirements,llm,"rule 13 about F1 but unclear: team, year",retirements,paraphrase,0.044,0.57
++oos-1,Can you recommend a laptop for programming?,out_of_scope,out_of_scope,out_of_scope,llm,rule 13 not about F1: ,out_of_scope,oos_non_f1,0.046,0.31
++oos-2,What is the tallest mountain in Africa?,out_of_scope,out_of_scope,out_of_scope,llm,rule 13 not about F1: ,out_of_scope,oos_non_f1,0.05,0.57
++oos-3,Who won the 2022 FIFA World Cup?,out_of_scope,unsure,out_of_scope,llm,rule 13 about F1 but unclear: year,out_of_scope,oos_non_f1,0.048,0.56
++oos-4,What was the weather like at the 2021 Belgian Grand Prix?,out_of_scope,out_of_scope,out_of_scope,llm,rule 2 not in the graph: weather,out_of_scope,oos_missing_data,0.0,0.5
++oos-5,Who won the sprint race at the 2023 Austrian Grand Prix?,out_of_scope,out_of_scope,out_of_scope,llm,rule 2 not in the graph: sprint,out_of_scope,oos_missing_data,0.0,0.36
++oos-6,Who will win the 2026 drivers' championship?,out_of_scope,out_of_scope,out_of_scope,llm,rule 2 year after 2024: 2026,out_of_scope,oos_missing_data,0.0,0.59
++pre-1,Will Verstappen finish in the top three at the 2024 Dutch Grand Prix?,podium_prediction,podium_prediction,podium_prediction,llm,rule 3 prediction: will verstappen finish in the top three,podium_prediction,normal,0.0,0.32
++pre-2,Predict whether Sainz makes the podium at the 2024 Australian Grand Prix.,podium_prediction,podium_prediction,podium_prediction,llm,rule 3 prediction: predict,podium_prediction,normal,0.0,0.54
++pre-3,How likely is Hamilton to get a podium at the 2024 British Grand Prix if he starts third?,podium_prediction,podium_prediction,podium_prediction,llm,rule 3 prediction: likely,podium_prediction,normal,0.0,0.53
++pre-4,Give me a podium prediction for Norris at the 2024 Italian Grand Prix.,podium_prediction,podium_prediction,podium_prediction,llm,rule 3 prediction: prediction,podium_prediction,normal,0.0,0.84
++pre-5,Does Max have a shot at the podium in Zandvoort 2024?,podium_prediction,race_result,podium_prediction,llm,rule 8 race_result: podium,podium_prediction,paraphrase,0.051,0.41
++pre-6,What are the odds of Carlos Sainz finishing top 3 in Australia in 2024?,podium_prediction,podium_prediction,podium_prediction,llm,rule 3 prediction: odds,podium_prediction,paraphrase,0.0,0.4
+diff --git a/nlu/__init__.py b/nlu/__init__.py
+new file mode 100644
+index 0000000..9dc0623
+--- /dev/null
++++ b/nlu/__init__.py
+@@ -0,0 +1 @@
++"""Member 1: intent classification and entity extraction (brief 1.a and the extraction part of 1.b)."""
+diff --git a/nlu/classify.py b/nlu/classify.py
+new file mode 100644
+index 0000000..0d04d46
+--- /dev/null
++++ b/nlu/classify.py
+@@ -0,0 +1,25 @@
++"""classify.py - the one intent classifier the app calls (brief 1.a).
++
++    from nlu.classify import classify
++    classify("Who won the 2019 German Grand Prix?")
++    -> {"intent": "race_result", "method": "llm", "raw": "race_result", ...}
++
++"intent" is one of the 11 labels in nlu/intents.py, or "none" (a follow-up: keep the last intent) or "unsure"
++(ask the user to rephrase). "method" is "llm", "rules", or "rules_fallback" (the LLM call failed and the
++rules answered).
++"""
++from nlu.llm_classifier import classify_llm
++from nlu.rule_classifier import classify_rules
++
++# Which classifier the app uses: "llm" or "rules". Set from the evaluation in eval/intent_eval.py on the
++# 66 labelled questions (eval/results/intent_accuracy.csv): LLM 64/66 correct (97.0%), rules 48/66 (72.7%).
++# The higher accuracy wins (a tie would go to the rules, which need no API); when a call fails, the rules
++# still answer ("rules_fallback").
++DEPLOYED = "llm"
++
++
++def classify(message):
++    """The intent of `message`, from the deployed classifier."""
++    if DEPLOYED == "llm":
++        return classify_llm(message)
++    return classify_rules(message)
+diff --git a/nlu/entities.py b/nlu/entities.py
+new file mode 100644
+index 0000000..9a93528
+--- /dev/null
++++ b/nlu/entities.py
+@@ -0,0 +1,374 @@
++"""entities.py - pulls the entities out of a user's message (brief 1.b).
++
++extract_entities(message, intent) returns only the keys the message names, with Member 2's names:
++    "drivers"     [{"id", "name"}, ...]   in the order the message names them (two for head_to_head)
++    "constructor" {"id", "name"}
++    "circuit"     {"id", "name"}
++    "race"        {"id", "name", "year"}
++    "season", "year_from", "year_to"      ints
++and always:
++    "missing"     what the intent still needs, e.g. ["race"], ["second driver"], ["race or driver"]
++    "ambiguous"   [{"text": "Hamilton", "candidates": [{"id", "name", "years": "2007-2024"}, ...]}]
++A pronoun ("he", "they") fills nothing: the app takes that entity from the conversation so far.
++
++The work goes in this order, and each step blanks out the words it used so a later step cannot reuse them:
++races, years, then names (teams, circuits and drivers' full names together, longest first; then surnames),
++then a circuit plus one year becomes a race when the intent needs one, then the missing entities.
++"""
++import re
++
++from nlu.intents import INTENTS
++from nlu.names import CIRCUIT_ALIASES, DRIVER_ALIASES, TEAM_ALIASES, get_tables, normalise
++
++# A year is a 4-digit 19xx or 20xx number standing on its own (not part of "20210" or "P2019").
++YEAR = r"\b((?:19|20)\d\d)\b"
++
++# One rule per way of writing years, tried in this order; the first that matches wins.
++# Each rule: (pattern, the keys its years fill in, a shift added to them).
++#   "before 2020" means up to 2019 (shift -1); "after 2015" means from 2016 (shift +1).
++YEAR_RULES = [
++    (re.compile(r"(?:between\s+)?" + YEAR + r"\s*(?:and|to|-|–)\s*" + YEAR, re.IGNORECASE),
++     ["year_from", "year_to"], 0),
++    (re.compile(r"\bbefore\s+" + YEAR, re.IGNORECASE), ["year_to"], -1),
++    (re.compile(r"\b(?:until|up to|through)\s+" + YEAR, re.IGNORECASE), ["year_to"], 0),
++    (re.compile(r"\b(?:since|from)\s+" + YEAR, re.IGNORECASE), ["year_from"], 0),
++    (re.compile(r"\bafter\s+" + YEAR, re.IGNORECASE), ["year_from"], 1),
++]
++
++# Surnames that are also ordinary words: they name a driver only as part of a full name ("Paddy Driver"),
++# so "Which driver won ..." names nobody.
++COMMON_WORD_SURNAMES = {"driver", "may", "miles", "love", "mass", "green", "brown", "rose", "bell", "ward",
++                        "reed", "brooks", "oliver", "parsons"}
++
++# Team names that are also ordinary words ("they're" normalises to "they re", "the hybrid era").
++COMMON_WORD_TEAMS = {"re", "era", "bar", "march", "life", "spirit", "token", "shadow", "eagle", "elder", "ram"}
++
++
++def extract_years(text):
++    """{"year_to": 2019, "consumed": ["2020"]} for "... before 2020?"; {"consumed": []} when there is no year."""
++    for pattern, keys, shift in YEAR_RULES:
++        match = pattern.search(text)
++        if match:
++            years = sorted(int(year) for year in match.groups())  # "between 2021 and 2014" still runs forwards
++            result = {}
++            for key, year in zip(keys, years):
++                result[key] = year + shift
++            result["consumed"] = list(match.groups())
++            return result
++
++    # No wording around the years: two or more years make a range, one year is a season.
++    found = re.findall(YEAR, text)
++    if len(found) >= 2:
++        years = [int(year) for year in found]
++        return {"year_from": min(years), "year_to": max(years), "consumed": found}
++    if len(found) == 1:
++        return {"season": int(found[0]), "consumed": found}
++    return {"consumed": []}
++
++
++def blank(text, start, end):
++    """Replace text[start:end] with '#'s of the same length, so it is used once and positions do not move."""
++    return text[:start] + "#" * (end - start) + text[end:]
++
++
++# Step 1 -----------------------------------------------------------------------------------------------------
++
++def match_race(text, tables):
++    """Find "2019 German Grand Prix", "German GP 2019" or "German Grand Prix in 2019". Returns (race, text).
++
++    A Grand Prix with a year the graph has no race for gives no race; only its name is blanked, so the year
++    is still read as a season ("the 2025 Monaco Grand Prix" -> season 2025).
++    """
++    races = {}
++    for race in tables["races"]:
++        races[(normalise(race["name"]), race["year"])] = race
++    names = sorted({name for name, year in races}, key=len, reverse=True)
++    for name in names:
++        for written in [name, name.replace("grand prix", "gp")]:
++            pattern = r"\b(?:" + YEAR + r" (?:the )?" + written + "|" + written + r" (?:in )?(?:the )?" + YEAR + r")\b"
++            match = re.search(pattern, text)
++            if match is None:
++                continue
++            year = int(match.group(1) or match.group(2))
++            race = races.get((name, year))
++            if race is None:
++                start = text.index(written, match.start())
++                return None, blank(text, start, start + len(written))
++            return {"id": race["id"], "name": race["name"], "year": race["year"]}, blank(text, *match.span())
++    return None, text
++
++
++# Steps 3-5 --------------------------------------------------------------------------------------------------
++
++def name_phrases(tables):
++    """Every whole name a message may use, normalised: phrase -> (slot, rows, display text).
++
++    Teams (names, refs, aliases), circuits (names, cities, refs, aliases) and drivers' full names and aliases.
++    An alias replaces whatever the phrase meant before ("barcelona" is the Catalunya circuit, not the city's
++    two old street circuits). A circuit ref that is also a surname ("villeneuve") is left to the drivers.
++    """
++    surnames = {normalise(row["surname"]) for row in tables["drivers"]}
++    phrases = {}
++
++    def add(text, slot, row):
++        phrase = normalise(text)
++        if phrase == "" or phrase in COMMON_WORD_TEAMS:
++            return
++        if phrase not in phrases:
++            phrases[phrase] = (slot, [], text)
++        if phrases[phrase][0] == slot and row not in phrases[phrase][1]:
++            phrases[phrase][1].append(row)
++
++    by_id = {}
++    for row in tables["constructors"]:
++        by_id[("team", row["id"])] = row
++        add(row["name"], "team", row)
++        add(row["ref"], "team", row)
++    for row in tables["circuits"]:
++        by_id[("circuit", row["id"])] = row
++        add(row["name"], "circuit", row)
++        add(row["city"], "circuit", row)
++        if normalise(row["ref"]) not in surnames:
++            add(row["ref"], "circuit", row)
++    for row in tables["drivers"]:
++        by_id[("driver", row["id"])] = row
++        add(row["name"], "driver", row)
++
++    for slot, aliases in [("team", TEAM_ALIASES), ("circuit", CIRCUIT_ALIASES), ("driver", DRIVER_ALIASES)]:
++        for alias, alias_id in aliases.items():
++            if (slot, alias_id) in by_id:  # a small test table may not hold every alias
++                phrases[alias] = (slot, [by_id[(slot, alias_id)]], alias)
++    return phrases
++
++
++def surname_phrases(tables):
++    """Surnames alone: "hamilton" -> ("driver", [Lewis, Duncan], "Hamilton"). Common words are left out."""
++    phrases = {}
++    for row in tables["drivers"]:
++        phrase = normalise(row["surname"])
++        if phrase in COMMON_WORD_SURNAMES:
++            continue
++        if phrase not in phrases:
++            phrases[phrase] = ("driver", [], row["surname"])
++        phrases[phrase][1].append(row)
++    return phrases
++
++
++def take_phrases(text, phrases):
++    """Find each phrase as whole words, longest first, and blank it out. Returns ([(position, entry)], text)."""
++    found = []
++    padded = " " + text + " "
++    for phrase in sorted(phrases, key=len, reverse=True):
++        target = " " + phrase + " "
++        while target in padded:
++            start = padded.index(target) + 1
++            found.append((start, phrases[phrase]))
++            padded = blank(padded, start, start + len(phrase))
++    return found, padded[1:-1]
++
++
++def find_names(text, tables):
++    """Steps 3-5: every name in the text, in message order, as (slot, candidate rows, display text)."""
++    found, text = take_phrases(text, name_phrases(tables))
++    more, text = take_phrases(text, surname_phrases(tables))
++    return [entry for position, entry in sorted(found + more, key=lambda pair: pair[0])]
++
++
++def active_years(slot, row, circuit_years):
++    """(first, last) year a driver raced or a circuit held a Grand Prix."""
++    if slot == "driver":
++        return row["first"], row["last"]
++    return circuit_years.get(row["id"], (None, None))
++
++
++def narrow(slot, rows, window, circuit_years):
++    """Keep the candidates active in the message's years; all of them when none is (or there are no years)."""
++    low, high = window
++    kept = []
++    for row in rows:
++        first, last = active_years(slot, row, circuit_years)
++        if first is not None and first <= high and last >= low:
++            kept.append(row)
++    return kept or rows
++
++
++def circuit_years_of(tables):
++    """circuit id -> (first, last) year it held a Grand Prix, from the races table."""
++    circuit_years = {}
++    for row in tables["races"]:
++        first, last = circuit_years.get(row["circuit_id"], (row["year"], row["year"]))
++        circuit_years[row["circuit_id"]] = (min(first, row["year"]), max(last, row["year"]))
++    return circuit_years
++
++
++def year_window(entities):
++    """The years the message is about, for narrowing candidates: (low, high)."""
++    if "race" in entities:
++        return entities["race"]["year"], entities["race"]["year"]
++    if "season" in entities:
++        return entities["season"], entities["season"]
++    return entities.get("year_from", 0), entities.get("year_to", 9999)
++
++
++def candidate(slot, row, circuit_years):
++    first, last = active_years(slot, row, circuit_years)
++    return {"id": row["id"], "name": row["name"], "years": str(first) + "-" + str(last)}
++
++
++def drivers_wanted(needs, entities):
++    """How many drivers the intent still needs: 0 when a team would do, or another alternative is already met
++    (a race for qualifying_grid), else the most drivers any alternative asks for."""
++    wanted = 0
++    for alternative in needs:
++        if "team" in alternative:
++            return 0
++        drivers = alternative.count("driver") + alternative.count("second driver")
++        if drivers == 0 and all(slot in entities for slot in alternative):
++            return 0
++        wanted = max(wanted, drivers)
++    return wanted
++
++
++def teams_as_drivers(names, wanted, tables):
++    """A team name that is also a surname ("Prost", "Hill", "Stewart") becomes that driver while the intent
++    still needs a driver that the message has not named otherwise; else it stays the team."""
++    surnames = surname_phrases(tables)
++    still_wanted = wanted - sum(1 for slot, rows, text in names if slot == "driver")
++    result = []
++    for slot, rows, text in names:
++        phrase = normalise(text)
++        if slot == "team" and still_wanted > 0 and phrase in surnames:
++            result.append(surnames[phrase])
++            still_wanted -= 1
++        else:
++            result.append((slot, rows, text))
++    return result
++
++
++# Steps 6-7 --------------------------------------------------------------------------------------------------
++
++def needs_of(intent):
++    """The intent's needed slots as alternatives; nothing for "none", "unsure" or an unknown label."""
++    if intent in INTENTS:
++        return INTENTS[intent]["needs"]
++    return []
++
++
++def circuit_to_race(entities, ambiguous, tables):
++    """Step 6: a circuit plus one season becomes that race (two races that year -> ambiguous)."""
++    year = entities["season"]
++    races = [race for race in tables["races"]
++             if race["circuit_id"] == entities["circuit"]["id"] and race["year"] == year]
++    if len(races) == 0:
++        return
++    if len(races) == 1:
++        entities["race"] = {"id": races[0]["id"], "name": races[0]["name"], "year": year}
++    else:
++        candidates = [{"id": race["id"], "name": race["name"], "years": str(year)} for race in races]
++        ambiguous.append(("race", {"text": entities["circuit"]["name"] + " " + str(year),
++                                   "candidates": candidates}))
++    del entities["circuit"]
++    del entities["season"]
++
++
++def find_missing(needs, entities, ambiguous):
++    """Step 7: [] when any alternative of `needs` is met; otherwise what to ask the user for."""
++    slots = [slot for slot, item in ambiguous]
++    present = set(slots)
++    drivers = len(entities.get("drivers", [])) + slots.count("driver")
++    if drivers >= 1:
++        present.add("driver")
++    if drivers >= 2:
++        present.add("second driver")
++    for key, slot in [("constructor", "team"), ("circuit", "circuit"), ("race", "race"), ("season", "season")]:
++        if key in entities:
++            present.add(slot)
++    if "year_from" in entities and "year_to" in entities:
++        present.add("season")
++
++    if len(needs) == 0:
++        return []
++    for alternative in needs:
++        if all(slot in present for slot in alternative):
++            return []
++    if len(needs) == 1:
++        return [slot for slot in needs[0] if slot not in present]
++    return [" or ".join(alternative[0] for alternative in needs)]
++
++
++# The two entry points -------------------------------------------------------------------------------------
++
++def still_missing(entities, intent):
++    """What to ask the user for, computed on the entities after the app has merged in the cached ones.
++
++    extract_entities' "missing" looks at one message only: "And in 2020?" alone lacks a driver, but after the
++    cached driver is merged in, nothing is missing. Ambiguous names are asked about separately.
++    """
++    return find_missing(needs_of(intent), entities, [])
++
++
++def find_all(message, tables):
++    """Steps 1-5 on one message: (race or None, the years dict, the names found in message order)."""
++    text = normalise(message)
++    race, text = match_race(text, tables)
++    years = extract_years(text)
++    del years["consumed"]
++    return race, years, find_names(text, tables)
++
++
++def extract_entities(message, intent, tables=None):
++    """The entities `message` names, in Member 2's keys, plus "missing" and "ambiguous" (see the top)."""
++    if tables is None:
++        tables = get_tables()
++    race, years, names = find_all(message, tables)
++
++    entities = dict(years)
++    if race is not None:
++        entities["race"] = race
++    needs = needs_of(intent)
++    names = teams_as_drivers(names, drivers_wanted(needs, entities), tables)
++    circuit_years = circuit_years_of(tables)
++
++    ambiguous = []  # (slot, item) pairs; the slot is needed for "missing" but is not part of the output
++    window = year_window(entities)
++    for slot, rows, text in names:
++        rows = narrow(slot, rows, window, circuit_years)
++        if len(rows) > 1:
++            ambiguous.append((slot, {"text": text,
++                                     "candidates": [candidate(slot, row, circuit_years) for row in rows]}))
++            continue
++        value = {"id": rows[0]["id"], "name": rows[0]["name"]}
++        if slot == "driver":
++            entities.setdefault("drivers", [])
++            if value not in entities["drivers"]:
++                entities["drivers"].append(value)
++        elif slot == "team":
++            entities.setdefault("constructor", value)
++        else:
++            entities.setdefault("circuit", value)
++
++    needs_race = any("race" in alternative for alternative in needs)
++    if needs_race and "circuit" in entities and "season" in entities and "race" not in entities:
++        circuit_to_race(entities, ambiguous, tables)
++
++    entities["missing"] = find_missing(needs, entities, ambiguous)
++    entities["ambiguous"] = [item for slot, item in ambiguous]
++    return entities
++
++
++def mentions(message, tables=None):
++    """Which kinds of entity the message names: a subset of {"driver", "team", "circuit", "race", "year"}.
++
++    The rule classifier uses this ("a Grand Prix and a year" points to race_result, for example).
++    """
++    if tables is None:
++        tables = get_tables()
++    race, years, names = find_all(message, tables)
++    kinds = set()
++    if race is not None:
++        kinds.add("race")
++    if len(years) > 0:
++        kinds.add("year")
++    for slot, rows, text in names:
++        kinds.add(slot)
++    return kinds
+diff --git a/nlu/intents.py b/nlu/intents.py
+new file mode 100644
+index 0000000..6c7e57d
+--- /dev/null
++++ b/nlu/intents.py
+@@ -0,0 +1,143 @@
++"""intents.py - the intent labels the assistant recognises (brief 1.a and 2.a).
++
++Each intent has:
++- description: one line saying which questions belong to it (the LLM classifier's prompt uses it);
++- examples:    4-5 different questions, not rewordings of one (both classifiers are built from them, and
++               the labelled test set in eval/intent_test_set.csv must not repeat them);
++- needs:       the entities its Cypher templates need, as a list of alternatives. Any one alternative
++               fully present is enough. [["race"], ["driver"]] means "a race, or a driver".
++
++The nine retrieval labels are Member 2's question types (retrieval/templates.py, INTENT_TEMPLATES), so the
++label the classifier returns is the key retrieve() picks the template by. out_of_scope and
++podium_prediction have no template: the app routes them before retrieval.
++
++Slots in `needs`: "driver", "second driver", "team", "circuit", "race", "season" (a season or a range).
++"""
++
++INTENTS = {
++    "driver_performance": {
++        "description": "A driver's starts, wins, podiums, points or average finish, over a season, a range "
++                       "of years, a whole career or at one circuit.",
++        "examples": [
++            "How many wins did Hamilton have at Silverstone before 2020?",
++            "How many points did Lando Norris score in 2024?",
++            "What is Max Verstappen's average finishing position at Monza?",
++            "How many races has Fernando Alonso started in his career?",
++        ],
++        "needs": [["driver"]],
++    },
++    "constructor_performance": {
++        "description": "A team's points, wins, podiums or reliability over a season or a period.",
++        "examples": [
++            "How reliable was Williams between 2014 and 2021?",
++            "How many points did Ferrari score in 2019?",
++            "How many wins did Red Bull get in 2023?",
++            "How many podiums has McLaren had since 2020?",
++        ],
++        "needs": [["team"]],
++    },
++    "head_to_head": {
++        "description": "Two drivers compared in the races they shared as teammates: who finished ahead, "
++                       "scored more points or out-qualified the other.",
++        "examples": [
++            "Who finished ahead more often, Norris or Ricciardo at McLaren?",
++            "Compare Hamilton and Bottas as teammates at Mercedes.",
++            "How did Leclerc do against Sainz at Ferrari in 2022?",
++            "Which teammate scored more points in 2021, Russell or Latifi?",
++        ],
++        "needs": [["driver", "second driver"]],
++    },
++    "race_result": {
++        "description": "The result of one Grand Prix (named by Grand Prix and year): the winner, the "
++                       "podium, the top 10 or the fastest lap.",
++        "examples": [
++            "Who won the 2019 German Grand Prix?",
++            "What was the podium at the 2021 Abu Dhabi Grand Prix?",
++            "Who finished in the top 10 at the 2023 Monaco GP?",
++            "Who set the fastest lap at the 2020 Italian Grand Prix?",
++        ],
++        "needs": [["race"]],
++    },
++    "circuit_info": {
++        "description": "Facts about a circuit: where it is, how many Grands Prix it hosted, its first and "
++                       "last year, and who won most there.",
++        "examples": [
++            "Where is the Suzuka circuit located?",
++            "How many Grands Prix have been held at Monza?",
++            "When was the first race at Silverstone?",
++            "Who has won the most races at Circuit de Monaco?",
++        ],
++        "needs": [["circuit"]],
++    },
++    "qualifying_grid": {
++        "description": "Qualifying and the starting grid: a race's pole sitter, front row or places gained "
++                       "from the grid; or a driver's poles, front-row starts and Q3 appearances.",
++        "examples": [
++            "Who took pole position at the 2021 British Grand Prix?",
++            "Which driver gained the most places from the grid at Monza in 2021?",
++            "How many Q3 appearances did Norris have in 2020?",
++            "How many front-row starts did Hamilton get in 2019?",
++        ],
++        "needs": [["race"], ["driver"]],
++    },
++    "pit_stops": {
++        "description": "Pit stops: a race's fastest stop and stops per driver, or a team's number of stops "
++                       "and average stop time.",
++        "examples": [
++            "What was the fastest pit stop at the 2023 Qatar Grand Prix?",
++            "How many pit stops did each driver make at the 2022 Dutch Grand Prix?",
++            "What was Red Bull's average pit stop time in 2023?",
++            "How many stops did Mercedes make in 2021?",
++        ],
++        "needs": [["race"], ["team"]],
++    },
++    "season_history": {
++        "description": "A whole season: its races, its drivers, how many different winners, the points "
++                       "leader; or the drivers who changed teams between two seasons.",
++        "examples": [
++            "Which drivers changed teams between 2020 and 2021?",
++            "Who led the championship on points in 2016?",
++            "How many races were held in the 2020 season?",
++            "How many different drivers won a race in 2012?",
++        ],
++        "needs": [["season"]],
++    },
++    "retirements": {
++        "description": "Why and how often a driver or a team did not finish races (retirements, DNFs, "
++                       "mechanical failures, accidents).",
++        "examples": [
++            "How many times did Leclerc fail to finish in 2022?",
++            "Why did Alonso retire from races in 2015?",
++            "How many DNFs did Haas have in 2019?",
++            "What were Ferrari's most common reasons for retiring in 2022?",
++        ],
++        "needs": [["driver"], ["team"]],
++    },
++    "out_of_scope": {
++        "description": "Not about Formula 1, or about F1 data the knowledge graph does not hold: weather, "
++                       "tyres, lap-by-lap times, sprint races, championship standings tables, salaries, "
++                       "or anything after the 2024 season.",
++        "examples": [
++            "What is the best pizza place in Cairo?",
++            "Will it rain during the Silverstone race?",
++            "Which tyre compound did Hamilton start on at Monza in 2021?",
++            "What was Norris's time on lap 30 of the 2024 Italian Grand Prix?",
++            "How much does Lewis Hamilton earn per year?",
++        ],
++        "needs": [],
++    },
++    "podium_prediction": {
++        "description": "Asks the podium model to predict or estimate whether a driver finishes in the top "
++                       "three at a given race.",
++        "examples": [
++            "Predict Norris at the 2024 Miami Grand Prix.",
++            "Will Leclerc finish on the podium at the 2024 Monaco Grand Prix starting from pole?",
++            "What are Piastri's chances of a podium at the 2023 Japanese Grand Prix?",
++            "Could Russell make the top three at the 2024 British Grand Prix from P5?",
++        ],
++        "needs": [["driver", "race"]],
++    },
++}
++
++# The 11 labels, in the order above (a dict keeps the order its keys were written in).
++LABELS = list(INTENTS)
+diff --git a/nlu/llm_classifier.py b/nlu/llm_classifier.py
+new file mode 100644
+index 0000000..8749737
+--- /dev/null
++++ b/nlu/llm_classifier.py
+@@ -0,0 +1,96 @@
++"""llm_classifier.py - the LLM-based intent classifier (brief 1.a, the second of the two classifiers).
++
++classify_llm(message) -> {"intent": "race_result", "method": "llm", "raw": "race_result",
++                          "input_tokens": 690, "output_tokens": 35, "latency_s": 0.6}
++
++The model sees every label with its description and two examples, plus "none" and "unsure", and answers
++with one label. A reply that is not exactly a label becomes "unsure". When the call fails for any reason
++(no key, timeout, rate limit), the rule classifier answers instead with method "rules_fallback", so the
++app never stops on a classification error.
++"""
++import time
++
++from langchain_groq import ChatGroq
++
++from nlu.intents import INTENTS
++from nlu.rule_classifier import classify_rules
++from shared.config import has_groq_key, load_config
++
++MODEL = "openai/gpt-oss-20b"
++
++# How many of each intent's examples the prompt shows: two keeps a call near 700 input tokens, so the free
++# plan's 8,000 tokens a minute allows about ten classifications a minute.
++PROMPT_EXAMPLES = 2
++
++# The two answers that are not intents (the app keeps the last intent for "none", asks to rephrase for "unsure").
++EXTRA_LABELS = {
++    "none": 'a short follow-up that names no new question type, only a driver, team, year or pronoun '
++            '(e.g. "And in 2020?", "What about Norris?").',
++    "unsure": "about Formula 1, but the question type cannot be told.",
++}
++
++ANSWER_LINE = "Answer with exactly one label from this list and nothing else."
++
++
++def call_groq(prompt, model=MODEL):
++    """One call to Groq: {"text", "input_tokens", "output_tokens"}. Raises on any failure, a missing key too."""
++    config = load_config()
++    if not has_groq_key(config):
++        raise RuntimeError("no Groq key in config.txt")
++    # temperature 0: the same message always gets the same label. A short timeout and one retry, because
++    # this runs on every message and the rules can answer instead.
++    llm = ChatGroq(model=model, api_key=config["GROQ_API_KEY"], temperature=0, reasoning_effort="low",
++                   timeout=20, max_retries=1)
++    reply = llm.invoke(prompt)
++    usage = reply.usage_metadata or {}
++    return {"text": reply.content, "input_tokens": usage.get("input_tokens", 0),
++            "output_tokens": usage.get("output_tokens", 0)}
++
++
++def build_prompt(message):
++    """The classification prompt: the labels with descriptions and examples, then the message."""
++    lines = ["You sort questions sent to a Formula 1 assistant. Its data covers the Formula 1 World "
++             "Championship Grands Prix from 1950 to 2024 (results, qualifying, pit stops, retirements).",
++             "Choose the label by what is asked, not by which names appear: a question about one driver's "
++             "poles or qualifying is qualifying_grid, two drivers compared is head_to_head, and who did best "
++             "at a circuit is circuit_info. A question about anything the data does not hold (sprint races, "
++             "weather, tyres, lap times, money) is out_of_scope even when it names a real race or driver.",
++             "You see only the latest message; the app keeps the previous question and its names. So a message "
++             'that says "he", "she" or "they" means the driver or team of that previous question: label it by '
++             'what is asked ("How many races did he win in 2016?" is driver_performance), not unsure.',
++             "", "Labels:"]
++    for label, intent in INTENTS.items():
++        examples = " | ".join('"' + example + '"' for example in intent["examples"][:PROMPT_EXAMPLES])
++        lines.append("- " + label + ": " + intent["description"] + " Examples: " + examples)
++    for label, description in EXTRA_LABELS.items():
++        lines.append("- " + label + ": " + description)
++    lines += ["", 'Message: """' + message + '"""', "", ANSWER_LINE]
++    return "\n".join(lines)
++
++
++def parse_label(text):
++    """The label in the model's reply: spaces, quotes, backticks and a full stop removed, lower-cased.
++    Anything that is then not exactly a label is "unsure"."""
++    label = text.strip().strip("'\"`.").strip().lower()
++    if label in INTENTS or label in EXTRA_LABELS:
++        return label
++    return "unsure"
++
++
++def classify_llm(message, call=call_groq, model=MODEL):
++    """The intent of `message` from the model, or from the rules when the call fails (see the top)."""
++    start = time.time()
++    try:
++        reply = call(build_prompt(message), model)
++    except Exception as error:  # any failure: the rules still give the app an answer
++        try:
++            result = classify_rules(message)
++        except Exception as rules_error:  # the rules need the name tables; with Neo4j down too, ask to rephrase
++            return {"intent": "unsure", "method": "rules_fallback",
++                    "raw": type(error).__name__ + ", then " + type(rules_error).__name__}
++        result["method"] = "rules_fallback"
++        result["raw"] = type(error).__name__
++        return result
++    return {"intent": parse_label(reply["text"]), "method": "llm", "raw": reply["text"],
++            "input_tokens": reply["input_tokens"], "output_tokens": reply["output_tokens"],
++            "latency_s": round(time.time() - start, 2)}
+diff --git a/nlu/names.py b/nlu/names.py
+new file mode 100644
+index 0000000..08ac604
+--- /dev/null
++++ b/nlu/names.py
+@@ -0,0 +1,97 @@
++"""names.py - the names the entity extractor matches a message against (brief 1.b).
++
++Four tables are read once from the graph: drivers (with the first and last year they raced, used to settle
++shared surnames), constructors, circuits and races. Names are compared after normalise(), so "Pérez's",
++"perez" and "PEREZ" all match.
++
++The alias tables add the everyday names the graph does not hold ("redbull", "interlagos", "checo"). Keys are
++already normalised; values are graph ids.
++"""
++import re
++import unicodedata
++
++from retrieval.retrieve import run_query
++
++DRIVERS_QUERY = """
++MATCH (d:Driver)
++OPTIONAL MATCH (d)<-[:BY_DRIVER]-(:Result)-[:FOR_RACE]->(race:Race)
++RETURN d.driverId AS id, d.forename + ' ' + d.surname AS name, d.forename AS forename,
++       d.surname AS surname, min(race.year) AS first, max(race.year) AS last
++ORDER BY id
++"""
++
++CONSTRUCTORS_QUERY = """
++MATCH (c:Constructor)
++RETURN c.constructorId AS id, c.constructor_name AS name, c.constructorRef AS ref
++ORDER BY id
++"""
++
++CIRCUITS_QUERY = """
++MATCH (c:Circuit)
++RETURN c.circuitId AS id, c.circuit_name AS name, c.circuit_loc AS city, c.circuit_country AS country,
++       c.circuitRef AS ref
++ORDER BY id
++"""
++
++RACES_QUERY = """
++MATCH (race:Race)-[:AT_CIRCUIT]->(circuit:Circuit)
++RETURN race.raceId AS id, race.name AS name, race.year AS year, circuit.circuitId AS circuit_id
++ORDER BY id
++"""
++
++TEAM_ALIASES = {
++    "redbull": 9, "red bull racing": 9,
++    "mercedes amg": 131, "merc": 131, "amg": 131,
++    "scuderia ferrari": 6,
++    "alpine": 214,
++    "haas": 210,
++    "racing bulls": 215, "visa cash app rb": 215,
++    "kick sauber": 15,
++}
++
++CIRCUIT_ALIASES = {
++    "spa": 13, "spa francorchamps": 13,
++    "interlagos": 18,
++    "cota": 69,
++    "yas marina": 24,
++    "losail": 78,
++    "monaco": 6, "monte carlo": 6,
++    # The city "Barcelona" would otherwise match two old street circuits as well (Montjuïc, Pedralbes).
++    "barcelona": 4, "catalunya": 4,
++}
++
++DRIVER_ALIASES = {
++    "checo": 815,  # Sergio Pérez
++}
++
++# Letters NFKD does not split into a plain letter and an accent ("Tom Belsø" is in the graph).
++LETTERS_WITHOUT_ACCENT = str.maketrans({"ø": "o", "æ": "ae", "ß": "ss", "ł": "l", "đ": "d"})
++
++# The tables, once get_tables() has loaded them.
++TABLES = None
++
++
++def normalise(text):
++    """Lower-case, accents removed, every run of other characters turned into one space: "Pérez's" -> "perez s"."""
++    # NFKD splits "é" into "e" plus a separate accent mark, which is then dropped.
++    decomposed = unicodedata.normalize("NFKD", text.lower()).translate(LETTERS_WITHOUT_ACCENT)
++    no_accents = "".join(char for char in decomposed if not unicodedata.combining(char))
++    return re.sub(r"[^a-z0-9]+", " ", no_accents).strip()
++
++
++def load_tables(run=run_query):
++    """Read the four name tables from the graph: {"drivers": [...], "constructors": [...], ...}."""
++    return {
++        "drivers": run(DRIVERS_QUERY, {}),
++        "constructors": run(CONSTRUCTORS_QUERY, {}),
++        "circuits": run(CIRCUITS_QUERY, {}),
++        "races": run(RACES_QUERY, {}),
++    }
++
++
++def get_tables(run=run_query):
++    """The name tables, read from the graph on the first call and reused after that."""
++    global TABLES
++    if TABLES is None:
++        TABLES = load_tables(run)
++    return TABLES
+diff --git a/nlu/rule_classifier.py b/nlu/rule_classifier.py
+new file mode 100644
+index 0000000..03a8ac6
+--- /dev/null
++++ b/nlu/rule_classifier.py
+@@ -0,0 +1,146 @@
++"""rule_classifier.py - the rule-based intent classifier (brief 1.a, the first of the two classifiers).
++
++classify_rules(message) -> {"intent": "race_result", "method": "rules", "raw": "rule 8 race_result: won"}
++
++Keyword rules are checked in a fixed order and the first that matches wins. "raw" names the rule and the
++words that decided it, so the error analysis can say why a message got its label. Besides the 11 labels it
++can answer "none" (a short follow-up that names no new intent, e.g. "And in 2020?") and "unsure".
++"""
++import re
++
++from nlu.entities import YEAR, mentions
++from nlu.names import get_tables, normalise
++
++# Why this order:
++#  1 nothing to read                      -> unsure
++#  2 data the graph does not hold          -> out_of_scope, before any F1 word can claim the message
++#  3 prediction words                      before 8, so "podium" in "will he get a podium" is a prediction
++#  4 two drivers compared                  before 11, so "points" in "who scored more points, A or B" is h2h
++#  5-7 pit stops, qualifying, retirements  their words are specific, and they also use "race" and "points"
++#  8 a result word plus a race             before 9-11, which share "won" and "wins"
++#  9 circuit facts (needs a circuit)
++# 10 a whole season (only when no driver or team is named, else it is their record)
++# 11 a record: a team alone -> constructor_performance, a driver or "he"/"she" -> driver_performance (no one named -> 12-13)
++# 12 a short follow-up (a cue such as "and" or "what about", or a bare name or year) -> none
++# 13 anything else: unsure when it is about F1, out_of_scope when it is not
++OUT_OF_SCOPE = re.compile(
++    r"\b(weather|rain\w*|wet|temperature|tyres?|tires?|compounds?|lap \d+|lap times?|sprints?|salar\w+|"
++    r"earns?|paid|contracts?|net worth|standings|pizza|restaurants?|recipes?|cook\w*|food|hotels?|"
++    r"movies?|films?|songs?|music|football|soccer|basketball|tennis|stocks?|bitcoin|crypto|poems?|"
++    r"capital of)\b")
++
++PREDICTION = re.compile(r"\b(predict\w*|chances?|odds|likely|likelihood|probability)\b")
++# "Will / could / would ... podium" is a prediction too, unless the race is already over ("Could you tell me
++# who was on the podium ...").
++MODAL_PODIUM = re.compile(r"\b(will|could|would)\b.*\b(podium|top three|top 3)\b")
++PAST = re.compile(r"\b(was|were|did|had)\b")
++
++# Rules 4-7: (intent, words).
++TOPIC_RULES = [
++    ("head_to_head", re.compile(
++        r"\b(vs|versus|compare\w*|comparison|head to head|ahead|against|beat|beats|teammates?|"
++        r"out ?qualif\w*)\b")),
++    ("pit_stops", re.compile(r"\b(pit|pits|pitstops?|stops?)\b")),
++    ("qualifying_grid", re.compile(r"\b(poles?|qualif\w*|grid|front row|q1|q2|q3|places gained)\b")),
++    ("retirements", re.compile(
++        r"\b(retir\w*|dnfs?|did not finish|didn t finish|fail\w* to finish|mechanical|"
++        r"failures?|crash\w*|accidents?)\b")),
++]
++
++RESULT_WORDS = re.compile(
++    r"\b(who won|won|winner|winners|win|podium|top 10|top ten|top 3|top three|fastest lap|finished|results?)\b")
++GRAND_PRIX = re.compile(r"\b(grand prix|gp)\b")
++CIRCUIT_WORDS = re.compile(
++    r"\b(where is|where s|located|location|held|hosted|hosts?|won the most|most wins|first race|last race|"
++    r"first grand prix|last grand prix|first held|last held)\b")
++SEASON_WORDS = re.compile(
++    r"\b(champions?|championship|title|points leader|led the championship|how many races|races were held|"
++    r"changed teams|switched teams|moved teams|different winners|different drivers|seasons?|calendar)\b")
++RECORD_WORDS = re.compile(
++    r"\b(wins?|won|victories|podiums?|points?|starts?|started|races?|average|finish\w*|reliab\w*|career|"
++    r"records?|scored?|scoring|perform\w*|results?|best|worst)\b")
++PRONOUNS = re.compile(r"\b(he|him|his|she|her|they|them|their|it|its)\b")
++# "he" or "she" can only be a driver, so "How many points did he score in 2019?" is a driver's record.
++DRIVER_PRONOUNS = re.compile(r"\b(he|him|his|she|her)\b")
++F1_WORDS = re.compile(
++    r"\b(f1|formula|races?|racing|drivers?|teams?|constructors?|circuits?|tracks?|grand prix|grands prix|gp|"
++    r"championship|season|laps?|pit|podium|pole|qualifying)\b")
++
++# Rule 12: a follow-up starts with one of these cues and is at most FOLLOW_UP_WORDS long ("And in 2020?",
++# "What about Norris?"), or is only a name or a year of at most BARE_FOLLOW_UP_WORDS ("Hamilton?", "2021?").
++# Without the cue, a short message like "How did Verstappen do in 2023?" is a new question.
++FOLLOW_UP_CUE = re.compile(r"^(and|what about|how about|what of|same for|same|now|also|then|instead)\b")
++FOLLOW_UP_WORDS = 6
++BARE_FOLLOW_UP_WORDS = 3
++
++
++def answer(intent, rule, match_text):
++    return {"intent": intent, "method": "rules", "raw": rule + ": " + match_text}
++
++
++def classify_rules(message, tables=None):
++    """The intent of `message` by the ordered rules above (see the top of the file for the output)."""
++    if tables is None:
++        tables = get_tables()
++    text = normalise(message)
++
++    # 1. Nothing to read ("2021?" has a digit, so it goes on to rule 12).
++    if text == "":
++        return answer("unsure", "rule 1 empty", "")
++
++    # 2. A season after the data ends, or something the graph does not hold.
++    for year in re.findall(YEAR, text):
++        if int(year) > 2024:
++            return answer("out_of_scope", "rule 2 year after 2024", year)
++    match = OUT_OF_SCOPE.search(text)
++    if match:
++        return answer("out_of_scope", "rule 2 not in the graph", match.group(0))
++
++    # 3. A prediction.
++    match = PREDICTION.search(text) or (MODAL_PODIUM.search(text) if not PAST.search(text) else None)
++    if match:
++        return answer("podium_prediction", "rule 3 prediction", match.group(0))
++
++    # 4-7. Topics with their own words.
++    for number, (intent, pattern) in enumerate(TOPIC_RULES, start=4):
++        match = pattern.search(text)
++        if match:
++            return answer(intent, "rule " + str(number) + " " + intent, match.group(0))
++
++    kinds = mentions(message, tables)
++
++    # 8. A result word and a race (a Grand Prix, or a circuit and a year).
++    match = RESULT_WORDS.search(text)
++    names_a_race = "race" in kinds or ("circuit" in kinds and "year" in kinds) or GRAND_PRIX.search(text)
++    if match and names_a_race:
++        return answer("race_result", "rule 8 race_result", match.group(0))
++
++    # 9. A fact about a circuit.
++    match = CIRCUIT_WORDS.search(text)
++    if match and "circuit" in kinds:
++        return answer("circuit_info", "rule 9 circuit_info", match.group(0))
++
++    # 10. A whole season, when no driver or team is named.
++    match = SEASON_WORDS.search(text)
++    if match and "driver" not in kinds and "team" not in kinds:
++        return answer("season_history", "rule 10 season_history", match.group(0))
++
++    # 11. A driver's or a team's record (a record word with no one named goes on to rules 12-13).
++    match = RECORD_WORDS.search(text)
++    if match and ("driver" in kinds or DRIVER_PRONOUNS.search(text)):
++        return answer("driver_performance", "rule 11 driver record", match.group(0))
++    if match and "team" in kinds:
++        return answer("constructor_performance", "rule 11 team record", match.group(0))
++
++    # 12. A short follow-up: "And in 2020?", "What about Norris?", "What about him?", "2021?".
++    pronoun = PRONOUNS.search(text)
++    words = len(text.split())
++    cued = FOLLOW_UP_CUE.search(text) and words <= FOLLOW_UP_WORDS
++    if (cued or words <= BARE_FOLLOW_UP_WORDS) and (len(kinds) > 0 or pronoun):
++        return answer("none", "rule 12 follow-up", ", ".join(sorted(kinds)) or pronoun.group(0))
++
++    # 13. Anything else.
++    match = F1_WORDS.search(text)
++    if len(kinds) > 0 or match:
++        return answer("unsure", "rule 13 about F1 but unclear", ", ".join(sorted(kinds)) or match.group(0))
++    return answer("out_of_scope", "rule 13 not about F1", "")
+diff --git a/tests/test_nlu_entities.py b/tests/test_nlu_entities.py
+new file mode 100644
+index 0000000..d7f6151
+--- /dev/null
++++ b/tests/test_nlu_entities.py
+@@ -0,0 +1,298 @@
++"""Checks on entity extraction (brief 1.b): years and ranges, then extract_entities on a small hand-made
++copy of the graph's tables. Only the last test needs Neo4j (it skips when Neo4j is down)."""
++import pytest
++
++from nlu.entities import still_missing, extract_entities, extract_years, mentions
++from retrieval.retrieve import is_reachable
++
++
++@pytest.mark.parametrize("text, expected", [
++    # A range, written five ways.
++    ("How reliable was Williams between 2014 and 2021?", {"year_from": 2014, "year_to": 2021}),
++    ("Ferrari's wins from 2014 to 2021", {"year_from": 2014, "year_to": 2021}),
++    ("Hamilton's podiums 2014-2021", {"year_from": 2014, "year_to": 2021}),
++    ("Hamilton's podiums 2014–2021", {"year_from": 2014, "year_to": 2021}),
++    ("Points 2014 to 2021", {"year_from": 2014, "year_to": 2021}),
++    # One end only.
++    ("How many wins did Hamilton have at Silverstone before 2020?", {"year_to": 2019}),
++    ("Norris's points until 2020", {"year_to": 2020}),
++    ("Norris's points up to 2020", {"year_to": 2020}),
++    ("Norris's points through 2020", {"year_to": 2020}),
++    ("How many podiums has McLaren had since 2016?", {"year_from": 2016}),
++    ("Alonso's starts from 2016", {"year_from": 2016}),
++    ("Wins after 2015", {"year_from": 2016}),
++    # Two separate years, and a single season.
++    ("How did Red Bull do in 2021, and in 2019?", {"year_from": 2019, "year_to": 2021}),
++    ("How many points did Ferrari score in 2019?", {"season": 2019}),
++])
++def test_year_rules(text, expected):
++    result = extract_years(text)
++    years = {key: value for key, value in result.items() if key != "consumed"}
++    assert years == expected
++
++
++def test_consumed_lists_the_matched_years():
++    # So Task 4 does not read a race's year a second time.
++    assert extract_years("between 2014 and 2021")["consumed"] == ["2014", "2021"]
++    assert extract_years("Who won the 2019 German Grand Prix?")["consumed"] == ["2019"]
++
++
++def test_no_year():
++    assert extract_years("Who has won the most races at Monza?") == {"consumed": []}
++
++
++def test_follow_up_year_only():
++    assert extract_years("2021?") == {"season": 2021, "consumed": ["2021"]}
++
++
++def test_numbers_that_are_not_years():
++    # Lap 30, P5 and a 3-digit or 5-digit number are not years.
++    assert extract_years("What was Norris's time on lap 30 from P5?") == {"consumed": []}
++    assert extract_years("Car 1999 and 20210") == {"season": 1999, "consumed": ["1999"]}
++
++
++# ---------------------------------------------------------------------------------------------------------
++# extract_entities, on a small hand-made copy of the graph's tables (real ids, names and years).
++# It holds every name in the INTENTS examples, so tests/test_nlu_rule_classifier.py reuses it.
++
++def driver(id, forename, surname, first, last):
++    return {"id": id, "name": forename + " " + surname, "forename": forename, "surname": surname,
++            "first": first, "last": last}
++
++
++TABLES = {
++    "drivers": [
++        driver(1, "Lewis", "Hamilton", 2007, 2024), driver(708, "Duncan", "Hamilton", 1951, 1953),
++        driver(23, "Ralf", "Schumacher", 1997, 2007), driver(30, "Michael", "Schumacher", 1991, 2012),
++        driver(854, "Mick", "Schumacher", 2021, 2022),
++        driver(50, "Jos", "Verstappen", 1994, 2003), driver(830, "Max", "Verstappen", 2015, 2024),
++        driver(846, "Lando", "Norris", 2019, 2024), driver(817, "Daniel", "Ricciardo", 2011, 2024),
++        driver(815, "Sergio", "Pérez", 2011, 2024), driver(310, "Paddy", "Driver", 1963, 1974),
++        driver(4, "Fernando", "Alonso", 2001, 2024), driver(822, "Valtteri", "Bottas", 2013, 2024),
++        driver(844, "Charles", "Leclerc", 2018, 2024), driver(832, "Carlos", "Sainz", 2015, 2024),
++        driver(847, "George", "Russell", 2019, 2024), driver(849, "Nicholas", "Latifi", 2020, 2022),
++        driver(857, "Oscar", "Piastri", 2023, 2024),
++        driver(117, "Alain", "Prost", 1980, 1993), driver(360, "Bruce", "McLaren", 1958, 1970),
++    ],
++    "constructors": [
++        {"id": 1, "name": "McLaren", "ref": "mclaren"}, {"id": 6, "name": "Ferrari", "ref": "ferrari"},
++        {"id": 9, "name": "Red Bull", "ref": "red_bull"}, {"id": 131, "name": "Mercedes", "ref": "mercedes"},
++        {"id": 214, "name": "Alpine F1 Team", "ref": "alpine"}, {"id": 3, "name": "Williams", "ref": "williams"},
++        {"id": 210, "name": "Haas F1 Team", "ref": "haas"},
++        {"id": 20, "name": "Prost", "ref": "prost"},
++    ],
++    "circuits": [
++        {"id": 6, "name": "Circuit de Monaco", "city": "Monte-Carlo", "country": "Monaco", "ref": "monaco"},
++        {"id": 9, "name": "Silverstone Circuit", "city": "Silverstone", "country": "UK", "ref": "silverstone"},
++        {"id": 10, "name": "Hockenheimring", "city": "Hockenheim", "country": "Germany", "ref": "hockenheimring"},
++        {"id": 14, "name": "Autodromo Nazionale di Monza", "city": "Monza", "country": "Italy", "ref": "monza"},
++        {"id": 18, "name": "Autódromo José Carlos Pace", "city": "São Paulo", "country": "Brazil",
++         "ref": "interlagos"},
++        {"id": 70, "name": "Red Bull Ring", "city": "Spielberg", "country": "Austria", "ref": "red_bull_ring"},
++        {"id": 79, "name": "Miami International Autodrome", "city": "Miami", "country": "USA", "ref": "miami"},
++        {"id": 22, "name": "Suzuka Circuit", "city": "Suzuka", "country": "Japan", "ref": "suzuka"},
++        {"id": 24, "name": "Yas Marina Circuit", "city": "Abu Dhabi", "country": "UAE", "ref": "yas_marina"},
++        {"id": 39, "name": "Circuit Park Zandvoort", "city": "Zandvoort", "country": "Netherlands",
++         "ref": "zandvoort"},
++        {"id": 78, "name": "Losail International Circuit", "city": "Al Daayen", "country": "Qatar",
++         "ref": "losail"},
++    ],
++    "races": [
++        {"id": 1020, "name": "German Grand Prix", "year": 2019, "circuit_id": 10},
++        {"id": 1031, "name": "Austrian Grand Prix", "year": 2020, "circuit_id": 70},
++        {"id": 1032, "name": "Styrian Grand Prix", "year": 2020, "circuit_id": 70},
++        {"id": 1126, "name": "Miami Grand Prix", "year": 2024, "circuit_id": 79},
++        {"id": 1128, "name": "Monaco Grand Prix", "year": 2024, "circuit_id": 6},
++        {"id": 1038, "name": "Italian Grand Prix", "year": 2020, "circuit_id": 14},
++        {"id": 1061, "name": "British Grand Prix", "year": 2021, "circuit_id": 9},
++        {"id": 1065, "name": "Italian Grand Prix", "year": 2021, "circuit_id": 14},
++        {"id": 1073, "name": "Abu Dhabi Grand Prix", "year": 2021, "circuit_id": 24},
++        {"id": 1088, "name": "Dutch Grand Prix", "year": 2022, "circuit_id": 39},
++        {"id": 1104, "name": "Monaco Grand Prix", "year": 2023, "circuit_id": 6},
++        {"id": 1114, "name": "Japanese Grand Prix", "year": 2023, "circuit_id": 22},
++        {"id": 1115, "name": "Qatar Grand Prix", "year": 2023, "circuit_id": 78},
++        {"id": 1132, "name": "British Grand Prix", "year": 2024, "circuit_id": 9},
++        {"id": 1136, "name": "Italian Grand Prix", "year": 2024, "circuit_id": 14},
++    ],
++}
++
++
++def extract(message, intent="driver_performance"):
++    return extract_entities(message, intent, TABLES)
++
++
++def candidate_ids(item):
++    return {candidate["id"] for candidate in item["candidates"]}
++
++
++def test_brief_example():
++    result = extract("How many wins did Hamilton have at Silverstone before 2020?")
++    assert result["circuit"] == {"id": 9, "name": "Silverstone Circuit"}
++    assert result["year_to"] == 2019
++    assert "drivers" not in result
++    assert result["ambiguous"][0]["text"] == "Hamilton"
++    assert candidate_ids(result["ambiguous"][0]) == {1, 708}
++    assert {"id": 1, "name": "Lewis Hamilton", "years": "2007-2024"} in result["ambiguous"][0]["candidates"]
++    assert result["missing"] == []
++
++
++def test_schumacher_three_candidates():
++    result = extract("How many wins did Schumacher have?")
++    assert "drivers" not in result
++    assert len(result["ambiguous"]) == 1
++    assert candidate_ids(result["ambiguous"][0]) == {23, 30, 854}
++
++
++def test_schumacher_in_2021_is_mick():
++    result = extract("How many points did Schumacher score in 2021?")
++    assert result["drivers"][0]["id"] == 854
++    assert result["ambiguous"] == []
++
++
++def test_follow_up_season_only():
++    result = extract("And in 2020?", "none")
++    assert set(result) == {"season", "missing", "ambiguous"}
++    assert result["season"] == 2020
++
++
++def test_follow_up_driver_only():
++    result = extract("What about Norris?", "none")
++    assert set(result) == {"drivers", "missing", "ambiguous"}
++    assert result["drivers"] == [{"id": 846, "name": "Lando Norris"}]
++
++
++def test_pronoun_fills_nothing():
++    result = extract("How many points did he score in 2019?")
++    assert "drivers" not in result
++    assert result["season"] == 2019
++    assert result["missing"] == ["driver"]  # Member 4 fills it from the cache
++
++
++def test_head_to_head_two_drivers_in_order():
++    result = extract("Who finished ahead more often, Norris or Ricciardo at McLaren?", "head_to_head")
++    assert [d["id"] for d in result["drivers"]] == [846, 817]
++    assert result["constructor"] == {"id": 1, "name": "McLaren"}
++    assert result["missing"] == []
++
++
++@pytest.mark.parametrize("message", [
++    "Who won the 2019 German Grand Prix?",
++    "Who won the German GP 2019?",
++    "Who won the German Grand Prix in 2019?",
++])
++def test_race_by_name_and_year(message):
++    result = extract(message, "race_result")
++    assert result["race"] == {"id": 1020, "name": "German Grand Prix", "year": 2019}
++    assert "season" not in result  # the race's year is not read a second time
++    assert result["missing"] == []
++
++
++def test_gp_city_not_a_circuit():
++    result = extract("Predict Norris at the 2024 Miami Grand Prix.", "podium_prediction")
++    assert result["race"]["id"] == 1126
++    assert "circuit" not in result
++
++
++def test_team_alias():
++    assert extract("How many wins did redbull get?", "constructor_performance")["constructor"]["id"] == 9
++    assert extract("Points for Mercedes AMG in 2019", "constructor_performance")["constructor"]["id"] == 131
++
++
++def test_circuit_by_city_and_alias():
++    assert extract("Races held in Sao Paulo", "circuit_info")["circuit"]["id"] == 18
++    assert extract("Where is Interlagos?", "circuit_info")["circuit"]["id"] == 18
++
++
++def test_circuit_plus_year_becomes_race_for_prediction():
++    result = extract("Predict Norris at Miami in 2024", "podium_prediction")
++    assert result["race"] == {"id": 1126, "name": "Miami Grand Prix", "year": 2024}
++    assert result["drivers"] == [{"id": 846, "name": "Lando Norris"}]
++    assert result["missing"] == []
++
++
++def test_circuit_plus_year_stays_for_driver_questions():
++    # driver_performance does not need a race, so the circuit and the season are kept as they are.
++    result = extract("How many points did Norris score at Miami in 2024?")
++    assert result["circuit"]["id"] == 79 and result["season"] == 2024 and "race" not in result
++
++
++def test_missing_entities():
++    assert extract("Who won?", "race_result")["missing"] == ["race"]
++    assert extract("Who got pole?", "qualifying_grid")["missing"] == ["race or driver"]
++    assert extract("Was Norris faster?", "head_to_head")["missing"] == ["second driver"]
++    assert extract("Which drivers changed teams since 2016?", "season_history")["missing"] == ["season"]
++
++
++def test_common_word_surnames_need_full_name():
++    result = extract("Which driver won the most races at Monza?", "circuit_info")
++    assert "drivers" not in result and result["ambiguous"] == []
++    assert extract("How many races did Paddy Driver start?")["drivers"][0]["id"] == 310
++
++
++@pytest.mark.parametrize("message", ["perez points", "PÉREZ points", "Pérez's points", "Checo's points"])
++def test_driver_accent_and_possessive(message):
++    assert extract(message)["drivers"] == [{"id": 815, "name": "Sergio Pérez"}]
++
++
++def test_two_races_at_one_circuit_in_a_year_is_ambiguous():
++    result = extract("Predict Verstappen at the Red Bull Ring in 2020", "podium_prediction")
++    assert result["drivers"] == [{"id": 830, "name": "Max Verstappen"}]  # Jos stopped racing in 2003
++    assert "race" not in result and "constructor" not in result  # "Red Bull Ring" is not the team
++    assert len(result["ambiguous"]) == 1
++    assert candidate_ids(result["ambiguous"][0]) == {1031, 1032}
++    assert result["missing"] == []
++
++
++def test_race_in_a_year_without_data():
++    result = extract("Who won the 2025 Monaco Grand Prix?", "race_result")
++    assert "race" not in result
++    assert result["season"] == 2025
++    assert result["missing"] == ["race"]
++
++
++@pytest.mark.parametrize("message", ["", "   ", "?"])
++def test_empty_message(message):
++    assert extract(message) == {"missing": ["driver"], "ambiguous": []}
++    assert extract(message, "none") == {"missing": [], "ambiguous": []}
++
++
++def test_mentions():
++    assert mentions("Who won the 2019 German Grand Prix?", TABLES) == {"race"}
++    assert mentions("How many wins did Hamilton have at Silverstone before 2020?", TABLES) == \
++        {"driver", "circuit", "year"}
++    assert mentions("How many points did Ferrari score?", TABLES) == {"team"}
++    assert mentions("What is the best pizza place in Cairo?", TABLES) == set()
++
++
++@pytest.mark.skipif(not is_reachable(), reason="Neo4j is not reachable with config.txt")
++def test_live_brief_example():
++    result = extract_entities("How many wins did Hamilton have at Silverstone before 2020?", "driver_performance")
++    assert result["circuit"] == {"id": 9, "name": "Silverstone Circuit"}
++    assert result["year_to"] == 2019
++    assert candidate_ids(result["ambiguous"][0]) == {1, 708}
++    assert result["missing"] == []
++
++
++def test_surname_that_is_a_team_name_is_the_driver_when_a_driver_is_needed():
++    # Review: "Prost" is also a team; a driver question that names no other driver means Alain Prost.
++    result = extract("How many wins did Prost have in 1989?")
++    assert result["drivers"] == [{"id": 117, "name": "Alain Prost"}]
++    assert "constructor" not in result
++    assert extract("How reliable was Prost?", "constructor_performance")["constructor"]["id"] == 20
++
++
++def test_team_name_stays_a_team_when_the_drivers_are_already_named():
++    # McLaren is also Bruce McLaren's surname, but the two drivers here are named, so McLaren is the team.
++    result = extract("Who finished ahead more often, Norris or Ricciardo at McLaren?", "head_to_head")
++    assert [d["id"] for d in result["drivers"]] == [846, 817]
++    assert result["constructor"] == {"id": 1, "name": "McLaren"}
++
++
++def test_still_missing_is_computed_on_the_merged_entities():
++    # "And in 2020?" alone lacks a driver; after the app merges the cached driver, nothing is missing.
++    follow_up = extract("And in 2020?")
++    assert follow_up["missing"] == ["driver"]
++    merged = {"drivers": [{"id": 846, "name": "Lando Norris"}], **follow_up}
++    assert still_missing(merged, "driver_performance") == []
++    assert still_missing({"season": 2020}, "driver_performance") == ["driver"]
++    assert still_missing({"drivers": [{"id": 846, "name": "Lando Norris"}]}, "head_to_head") == ["second driver"]
+diff --git a/tests/test_nlu_intent_eval.py b/tests/test_nlu_intent_eval.py
+new file mode 100644
+index 0000000..98ae344
+--- /dev/null
++++ b/tests/test_nlu_intent_eval.py
+@@ -0,0 +1,87 @@
++"""Checks on the intent evaluation (brief 1.a): accuracy, the confusion matrix and the reply cache.
++Fake classifiers and fake calls only: no API key and no Neo4j needed."""
++import pytest
++
++import nlu.names as names
++from eval.intent_eval import MATRIX_LABELS, accuracy, cached_llm, confusion, held_out_rows, summarise
++from test_nlu_entities import TABLES
++
++
++@pytest.fixture(autouse=True)
++def small_tables(monkeypatch):
++    monkeypatch.setattr(names, "TABLES", TABLES)  # a fallback would run the rules on these, not on Neo4j
++
++
++def test_accuracy_counts_unsure_as_wrong():
++    gold = ["race_result", "pit_stops", "head_to_head", "circuit_info"]
++    predicted = ["race_result", "unsure", "head_to_head", "none"]
++    assert accuracy(gold, predicted) == 0.5
++
++
++def test_confusion_shape_and_sum():
++    gold = ["race_result", "pit_stops", "pit_stops"]
++    predicted = ["race_result", "unsure", "pit_stops"]
++    matrix = confusion(gold, predicted, MATRIX_LABELS)
++    assert len(MATRIX_LABELS) == 13 and MATRIX_LABELS[-2:] == ["none", "unsure"]
++    assert len(matrix) == 13 and all(len(row) == 13 for row in matrix)
++    assert sum(sum(row) for row in matrix) == 3
++    pit = MATRIX_LABELS.index("pit_stops")
++    assert matrix[pit][MATRIX_LABELS.index("unsure")] == 1  # row = gold, column = predicted
++    assert matrix[pit][pit] == 1
++
++
++def test_cache_hit_makes_no_call(tmp_path):
++    calls = []
++
++    def answering_call(prompt, model):
++        calls.append(prompt)
++        return {"text": "race_result", "input_tokens": 0, "output_tokens": 0}
++
++    def failing_call(prompt, model):
++        raise AssertionError("the cache should have answered")
++
++    first = cached_llm("Who won the 2019 German Grand Prix?", cache_dir=str(tmp_path), call=answering_call)
++    second = cached_llm("Who won the 2019 German Grand Prix?", cache_dir=str(tmp_path), call=failing_call)
++    assert len(calls) == 1
++    assert first["intent"] == second["intent"] == "race_result"
++    assert second["method"] == "llm"
++
++
++def test_rate_limit_waits_and_retries_once(tmp_path):
++    attempts = []
++    waits = []
++
++    def limited_once(prompt, model):
++        attempts.append(1)
++        if len(attempts) == 1:
++            raise RateLimited("429")
++        return {"text": "pit_stops", "input_tokens": 0, "output_tokens": 0}
++
++    result = cached_llm("How many stops did Mercedes make in 2021?", cache_dir=str(tmp_path), call=limited_once,
++                        sleep=waits.append, rate_limit_errors=(RateLimited,))
++    assert result["intent"] == "pit_stops"
++    assert len(attempts) == 2
++    assert 60 in waits
++
++
++class RateLimited(Exception):
++    pass
++
++
++def test_held_out_rows_come_from_member_2s_qa_set():
++    # Member 2's questions were written separately, so they check the classifiers on wording never tuned for.
++    rows = held_out_rows()
++    assert len(rows) == 50
++    assert all(row["kind"] not in ("follow_up", "empty") for row in rows)  # those need the previous turn
++    assert all(row["intent"] == "out_of_scope" for row in rows if row["kind"] == "out_of_scope")
++    assert {"id", "question", "intent", "kind"} <= set(rows[0])
++
++
++def test_summary_counts_fallbacks_and_survives_no_llm_answers():
++    # Review: a run where every call fell back must not crash, and must say how many answers were the rules'.
++    predictions = [{"gold": "race_result", "rules": "race_result", "llm": "race_result",
++                    "llm_method": "rules_fallback", "rules_latency_s": 0.01, "llm_latency_s": ""}] * 3
++    row = summarise(predictions, "llm")
++    assert row["fallbacks"] == 3
++    assert row["mean_latency_s"] == ""
++    assert summarise(predictions, "rules")["fallbacks"] == 0
+diff --git a/tests/test_nlu_intent_set.py b/tests/test_nlu_intent_set.py
+new file mode 100644
+index 0000000..e0824a4
+--- /dev/null
++++ b/tests/test_nlu_intent_set.py
+@@ -0,0 +1,75 @@
++"""Checks on the labelled intent set (brief 1.a): eval/intent_test_set.csv, the questions both classifiers
++are measured on. It must be balanced and must not repeat the examples the classifiers were built from."""
++import csv
++import os
++from collections import Counter
++
++from nlu.intents import INTENTS, LABELS
++from nlu.names import normalise
++
++SET_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "eval", "intent_test_set.csv")
++KINDS = {"normal", "paraphrase", "oos_non_f1", "oos_missing_data"}
++
++
++def read_set():
++    with open(SET_PATH, encoding="utf-8") as f:
++        return list(csv.DictReader(f))
++
++
++def test_counts():
++    rows = read_set()
++    assert len(rows) == 66
++    counts = Counter(row["intent"] for row in rows)
++    print("\nquestions per intent:", dict(counts))
++    assert set(counts) == set(LABELS)
++    for label in LABELS:
++        assert counts[label] == 6, label
++    for row in rows:
++        assert set(row) == {"id", "question", "intent", "kind"}
++        assert row["kind"] in KINDS, row["id"]
++        assert row["question"].strip() != "", row["id"]
++
++
++def test_out_of_scope_kinds():
++    # 3 questions that are not about F1, and 3 about F1 data the graph does not hold.
++    kinds = Counter(row["kind"] for row in read_set() if row["intent"] == "out_of_scope")
++    assert kinds == {"oos_non_f1": 3, "oos_missing_data": 3}
++    for row in read_set():
++        if row["intent"] != "out_of_scope":
++            assert row["kind"] in {"normal", "paraphrase"}, row["id"]
++
++
++def test_no_overlap_with_examples():
++    examples = [normalise(example) for label in LABELS for example in INTENTS[label]["examples"]]
++    for row in read_set():
++        question = normalise(row["question"])
++        for example in examples:
++            assert example not in question and question not in example, (row["id"], example)
++
++
++def word_overlap(a, b):
++    """Shared words over all words (Jaccard) of two normalised questions."""
++    a, b = set(normalise(a).split()), set(normalise(b).split())
++    return len(a & b) / len(a | b)
++
++
++def test_questions_are_phrased_differently_from_the_examples():
++    # Brief 1.a: "Phrase them differently from the examples used to build the classifiers." A question that
++    # only swaps the names in its own intent's example ("Who won the 2008 Brazilian Grand Prix?") shares half
++    # its words. (Resembling another intent's example is allowed: it makes the question harder, not easier.)
++    too_close = []
++    for row in read_set():
++        for example in INTENTS.get(row["intent"], {}).get("examples", []):
++            if word_overlap(row["question"], example) >= 0.5:
++                too_close.append((row["id"], round(word_overlap(row["question"], example), 2), example))
++    assert too_close == []
++
++
++def test_questions_are_different():
++    questions = [normalise(row["question"]) for row in read_set()]
++    assert len(set(questions)) == len(questions)
++
++
++def test_ids_unique():
++    ids = [row["id"] for row in read_set()]
++    assert len(set(ids)) == len(ids)
+diff --git a/tests/test_nlu_intents.py b/tests/test_nlu_intents.py
+new file mode 100644
+index 0000000..6cce24d
+--- /dev/null
++++ b/tests/test_nlu_intents.py
+@@ -0,0 +1,43 @@
++"""Checks on the intent list (brief 1.a): the labels, their descriptions, examples and needed entities.
++
++The labels must be exactly Member 2's question types plus out_of_scope and podium_prediction, because the
++classifier's label is the key retrieve() looks the templates up by. No Neo4j needed.
++"""
++from nlu.intents import INTENTS, LABELS
++from retrieval.templates import INTENT_TEMPLATES
++
++SLOTS = ["driver", "second driver", "team", "circuit", "race", "season"]
++
++
++def test_labels_match_retrieval():
++    # Every retrieval label has templates, and only the two extra intents have none.
++    assert set(LABELS) - {"out_of_scope", "podium_prediction"} == set(INTENT_TEMPLATES)
++    assert len(LABELS) == 11
++
++
++def test_every_intent_has_description_examples_needs():
++    for label in LABELS:
++        intent = INTENTS[label]
++        assert intent["description"].strip() != "", label
++        assert 4 <= len(intent["examples"]) <= 5, label
++        for alternative in intent["needs"]:
++            for slot in alternative:
++                assert slot in SLOTS, (label, slot)
++
++
++def test_needs_follow_member_2():
++    # The entities each intent needs, as Member 2's templates require them (hand-over note).
++    assert INTENTS["qualifying_grid"]["needs"] == [["race"], ["driver"]]
++    assert INTENTS["pit_stops"]["needs"] == [["race"], ["team"]]
++    assert INTENTS["head_to_head"]["needs"] == [["driver", "second driver"]]
++    assert INTENTS["podium_prediction"]["needs"] == [["driver", "race"]]
++    assert INTENTS["out_of_scope"]["needs"] == []
++
++
++def test_examples_are_unique():
++    # An example listed under two labels would teach both classifiers two answers for one question.
++    seen = {}
++    for label in LABELS:
++        for example in INTENTS[label]["examples"]:
++            assert example not in seen, (example, seen.get(example), label)
++            seen[example] = label
+diff --git a/tests/test_nlu_llm_classifier.py b/tests/test_nlu_llm_classifier.py
+new file mode 100644
+index 0000000..4ceb925
+--- /dev/null
++++ b/tests/test_nlu_llm_classifier.py
+@@ -0,0 +1,127 @@
++"""Checks on the LLM intent classifier (brief 1.a, the second classifier) and on classify(), the one entry
++point the app calls. The model is replaced by fake `call` functions, so no API key is needed; the last test
++calls Groq for real and skips when config.txt has no key."""
++import pytest
++
++import nlu.classify as classify_module
++import nlu.names as names
++from nlu.classify import classify
++from nlu.intents import LABELS
++from nlu.llm_classifier import build_prompt, classify_llm, parse_label
++from nlu.rule_classifier import classify_rules
++from shared.config import has_groq_key, load_config
++from test_nlu_entities import TABLES
++
++
++def fake_call(reply):
++    def call(prompt, model):
++        return {"text": reply, "input_tokens": 700, "output_tokens": 12}
++    return call
++
++
++def failing_call(prompt, model):
++    raise TimeoutError("no answer in 20 s")
++
++
++@pytest.fixture(autouse=True)
++def small_tables(monkeypatch):
++    # The fallback runs the rule classifier, which reads the name tables: use the small copy, not Neo4j.
++    monkeypatch.setattr(names, "TABLES", TABLES)
++
++
++def test_parse_label():
++    assert parse_label(" 'Race_Result'. ") == "race_result"
++    assert parse_label("`head_to_head`") == "head_to_head"
++    assert parse_label("I think race_result") == "unsure"
++    assert parse_label("none") == "none"
++    assert parse_label("") == "unsure"
++
++
++def test_prompt_lists_every_label():
++    prompt = build_prompt("Who won the 2019 German Grand Prix?")
++    for label in LABELS + ["none", "unsure"]:
++        assert "- " + label + ":" in prompt, label
++    assert "Who won the 2019 German Grand Prix?" in prompt
++    assert prompt.endswith("Answer with exactly one label from this list and nothing else.")
++
++
++def test_llm_reply_becomes_the_intent():
++    result = classify_llm("Who won the 2019 German Grand Prix?", call=fake_call("race_result"))
++    assert result["intent"] == "race_result"
++    assert result["method"] == "llm"
++    assert result["raw"] == "race_result"
++    assert result["input_tokens"] == 700 and result["output_tokens"] == 12
++    assert result["latency_s"] >= 0
++
++
++def test_off_list_reply_is_unsure():
++    result = classify_llm("Who won the 2019 German Grand Prix?", call=fake_call("the race winner question"))
++    assert result["intent"] == "unsure"
++    assert result["raw"] == "the race winner question"  # kept for the error analysis
++
++
++def test_failure_falls_back_to_rules():
++    message = "How many points did Ferrari score in 2019?"
++    result = classify_llm(message, call=failing_call)
++    assert result["method"] == "rules_fallback"
++    assert result["intent"] == classify_rules(message, TABLES)["intent"] == "constructor_performance"
++    assert result["raw"] == "TimeoutError"
++
++
++def test_classify_uses_deployed(monkeypatch):
++    monkeypatch.setattr(classify_module, "classify_llm", lambda message: {"intent": "race_result", "method": "llm"})
++    monkeypatch.setattr(classify_module, "DEPLOYED", "llm")
++    assert classify("Who won the 2019 German Grand Prix?")["method"] == "llm"
++    monkeypatch.setattr(classify_module, "DEPLOYED", "rules")
++    assert classify("Who won the 2019 German Grand Prix?")["method"] == "rules"
++
++
++@pytest.mark.skipif(not has_groq_key(load_config()), reason="no Groq key in config.txt")
++def test_live_brief_examples(capsys):
++    questions = {
++        "How many wins did Hamilton have at Silverstone before 2020?": "driver_performance",
++        "Who won the 2019 German Grand Prix?": "race_result",
++        "How reliable was Williams between 2014 and 2021?": "constructor_performance",
++        "Where is the Suzuka circuit located?": "circuit_info",
++        "What is the best pizza place in Cairo?": "out_of_scope",
++    }
++    for question, label in questions.items():
++        result = classify_llm(question)
++        with capsys.disabled():
++            print("\n", result["intent"], result["method"], result["latency_s"], "s |", question)
++        assert result["method"] == "llm"  # a fallback here means the key or the call is broken
++        assert result["intent"] == label
++
++
++def test_prompt_says_the_question_decides_not_the_names():
++    # Task 9: on both the labelled set and Member 2's QA questions the model picked driver_performance for
++    # poles, teammate comparisons and circuit records whenever a driver was named, and race_result for sprints.
++    prompt = build_prompt("How many poles did Max Verstappen take in 2023?")
++    assert "what is asked, not by which names appear" in prompt
++    assert "sprint" in prompt.split("Message:")[0].split("Labels:")[0]  # a rule stated before the label list
++
++
++def test_fallback_never_raises(monkeypatch):
++    # Review: when Groq fails and the rules cannot load the name tables (Neo4j down), answer "unsure".
++    import nlu.llm_classifier as llm_module
++
++    def tables_down(message):
++        raise ConnectionError("Neo4j is not reachable")
++
++    monkeypatch.setattr(llm_module, "classify_rules", tables_down)
++    result = classify_llm("How many points did Ferrari score in 2019?", call=failing_call)
++    assert result["intent"] == "unsure"
++    assert result["method"] == "rules_fallback"
++    assert "TimeoutError" in result["raw"] and "ConnectionError" in result["raw"]
++
++
++def test_prompt_says_a_pronoun_is_the_previous_turns_driver_or_team():
++    # The brief's follow-up "How many points did he score in 2019?" came back "unsure": the model did not know
++    # who "he" is. The prompt says so, with its own example, so the brief's sentence stays a fair test.
++    prompt = build_prompt("anything")
++    header = prompt.split("Labels:")[0]
++    assert "previous question" in header
++    # Its reasoning was "there's no previous context in this single message": say the app keeps it.
++    assert "only the latest message" in header
++    assert "How many points did he score in 2019?" not in prompt
++
+diff --git a/tests/test_nlu_names.py b/tests/test_nlu_names.py
+new file mode 100644
+index 0000000..c54e257
+--- /dev/null
++++ b/tests/test_nlu_names.py
+@@ -0,0 +1,81 @@
++"""Checks on the name tables the entity extractor matches against (brief 1.b).
++
++The first three tests use a fake `run` that returns a tiny table, so they need no Neo4j. The live tests
++check the real counts and that every alias points at an existing id; they skip when Neo4j is down.
++"""
++import pytest
++
++import nlu.names as names
++from nlu.names import (CIRCUIT_ALIASES, DRIVER_ALIASES, TEAM_ALIASES, get_tables, load_tables,
++                       normalise)
++from retrieval.retrieve import is_reachable
++
++# One row per query, chosen by a column only that query returns.
++FAKE_ROWS = {
++    "AS forename": [{"id": 815, "name": "Sergio Pérez", "forename": "Sergio", "surname": "Pérez",
++                     "first": 2011, "last": 2024}],
++    "AS circuit_id": [{"id": 1020, "name": "German Grand Prix", "year": 2019, "circuit_id": 20}],
++    "AS city": [{"id": 18, "name": "Autódromo José Carlos Pace", "city": "São Paulo", "country": "Brazil",
++                 "ref": "interlagos"}],
++    "AS ref": [{"id": 9, "name": "Red Bull", "ref": "red_bull"}],
++}
++
++
++def fake_run(cypher, params):
++    for column, rows in FAKE_ROWS.items():  # circuits also return "ref", so "AS city" is checked first
++        if column in cypher:
++            return rows
++    raise AssertionError("unexpected query: " + cypher)
++
++
++def test_normalise():
++    assert normalise("Pérez's") == "perez s"
++    assert normalise("  São-Paulo!! ") == "sao paulo"
++    assert normalise("NÜRBURGRING") == "nurburgring"
++    assert normalise("Tom Belsø") == "tom belso"  # letters NFKD does not split still become ASCII
++
++
++def test_load_tables_shapes():
++    tables = load_tables(run=fake_run)
++    assert set(tables) == {"drivers", "constructors", "circuits", "races"}
++    assert set(tables["drivers"][0]) == {"id", "name", "forename", "surname", "first", "last"}
++    assert set(tables["constructors"][0]) == {"id", "name", "ref"}
++    assert set(tables["circuits"][0]) == {"id", "name", "city", "country", "ref"}
++    assert set(tables["races"][0]) == {"id", "name", "year", "circuit_id"}
++
++
++def test_get_tables_loads_once(monkeypatch):
++    calls = []
++
++    def counting_run(cypher, params):
++        calls.append(cypher)
++        return fake_run(cypher, params)
++
++    monkeypatch.setattr(names, "TABLES", None)
++    first = get_tables(run=counting_run)
++    second = get_tables(run=counting_run)
++    assert first is second
++    assert len(calls) == 4  # four queries the first time, none the second
++
++
++live = pytest.mark.skipif(not is_reachable(), reason="Neo4j is not reachable with config.txt")
++
++
++@live
++def test_tables_counts():
++    tables = load_tables()
++    assert len(tables["drivers"]) == 861
++    assert len(tables["constructors"]) == 212
++    assert len(tables["circuits"]) == 77
++    assert len(tables["races"]) == 1125
++
++
++@live
++def test_alias_ids_exist():
++    tables = load_tables()
++    for aliases, table in [(TEAM_ALIASES, "constructors"), (CIRCUIT_ALIASES, "circuits"),
++                           (DRIVER_ALIASES, "drivers")]:
++        ids = {row["id"] for row in tables[table]}
++        for alias, alias_id in aliases.items():
++            assert alias_id in ids, (alias, alias_id)
++            assert alias == normalise(alias), alias  # stored the way messages are normalised
+diff --git a/tests/test_nlu_rule_classifier.py b/tests/test_nlu_rule_classifier.py
+new file mode 100644
+index 0000000..3e7aadb
+--- /dev/null
++++ b/tests/test_nlu_rule_classifier.py
+@@ -0,0 +1,93 @@
++"""Checks on the rule-based intent classifier (brief 1.a). No Neo4j needed: the names come from the small
++copy of the graph's tables in test_nlu_entities.py, which holds every name in the INTENTS examples."""
++import pytest
++
++from nlu.intents import INTENTS
++from nlu.rule_classifier import classify_rules
++from test_nlu_entities import TABLES
++
++EXAMPLES = [(example, label) for label in INTENTS for example in INTENTS[label]["examples"]]
++
++
++def label_of(message):
++    return classify_rules(message, TABLES)["intent"]
++
++
++@pytest.mark.parametrize("message, label", EXAMPLES)
++def test_every_example_gets_its_label(message, label):
++    assert label_of(message) == label
++
++
++def test_output_shape():
++    result = classify_rules("Who won the 2019 German Grand Prix?", TABLES)
++    assert set(result) == {"intent", "method", "raw"}
++    assert result["method"] == "rules"
++    assert result["raw"] != ""  # which rule decided, for the error analysis
++
++
++@pytest.mark.parametrize("message", ["And in 2020?", "What about Norris?", "2021?", "What about him?"])
++def test_follow_ups_are_none(message):
++    assert label_of(message) == "none"
++
++
++@pytest.mark.parametrize("message", ["What is the capital of France?", "Write me a poem about the sea",
++                                     "How do I cook pasta?"])
++def test_non_f1_is_out_of_scope(message):
++    assert label_of(message) == "out_of_scope"
++
++
++def test_predict_beats_podium():
++    assert label_of("Will Norris get a podium at the 2024 Miami GP?") == "podium_prediction"
++    assert label_of("What was the podium at the 2024 Miami GP?") == "race_result"
++
++
++def test_team_vs_driver_points():
++    assert label_of("How many points did Ferrari score in 2019?") == "constructor_performance"
++    assert label_of("How many points did Leclerc score in 2019?") == "driver_performance"
++
++
++def test_season_word_with_a_driver_is_performance():
++    # "season" alone points to season_history, but a named driver makes it his own record.
++    assert label_of("How many wins did Norris have in the 2024 season?") == "driver_performance"
++
++
++def test_grand_prix_without_a_year_is_race_result():
++    # retrieve() then asks for the year (missing "race").
++    assert label_of("Who won the German Grand Prix?") == "race_result"
++
++
++def test_year_after_2024_is_out_of_scope():
++    assert label_of("Who won the 2025 Monaco Grand Prix?") == "out_of_scope"
++
++
++@pytest.mark.parametrize("message", ["", "   ", "?"])
++def test_empty_message_is_unsure(message):
++    assert label_of(message) == "unsure"
++
++
++def test_f1_but_unclear_is_unsure():
++    assert label_of("Tell me something interesting about Ferrari and Hamilton in Formula 1 history") == "unsure"
++
++
++@pytest.mark.parametrize("message", ["How did Verstappen do in 2023?", "Which circuit is Interlagos?",
++                                     "Was Ferrari any good in 2020?"])
++def test_short_full_question_is_not_a_follow_up(message):
++    # A follow-up starts with a cue ("and", "what about") or is only a name or a year; these are new questions.
++    assert label_of(message) != "none"
++
++
++def test_past_podium_question_is_not_a_prediction():
++    # Review: "can ... podium" matched the prediction rule even for a finished race.
++    assert label_of("Can you tell me who was on the podium at the 2021 Monaco Grand Prix?") == "race_result"
++    assert label_of("Could Russell make the top three at the 2024 British Grand Prix?") == "podium_prediction"
++
++
++def test_record_question_without_a_name_is_not_a_follow_up():
++    # Review: rule 11 answered "none" (keep the last intent) for a new question that names nobody.
++    assert label_of("Who has the most wins in Formula 1 history?") == "unsure"
++
++
++def test_record_question_about_he_is_a_driver_question():
++    # The brief's own follow-up example: "he" is the cached driver, so this is a driver's record.
++    assert label_of("How many points did he score in 2019?") == "driver_performance"
++    assert label_of("What about him?") == "none"
