@@ -121,3 +121,9 @@ def test_grand_prix_named_by_its_circuit_is_supported():
     ctx = {**CTX, "entities": {"circuit": {"id": 6, "name": "Circuit de Monaco"}}}
     assert faithfulness("Charles Leclerc had 11 podiums at the Monaco Grand Prix.", ctx)["score"] == 1.0
     assert faithfulness("Charles Leclerc had 11 podiums at the British Grand Prix.", ctx)["score"] == 0.0
+
+
+def test_compound_number_words_and_plural_names():
+    assert [n[0] for n in extract_numbers("He reached Q3 twenty-three times, or twenty‑one.")] == [23.0, 21.0]
+    assert correctness("Collisions (11) and accidents (7) were the most common.", ["Collision", 11, "Accident", 7])[
+        "score"] == 1.0

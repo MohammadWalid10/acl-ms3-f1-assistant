@@ -20,7 +20,8 @@ PROVIDERS = {
 }
 PLACEHOLDERS = {GROQ_KEY_PLACEHOLDER, "your_openrouter_api_key", ""}
 
-DEFAULT_STYLE = "few"     # the app's prompt style; the evaluation runs both
+DEFAULT_STYLE = "zero"    # the app's prompt style: in the comparison few-shot added ~900 input tokens and no
+                          # accuracy (and made gpt-oss-120b ignore the context 7 times); the evaluation runs both
 DEFAULT_VERSION = "v2"    # the improved task (section 8 of the report)
 DEFAULT_MODEL = "gpt-oss-20b"  # the deployed model: the most faithful in the comparison, and prediction/explain.py's
 TEMPERATURE = 0.0

@@ -55,6 +55,12 @@ _NOT_FIGURES = re.compile(r"\bF1\b|\bFormula\s*(?:1|One)\b|\bQ[123]\b|\bTop[- ]?
                           re.IGNORECASE)
 
 
+_TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80,
+         "ninety": 90}
+_COMPOUND = re.compile(r"\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[- ‑]"
+                       r"(one|two|three|four|five|six|seven|eight|nine)\b", re.IGNORECASE)
+
+
 ORDINAL_WORDS = {w: i for i, w in enumerate(
     "first second third fourth fifth sixth seventh eighth ninth tenth".split(), 1)}
 
@@ -71,6 +77,7 @@ def extract_numbers(text: str, ordinals: bool = False) -> list[tuple[float, int,
     text = re.sub(r"\b(?:the|these|those) two\b", " ", text, flags=re.IGNORECASE)  # "the two teammates"
     text = re.sub(r"\b[PpGg](\d+)\b", r"\1", text)            # P1, G3 -> 1, 3
     text = re.sub(r"\b(\d+)(?:st|nd|rd|th)\b", r"\1", text)  # 2nd -> 2
+    text = _COMPOUND.sub(lambda m: str(_TENS[m[1].lower()] + NUMBER_WORDS[m[2].lower()]), text)  # twenty-three
     out = []
     for m in _NUM.finditer(text):
         raw = m.group(1).replace(",", "")
@@ -216,7 +223,7 @@ _MONTHS = ["january", "february", "march", "april", "may", "june", "july", "augu
 
 
 def name_found(name, answer_folded):
-    if contains_phrase(answer_folded, name):
+    if contains_phrase(answer_folded, name) or contains_phrase(answer_folded, name + "s"):  # "Accident(s)"
         return True
     m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", name.strip()[:10]) if len(name) >= 10 else None
     if m:  # an ISO date: accept "28 July 2019" and "July 28, 2019"

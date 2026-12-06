@@ -9,13 +9,14 @@ Writes, next to llm_responses.jsonl:
 """
 import argparse
 import csv
+import math
 import os
 import sys
 from collections import defaultdict
 from statistics import mean
 
-from eval.llm_eval import EVAL_DIR, RESULTS_FILE, load_records
-from llm.config import get_model
+from eval.llm_eval import EVAL_DIR, KEY_PATH, RESULTS_FILE, load_records, read_json
+from llm.config import DEFAULT_STYLE, DEFAULT_VERSION, get_model
 from llm.contract import NO_DATA_TEXT
 from llm.metrics import (causal_hints, correctness, coverage, explanation_fidelity, extract_numbers, faithfulness,
                          is_refusal, says_insufficient, unsupported_numbers)
@@ -38,12 +39,14 @@ def derivable_numbers(ctx):
     return out
 
 
-def score_qa(record):
+def score_qa(record, answer_key=None):
+    """answer_key: the current eval/llm_answer_key.json (a key fixed after the run applies without new calls)."""
     ctx, text = record["ctx"], record["answer"]
+    expected = (answer_key or {}).get(record["item_id"], record.get("expected"))
     s = {"correctness": None, "coverage": None, "faithfulness": None, "missing": "", "unsupported": "",
          "stage": ""}
     if record["outcome"] == "llm":
-        right = correctness(text, record.get("expected") or [])
+        right = correctness(text, expected or [])
         covered = coverage(text, ctx["rows"])
         faithful = faithfulness(text, ctx)
         derived_only = (bool(faithful["unsupported_numbers"]) and not faithful["unsupported_names"]
@@ -74,7 +77,10 @@ def score_explain(record):
         return {"recall_at_3": None, "precision": None, "causal_hints": "", "unsupported_numbers": ""}
     text = record["answer"]
     fidelity = explanation_fidelity(text, record["case"], k=3)
+    # The explanation task asks for rounded figures ("about 40% instead of 69%"), so a prompt figure rounded to
+    # a whole number counts as supported, and so does 3, the number of pushes listed in each direction.
     prompt_numbers = [n[0] for n in extract_numbers(record["prompt"])]
+    prompt_numbers += [float(math.floor(n + 0.5)) for n in prompt_numbers] + [3.0]  # 72.5% -> 73%
     return {"recall_at_3": fidelity["recall_at_k"], "precision": fidelity["precision"],
             "causal_hints": "; ".join(causal_hints(text)),
             "unsupported_numbers": "; ".join(map(str, unsupported_numbers(text, prompt_numbers)))}
@@ -192,10 +198,10 @@ def build_report(qa_rows, oos_rows, explain_rows):
             rows.append([model, style] + [change(v[m], w[m]) for m in rated + ["output_tokens"]])
     lines.append(md_table(["model", "style", "correctness", "faithfulness", "output tokens"], rows))
 
-    lines += ["", "## By intent (few-shot, v2)", ""]
+    lines += ["", f"## By intent (the app's prompt: {DEFAULT_STYLE}-shot, {DEFAULT_VERSION})", ""]
     by_intent = defaultdict(list)
     for r in qa_rows:
-        if r["style"] == "few" and r["prompt_version"] == "v2" and r["outcome"] == "llm":
+        if r["style"] == DEFAULT_STYLE and r["prompt_version"] == DEFAULT_VERSION and r["outcome"] == "llm":
             by_intent[(r["intent"], r["model_alias"])].append(r)
     lines.append(md_table(["intent", "model", "answers", "correctness", "faithfulness"],
                           [[i, m, len(rs), average(r["correctness"] for r in rs),
@@ -255,11 +261,12 @@ def main(argv=None):
     parser.add_argument("--results", default=os.path.join(EVAL_DIR, "results"))
     args = parser.parse_args(argv)
     records = load_records(os.path.join(args.results, RESULTS_FILE)).values()
+    answer_key = read_json(KEY_PATH)
     qa_rows, oos_rows, explain_rows = [], [], []
     for record in records:
         base = {k: record.get(k) for k in BASE}
         if record["task"] == "qa":
-            qa_rows.append({**base, **score_qa(record)})
+            qa_rows.append({**base, **score_qa(record, answer_key)})
         elif record["task"] == "oos":
             oos_rows.append({**base, **score_oos(record)})
         else:

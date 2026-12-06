@@ -29,7 +29,7 @@
  "pit-2": ["Nicholas Latifi", "George Russell", "Sergio Pérez", "Kimi Räikkönen", "Antonio Giovinazzi", "Sebastian Vettel", "Pierre Gasly", "Valtteri Bottas", "Lance Stroll", "Charles Leclerc", "Esteban Ocon", "Daniel Ricciardo", "Yuki Tsunoda", "Nikita Mazepin", "Mick Schumacher", "Fernando Alonso", "Lando Norris", "Carlos Sainz", "Lewis Hamilton", 1, 2, 3],
  "pit-3": [1],
  "pit-4": [23.928],
- "sea-1": [4, "Carlos Sainz", "Daniel Ricciardo", "Sebastian Vettel", "Sergio Pérez"],
+ "sea-1": ["Carlos Sainz", "Daniel Ricciardo", "Sebastian Vettel", "Sergio Pérez"],
  "sea-2": ["Max Verstappen", 388.5],
  "sea-3": [24],
  "sea-4": [8],

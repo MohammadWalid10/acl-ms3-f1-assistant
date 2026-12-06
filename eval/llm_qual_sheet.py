@@ -1,7 +1,7 @@
 """llm_qual_sheet.py - the qualitative sheet (brief section 6): answers for two human raters to score.
 
 The 40 items the report fixes (section 5): the first 4 `normal` questions of each of the 9 retrieval intents
-in eval/qa_test_set.csv, plus oos-1 to oos-4. Each item shows every compared model's answer (few-shot, v2,
+in eval/qa_test_set.csv, plus oos-1 to oos-4. Each item shows every compared model's answer (zero-shot, v2,
 the app's prompt). For oos-1 to oos-4 the sheet shows what each model wrote when the question reached it
 with no rows (the app itself shows the fixed refusal). After the 40 items come the 6 podium explanations
 (eval/results/explanation_cases.json), where the causal-language flag matters most.
@@ -45,7 +45,7 @@ def chosen_items(gold):
 def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--results", default=os.path.join(EVAL_DIR, "results"))
-    parser.add_argument("--style", default="few")
+    parser.add_argument("--style", default="zero")
     parser.add_argument("--version", default="v2")
     args = parser.parse_args(argv)
     records = list(load_records(os.path.join(args.results, RESULTS_FILE)).values())
