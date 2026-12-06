@@ -8,3 +8,6 @@ NEO4J_PASSWORD=your_neo4j_password
 # Optional: the database to use. Leave it out to use the server's default database.
 # NEO4J_DATABASE=neo4j
 GROQ_API_KEY=your_groq_api_key
+# Optional (Member 3's model comparison): a free OpenRouter key for two more model families.
+# Only models whose id ends in ":free" are ever called, so this key cannot be charged.
+# OPENROUTER_API_KEY=your_openrouter_api_key
