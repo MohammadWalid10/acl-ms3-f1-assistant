@@ -15,3 +15,6 @@ eval/cache/
 
 # Course file
 MS3 description.pdf
+
+# Member 3 evaluation output (offline dry runs)
+eval/results_fake/

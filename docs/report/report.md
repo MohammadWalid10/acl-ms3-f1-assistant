@@ -108,14 +108,80 @@ counted the hops by hand and wrote them in each template's `hops` field (`retrie
 labelled intent set, and which one is deployed.
 
 ## 4. LLM comparison
-*Owner: Member 3. To do:* three or more models on the same prompts and rows. Report answer correctness,
-faithfulness, out-of-scope refusal, explanation fidelity (on `eval/results/explanation_cases.json`), mean
-latency and mean input/output tokens.
+*Owner: Member 3.* Three free Groq models got the identical prompt and the identical rows: the gold rows of
+`eval/results/qa_gold.json`, so this measures the answer step alone. Each of the 41 questions with rows was
+asked in 4 prompts (zero- and few-shot, task v1 and v2): 164 answers per model. The run was on 2026-12-06,
+with 594 API calls and no API error. Full tables are in `eval/results/llm_report.md`, every prompt and
+answer in `eval/results/llm_responses.jsonl`, and the commands in the README.
+
+**Metrics** (`llm/metrics.py`):
+- **correctness:** the share of the values the question asks for that the answer states. The values
+  per question are in `eval/llm_answer_key.json`; a test checks that each one is in the gold rows.
+- **faithfulness:** 1 when the answer has no number and no F1 name missing from the context, else 0.
+- **out-of-scope refusal:** each of the 7 out-of-scope questions sent to the model with no rows, as if
+  the classifier had missed it. In the app no model is called: all 84 out-of-scope turns got the fixed
+  refusal, and all 36 empty results got "The knowledge graph has no data for that question.".
+- **explanation fidelity:** Member 2's prompt for the 6 cases of section 6.4, sent unchanged.
+  - recall@3 is the share of the 3 largest contributions the text names.
+  - precision is the share of named features that are among the listed pushes.
+  - causal counts texts the word-list hint flags.
+
+| Model (Groq, free) | Correctness: app prompt / all 4 | Faithfulness: app prompt / all 4 | Out-of-scope refused | Explanation recall@3 / precision / causal | Latency (s) | Tokens in / out |
+|---|---|---|---|---|---|---|
+| `openai/gpt-oss-20b` (21B MoE) | 0.988 / 0.988 | 1.0 / 1.0 (0 of 164 unfaithful) | 28 of 28 | 1.0 / 0.76 / 0 of 6 | 0.72 | 1159 / 120 |
+| `qwen/qwen3.8-27b` (27B) | 1.0 / 0.985 | 1.0 / 0.982 (3 of 164) | 28 of 28 | 0.94 / 0.96 / 1 of 6 | 5.75 | 1207 / 67 |
+| `openai/gpt-oss-120b` (117B MoE) | 0.988 / 0.948 | 1.0 / 0.994 (1 of 164) | 28 of 28 | 1.0 / 0.90 / 1 of 6 | 1.56 | 1159 / 117 |
+
+"App prompt" is zero-shot v2 (section 8). Latency and tokens are means per question-answering call over all
+4 prompts. None of the 18 explanations had a figure that is not in the prompt.
+
+**Deployed model: `openai/gpt-oss-20b`.**
+- It was the only model with no unfaithful answer in 164.
+- It ties for the best correctness over all prompts.
+- It is the fastest.
+- No explanation of its was flagged as causal.
+- It is also `prediction/explain.py`'s default and the intent classifier's model, so the app needs one model.
+
+Qwen scored best on the app prompt alone, but it added figures of its own in 3 answers and was the slowest
+(12.9 s a call with the few-shot prompt). The two flagged explanations say the probability goes up "because
+he is starting from grid position 1"; the raters decide on the sheet (section 5).
+
+**What went wrong** (20 of 492 written answers; `eval/results/llm_scored_qa.csv`):
+- **One question caused 7 of the 16 misreads.** For "How many poles did Max Verstappen take in 2023?" the
+  row holds both 13 (fastest in qualifying) and 12 (started from pole), and the answer gave only one.
+- **gpt-oss-120b ignored the context 7 times, all with the few-shot prompt.** It replied, for example,
+  "I'm ready to help—just let me know your question!".
+- **Qwen added figures 3 times.** It summed 7 "Power Unit" and 5 "Engine" retirements into "12 engine-related
+  failures", and counted "the other 17 drivers".
 
 ## 5. Qualitative sheet
-*Owner: Member 3. To do:* a 1-5 fluency rubric for two raters, plus a causal-language flag. It covers 40
-items: the 4 `normal` questions of each of the 9 retrieval intents in `eval/qa_test_set.csv`, plus 4
-out-of-scope ones (`oos-1` to `oos-4`).
+*Owner: Member 3.* `python -m eval.llm_qual_sheet` writes `eval/results/llm_qualitative_sheet.csv` (opens in
+Excel). It holds the 40 items this report fixes:
+- the first 4 `normal` questions of each of the 9 retrieval intents in `eval/qa_test_set.csv`;
+- `oos-1` to `oos-4`.
+
+Each item shows the answer of all three compared models, written with the app's prompt (zero-shot, v2, section 8), so the
+sheet has 120 answers. For the out-of-scope items the sheet shows what each model wrote when the question
+reached it with no rows; in the app the refusal is a fixed text. The 6 podium explanations follow as items 41
+to 46, because the causal flag matters most there.
+
+Two raters score every answer on their own, then compare:
+
+| Fluency | Meaning |
+|---|---|
+| 5 | reads like a fluent analyst wrote it |
+| 4 | minor awkwardness |
+| 3 | understandable but clumsy or repetitive |
+| 2 | hard to follow |
+| 1 | broken, or not an answer |
+
+**Causal language (Y/N):** Y when the text presents a correlation or a model input as a cause, for example
+"won because of his grid slot" or "the team's form caused the podium"; otherwise N. The column
+`heuristic_causal` is the word-list hint from `llm/metrics.py`. It only points the raters at a sentence;
+they make the call.
+
+*To do (two members, by hand):* fill in the rater columns, then report the mean fluency per model, the
+agreement between the raters, and the Y count.
 
 ---
 
@@ -233,8 +299,53 @@ on this set (`python -m eval.qa_gold`).
 stage and one or two real examples of each.
 
 ## 8. Before-and-after
-*Owner: Member 3 (with Member 1 for entity extraction). To do:* zero-shot vs few-shot on the same models and
-rows; then the weakest metric, the improvement, and both numbers.
+*Owner: Member 3 (with Member 1 for entity extraction).* Same three models, same 41 questions and rows; only
+the prompt changes (`llm/prompts.py`).
+
+**Zero-shot vs few-shot.** The few-shot prompt adds 3 worked examples with real rows that are not test
+questions. Each example shows one rule: a partial answer, a share given as a percentage, and a points
+leader who is not necessarily the champion.
+
+| Mean of 3 models | Correctness | Faithfulness | Input tokens |
+|---|---|---|---|
+| zero-shot, v1 | 0.985 | 0.992 | 623 |
+| few-shot, v1 | 0.953 | 0.984 | 1508 |
+| zero-shot, v2 | 0.992 | 1.0 | 842 |
+| few-shot, v2 | 0.965 | 0.992 | 1727 |
+
+Few-shot did not help on this set:
+- **gpt-oss-20b** was unchanged (0.988 correct, 1.0 faithful in both styles).
+- **Qwen** lost faithfulness (1.0 to 0.951 with v1).
+- **gpt-oss-120b** lost correctness (0.988 to 0.89 with v1), because 7 of its 82 few-shot answers ignored
+  the context.
+- **The cost** was about 850-960 more input tokens per call, and Qwen's mean latency went from 0.5 s to 5.8 s.
+
+So the app uses zero-shot. The examples still help on wording, which the qualitative sheet can show.
+
+**Before (v1) and after (v2).** The weakest metric on the v1 task, over all models and styles, was
+**correctness, 0.969**. v2 keeps v1's rules and adds the rules aimed at the failures of a first run on
+2026-12-05:
+- no outside knowledge, even when the model is sure;
+- copy numbers and names exactly, accents included;
+- no derived totals, counts or rankings;
+- answer the part the rows cover and say what is missing;
+- one scope sentence.
+
+With v2, correctness rose to **0.979** and faithfulness from 0.988 to 0.996. The largest change was
+gpt-oss-120b with few-shot (0.89 to 0.927). Qwen's zero-shot correctness went from 0.98 to 1.0. Output
+length moved little: down 11-18 tokens for gpt-oss-120b, up 7-16 for the others. The app uses **zero-shot
+v2**. The next fix the data points to is the "poles" question (section 4): one more rule, "when two columns
+can answer the question, give both", or one pole column from the template.
+
+**How the scores were checked.** Reading the failures before writing this section showed that some were
+metric errors, so these were fixed and the run was rescored without new API calls:
+- "twenty-three" was read as 20 and 3;
+- "accidents" did not match the key's "Accident";
+- an explanation's "about 36%" did not match 36.2%, although Member 2's prompt asks for rounded figures;
+- "Monaco Grand Prix" was not accepted for the Circuit de Monaco.
+
+The answer key for sea-1 ("Which drivers changed teams?") also dropped the count 4, which the question does
+not ask for. Each fix has a test.
 
 ---
 
@@ -252,6 +363,19 @@ rows; then the weakest metric, the improvement, and both numbers.
 | Nine small edge cases found by the final code review | each reproduced by a failing test first | all fixed: a driver's wins and podiums count once per race (Farina had two podium results in the 1955 Argentine GP: one podium); the pit-stop average is the whole race's (Qatar 2023: 2.7 stops per starter, also with a driver filter); ids sent as text become numbers; a one-year range counts as a season; `predict` refuses out-of-range or fractional values with the form's messages; a race before 2003 gets its actual finish from the graph (Senna, 1990 United States GP: P1); the write-refusal test checks the exact error code |
 | A failed explanation call left no trace of its cause | one failure while running the explanation cases | the screen still shows only "API connection error", but the turn log keeps the error detail; the evaluation script spaces its calls 15 s apart because six back-to-back calls need about 9,000 tokens against the free plan's 8,000 per minute |
 
+*Member 3's part:*
+
+| Issue found | Evidence | What we changed |
+|---|---|---|
+| Free model names disappear | on 2026-12-05 Groq no longer served llama-3.1-8b, qwen3-32b or llama-3.3-70b (HTTP 404) | the models live in one list (`llm/config.py`), and `python -m llm.check_models` pings each one before a run |
+| Reasoning models returned no answer | a reasoning model spent its whole 400-token limit thinking (finish reason "length") and sent empty text | a token limit and reasoning effort per model; an empty reply counts as a failed call, so the user sees "API connection error" and the rows read out |
+| A daily quota was retried like a per-minute limit | OpenRouter's free tier allows about 50 requests a day; retries of that 429 spent the rest of it | a daily-quota 429 is not retried, the evaluation stops after 3 errors in a row, and a rerun continues from the cache |
+| A typo in a model id could be billed | an OpenRouter id without ":free" is a paid model | any non-free model is refused before a request is sent (tested) |
+| Correctness counted every column | "How many podiums did Leclerc get in 2022?" lost points for not repeating his starts and points | an answer key per question (`eval/llm_answer_key.json`, checked against the gold rows by a test); repeating the whole row is reported apart, as coverage |
+| The faithfulness check flagged figures that are not facts | list numbering ("1."), "the two teammates", and the "three" in the column `top_three_by_points` | these are no longer read as figures; each case has a test |
+| The causal-language hint flagged denials and threshold rules | "it does not claim they cause a podium"; "no podium because the probability is below 17.1%" (also seen in section 6.4) | negated phrases and "because" before a threshold are skipped; the raters still decide |
+| Explanation fidelity confused a driver's and a team's feature | "retirement rate in the last 10 races" matched both | features are found by their labels in `models/feature_specs.json` and by paraphrases specific to one feature |
+
 ## 10. Remaining limitations
 *Member 2's part (others to add theirs):*
 - **The graph has no sprints, standings, lap times, tyres or weather.** Points are Grand Prix points, so
@@ -268,6 +392,19 @@ rows; then the weakest metric, the improvement, and both numbers.
   and 6).
 - **The free Groq plan is limited and sometimes slow.** Its 8,000 tokens per minute limit how many
   explanations can run back to back, and single calls sometimes took about 22 s for no cause we could find.
+
+*Member 3's part:*
+- **The scores match strings.** Correctness looks for the answer key's values in the text, so a right
+  answer in other words ("he never retired" for 0) can score lower. The qualitative sheet's raters
+  complement it.
+- **Faithfulness knows only F1 names and figures.** It flags a number or an F1 name (driver, team, circuit,
+  Grand Prix) that is not in the context. Any other invented word, such as a wrong country, is not caught.
+- **The comparison runs on the gold rows.** It measures the answer step with the right template's rows.
+  The whole pipeline is measured by `eval/llm_qa_runs.py`, which needs Neo4j.
+- **Free plans limit the comparison.** OpenRouter's free tier allows about 50 requests a day, so models
+  from other families can only be run on a subset. The three compared models all run on Groq.
+- **Temperature 0 is not fully deterministic.** A rerun can word an answer differently. The cache keeps
+  the answers that were scored.
 
 ---
 

@@ -1,0 +1,1285 @@
+# f1_names.txt - the F1 names the faithfulness metric looks for (llm/metrics.py).
+# Built once from Milestone 2's drivers, constructors, circuits and races CSVs (the graph's sources).
+# Sections: [drivers] full names, [constructors], [circuits] names and locations, [races] Grand Prix names.
+[drivers]
+Adolf Brudes
+Adolfo Cruz
+Adrian Sutil
+Adrián Campos
+Aguri Suzuki
+Al Herman
+Al Keller
+Al Pease
+Alain Prost
+Alain de Changy
+Alan Brown
+Alan Jones
+Alan Rees
+Alan Rollinson
+Alan Stacey
+Albert Scherrer
+Alberto Ascari
+Alberto Colombo
+Alberto Crespo
+Alberto Rodriguez Larreta
+Alberto Uria
+Aldo Gordini
+Alessandro Nannini
+Alessandro Pesenti-Rossi
+Alessandro Zanardi
+Alessandro de Tomaso
+Alex Blignaut
+Alex Caffi
+Alex Ribeiro
+Alex Soler-Roig
+Alex Yoong
+Alexander Albon
+Alexander Rossi
+Alexander Wurz
+Alfonso Thiele
+Alfonso de Portago
+Alfredo Pián
+Allan McNish
+Allen Berg
+Andrea Chiesa
+Andrea Montermini
+Andrea de Adamich
+Andrea de Cesaris
+André Guelfi
+André Lotterer
+André Milhoux
+André Pilette
+André Simon
+André Testut
+Andy Linden
+Andy Sutcliffe
+Anthony Davidson
+Anthony Foyt
+Antonio Creus
+Antonio Giovinazzi
+Antônio Pizzonia
+Archie Scott Brown
+Art Bisch
+Art Cross
+Arthur Legat
+Arthur Owen
+Arturo Merzario
+Ayrton Senna
+Azdrubal Fontes
+Basil van Rooyen
+Bayliss Levrett
+Ben Pon
+Beppe Gabbiani
+Bernard Collomb
+Bernard de Dryver
+Bernd Schneider
+Bernie Ecclestone
+Bertil Roos
+Bertrand Gachot
+Bill Aston
+Bill Brack
+Bill Cantrell
+Bill Cheesbourg
+Bill Holland
+Bill Homeier
+Bill Mackey
+Bill Moss
+Bill Schindler
+Bill Vukovich
+Bill Whitehouse
+Billy Garrett
+Bob Anderson
+Bob Bondurant
+Bob Christie
+Bob Drake
+Bob Evans
+Bob Gerard
+Bob Said
+Bob Scott
+Bob Sweikert
+Bob Veith
+Bobby Ball
+Bobby Grim
+Bobby Rahal
+Bobby Unser
+Boy Lunger
+Brausch Niemann
+Brendon Hartley
+Brett Lunger
+Brian Gubby
+Brian Hart
+Brian Henton
+Brian McGuire
+Brian Naylor
+Brian Redman
+Brian Shawe Taylor
+Bruce Halford
+Bruce Johnstone
+Bruce Kessler
+Bruce McLaren
+Bruno Giacomelli
+Bruno Senna
+Bud Tingelstad
+Cal Niday
+Carel Godin de Beaufort
+Carl Forberg
+Carl Scarborough
+Carlo Abate
+Carlo Facetti
+Carlo Franchi
+Carlos Menditeguy
+Carlos Pace
+Carlos Reutemann
+Carlos Sainz
+Carroll Shelby
+Cecil Green
+Cesare Perdisa
+Charles Leclerc
+Charles Pic
+Charles Pozzi
+Charles de Tornaco
+Chet Miller
+Chico Landi
+Chico Serra
+Chris Amon
+Chris Bristow
+Chris Craft
+Chris Irwin
+Chris Lawrence
+Christian Danner
+Christian Fittipaldi
+Christian Goethals
+Christian Klien
+Christijan Albers
+Chuck Arnold
+Chuck Daigh
+Chuck Stevenson
+Chuck Weyant
+Claudio Langes
+Clay Regazzoni
+Clemar Bucci
+Clemente Biondetti
+Cliff Allison
+Cliff Griffith
+Clive Puzey
+Colin Chapman
+Colin Davis
+Conny Andersson
+Consalvo Sanesi
+Corrado Fabi
+Cristiano da Matta
+Cuth Harrison
+Damien Magee
+Damon Hill
+Dan Gurney
+Daniel Ricciardo
+Daniil Kvyat
+Danny Kladis
+Danny Ongais
+Danny Sullivan
+Dave Charlton
+Dave Kennedy
+Dave Morgan
+David Brabham
+David Clapham
+David Coulthard
+David Hampshire
+David Hobbs
+David Murray
+David Piper
+David Prophet
+David Purley
+David Walker
+Dempsey Wilson
+Dennis Poore
+Dennis Taylor
+Denny Hulme
+Derek Bell
+Derek Daly
+Derek Warwick
+Desiré Wilson
+Desmond Titterington
+Dick Gibson
+Dick Rathmann
+Didier Pironi
+Dieter Quester
+Divina Galica
+Domenico Schiattarella
+Don Beauman
+Don Branson
+Don Edmunds
+Don Freeland
+Dorino Serafini
+Doug Serrurier
+Dries van der Lof
+Duane Carter
+Duke Dinsmore
+Duke Nalon
+Duncan Hamilton
+Ed Elisian
+Eddie Cheever
+Eddie Irvine
+Eddie Johnson
+Eddie Keizan
+Eddie Russo
+Eddie Sachs
+Edgar Barth
+Eitel Cantoni
+Elio de Angelis
+Eliseo Salazar
+Elmer George
+Emanuele Naspetti
+Emanuele Pirro
+Emerson Fittipaldi
+Emilio Zapico
+Emilio de Villota
+Enrico Bertaggia
+Enrique Bernoldi
+Eppie Wietzes
+Eric Brandon
+Eric Thompson
+Eric van de Poele
+Ernesto Brambilla
+Ernesto Prinoth
+Ernie McCoy
+Ernie Pieterse
+Ernie de Vos
+Ernst Klodwig
+Ernst Loof
+Erwin Bauer
+Esteban Gutiérrez
+Esteban Ocon
+Esteban Tuero
+Ettore Chimeri
+Eugenio Castellotti
+Eugène Chaboud
+Eugène Martin
+Fabrizio Barbazza
+Felice Bonetto
+Felipe Massa
+Felipe Nasr
+Fernando Alonso
+Franck Lagorce
+Franck Montagny
+Franco Colapinto
+Franco Comotti
+Franco Forini
+Franco Rol
+Frank Armi
+Frank Dochnal
+Frank Gardner
+François Cevert
+François Hesnault
+François Mazet
+François Migault
+François Picard
+Fred Agabashian
+Fred Gamble
+Fred Wacker
+Fritz Riess
+Fritz d'Orey
+Gabriele Tarquini
+Gaetano Starrabba
+Gary Brabham
+Gary Hocking
+Gastón Mazzacane
+Gene Force
+Gene Hartley
+Geoff Crossley
+Geoff Duke
+Geoff Lees
+George Abecassis
+George Amick
+George Connor
+George Constantine
+George Eaton
+George Follmer
+George Fonder
+George Russell
+Georges Berger
+Georges Grignard
+Gerhard Berger
+Gerhard Mitter
+Gerino Gerini
+Gerry Ashmore
+Giacomo Russo
+Giancarlo Baghetti
+Giancarlo Fisichella
+Gianfranco Brancatelli
+Gianmaria Bruni
+Gianni Morbidelli
+Giedo van der Garde
+Gijs van Lennep
+Gilles Villeneuve
+Gino Bianco
+Gino Munaron
+Giorgio Bassi
+Giorgio Francia
+Giorgio Pantano
+Giorgio Scarlatti
+Giovanna Amati
+Giovanni Lavaggi
+Giovanni de Riu
+Giulio Cabianca
+Graham Hill
+Graham McRae
+Graham Whitehead
+Gregor Foitek
+Guanyu Zhou
+Gunnar Nilsson
+Gus Hutchison
+Guy Edwards
+Guy Ligier
+Guy Mairesse
+Guy Tunmer
+Gérard Larrousse
+Günther Bechem
+Günther Seiffert
+Hans Binder
+Hans Herrmann
+Hans Heyer
+Hans Klenk
+Hans von Stuck
+Hans-Joachim Stuck
+Hap Sharp
+Harald Ertl
+Harry Blanchard
+Harry Schell
+Hector Rebaque
+Heikki Kovalainen
+Heini Walter
+Heinz Schiller
+Heinz-Harald Frentzen
+Helmut Marko
+Helmut Niedermayr
+Helmuth Koinigg
+Henri Louveau
+Henri Pescarolo
+Henry Banks
+Henry Taylor
+Herbert MacKay-Fraser
+Hermann Lang
+Hernando da Silva Ramos
+Hideki Noda
+Hiroshi Fushida
+Horace Gould
+Howden Ganley
+Hubert Hahne
+Huub Rothengatter
+Ian Ashley
+Ian Burgess
+Ian Raby
+Ian Scheckter
+Ian Stewart
+Ignazio Giunti
+Ingo Hoffmann
+Innes Ireland
+Ivan Capelli
+Ivor Bueb
+Jac Nelleman
+Jack Aitken
+Jack Brabham
+Jack Doohan
+Jack Fairman
+Jack McGrath
+Jack Turner
+Jackie Holmes
+Jackie Lewis
+Jackie Oliver
+Jackie Pretorius
+Jackie Stewart
+Jacky Ickx
+Jacques Laffite
+Jacques Pollet
+Jacques Swaters
+Jacques Villeneuve
+Jacques Villeneuve Sr.
+Jaime Alguersuari
+James Hunt
+Jan Flinterman
+Jan Lammers
+Jan Magnussen
+Jarno Trulli
+Jay Chamberlain
+Jean Alesi
+Jean Behra
+Jean Lucas
+Jean Lucienbonnet
+Jean-Christophe Boullion
+Jean-Denis Délétraz
+Jean-Louis Schlesser
+Jean-Marc Gounon
+Jean-Pierre Beltoise
+Jean-Pierre Jabouille
+Jean-Pierre Jarier
+Jean-Éric Vergne
+Jenson Button
+Jerry Hoyt
+Jerry Unser
+Jesús Iglesias
+Jim Clark
+Jim Crawford
+Jim Hall
+Jim Hurtubise
+Jim McWithey
+Jim Rathmann
+Jim Rigsby
+Jimmy Bryan
+Jimmy Davies
+Jimmy Daywalt
+Jimmy Jackson
+Jimmy Reece
+Jimmy Stewart
+Jo Bonnier
+Jo Gartner
+Jo Schlesser
+Jo Siffert
+Jo Vonlanthen
+Joachim Winkelhock
+Jochen Mass
+Jochen Rindt
+Jody Scheckter
+Joe Fry
+Joe James
+Joe Kelly
+John Barber
+John Campbell-Jones
+John Cannon
+John Cordts
+John Fitch
+John James
+John Love
+John Miles
+John Nicholson
+John Rhodes
+John Riseley-Prichard
+John Surtees
+John Taylor
+John Watson
+Johnnie Parsons
+Johnnie Tolan
+Johnny Boyd
+Johnny Cecotto
+Johnny Claes
+Johnny Dumfries
+Johnny Herbert
+Johnny Mantz
+Johnny McDowell
+Johnny Servoz-Gavin
+Johnny Thomson
+Joie Chitwood
+Jolyon Palmer
+Jonathan Palmer
+Jonathan Williams
+Jorge Daponte
+Jos Verstappen
+Josef Peters
+José Dolhem
+José Froilán González
+Juan Fangio
+Juan Jover
+Juan Manuel Bordeu
+Juan Pablo Montoya
+Jud Larson
+Jules Bianchi
+Julian Bailey
+Justin Wilson
+Jyrki Järvilehto
+Jérôme d'Ambrosio
+Kamui Kobayashi
+Karl Kling
+Karl Wendlinger
+Karun Chandhok
+Kazuki Nakajima
+Kazuyoshi Hoshino
+Keith Andrews
+Keith Greene
+Keke Rosberg
+Ken Downing
+Ken Kavanagh
+Ken Miles
+Ken Richardson
+Ken Wharton
+Kenneth McAlpine
+Kenny Acheson
+Kevin Cogan
+Kevin Magnussen
+Kimi Räikkönen
+Kunimitsu Takahashi
+Kurt Adolff
+Kurt Ahrens
+Kurt Kuhnke
+Lamberto Leoni
+Lance Macklin
+Lance Reventlow
+Lance Stroll
+Lando Norris
+Larry Crockett
+Larry Perkins
+Lee Wallard
+Lella Lombardi
+Len Duncan
+Len Sutton
+Leo Kinnunen
+Les Leston
+Leslie Johnson
+Leslie Marr
+Leslie Thorne
+Lewis Hamilton
+Liam Lawson
+Lloyd Ruby
+Logan Sargeant
+Lorenzo Bandini
+Loris Kessel
+Louis Chiron
+Louis Rosier
+Luca Badoer
+Lucas di Grassi
+Luciano Burti
+Lucien Bianchi
+Ludovico Scarfiotti
+Luigi Fagioli
+Luigi Musso
+Luigi Piotti
+Luigi Taramazzo
+Luigi Villoresi
+Luis Pérez-Sala
+Luiz Bueno
+Luki Botha
+Mack Hellings
+Manfred Winkelhock
+Manny Ayulo
+Marc Gené
+Marc Surer
+Marcel Balsa
+Marco Apicella
+Marcus Ericsson
+Maria de Filippis
+Mario Andretti
+Mark Blundell
+Mark Donohue
+Mark Webber
+Markus Winkelhock
+Marshall Teague
+Martin Brundle
+Martin Donnelly
+Masahiro Hasemi
+Massimiliano Papis
+Massimo Natili
+Masten Gregory
+Mauri Rose
+Maurice Trintignant
+Mauro Baldi
+Maurício Gugelmin
+Max Chilton
+Max Jean
+Max Verstappen
+Max de Terra
+Menato Boffa
+Michael Andretti
+Michael Bartels
+Michael Bleekemolen
+Michael May
+Michael Schumacher
+Michel Leclère
+Michele Alboreto
+Mick Schumacher
+Miguel Ángel Guerra
+Mika Häkkinen
+Mika Salo
+Mike Beuttler
+Mike Fisher
+Mike Hailwood
+Mike Harris
+Mike Hawthorn
+Mike MacDowel
+Mike Magill
+Mike Nazaruk
+Mike Parkes
+Mike Sparken
+Mike Spence
+Mike Taylor
+Mike Thackwell
+Mike Wilds
+Mikko Kozarowitzky
+Moisés Solana
+Myron Fohr
+Mário de Araújo Cabral
+Nanni Galli
+Naoki Hattori
+Narain Karthikeyan
+Nasif Estéfano
+Nello Pagani
+Nelson Piquet
+Nelson Piquet Jr.
+Neville Lederle
+Nicholas Latifi
+Nick Heidfeld
+Nico Hülkenberg
+Nico Rosberg
+Nicola Larini
+Nicolas Kiesa
+Nigel Mansell
+Niki Lauda
+Nikita Mazepin
+Nino Farina
+Nino Vaccarella
+Norberto Fontana
+Noritake Takahara
+Nyck de Vries
+Oliver Bearman
+Olivier Beretta
+Olivier Gendebien
+Olivier Grouillard
+Olivier Panis
+Onofre Marimón
+Oscar Gálvez
+Oscar Larrauri
+Oscar Piastri
+Oswald Karch
+Otto Stuppacher
+Ottorino Volonterio
+Pablo Birger
+Paco Godia
+Paddy Driver
+Paolo Barilla
+Pascal Fabre
+Pascal Wehrlein
+Pastor Maldonado
+Pat Flaherty
+Pat O'Connor
+Patrick Depailler
+Patrick Friesacher
+Patrick Gaillard
+Patrick Nève
+Patrick Tambay
+Paul Belmondo
+Paul Emery
+Paul England
+Paul Frère
+Paul Goldsmith
+Paul Hawkins
+Paul Pietsch
+Paul Russo
+Paul di Resta
+Pedro Chaves
+Pedro Diniz
+Pedro Lamy
+Pedro Rodríguez
+Pedro de la Rosa
+Perry McCarthy
+Pete Lovely
+Peter Arundell
+Peter Ashdown
+Peter Broeker
+Peter Collins
+Peter Gethin
+Peter Hirt
+Peter Monteverdi
+Peter Revson
+Peter Ryan
+Peter Walker
+Peter Westbury
+Peter Whitehead
+Peter de Klerk
+Phil Cade
+Phil Hill
+Philip Fotheringham-Parker
+Philippe Adams
+Philippe Alliot
+Philippe Streiff
+Philippe Étancelin
+Piercarlo Ghinzani
+Pierluigi Martini
+Piero Carini
+Piero Drogo
+Piero Dusio
+Piero Scotti
+Piero Taruffi
+Pierre Gasly
+Pierre Levegh
+Pierre-Henri Raphanel
+Piers Courage
+Pietro Fittipaldi
+Prince Bira
+Ralf Schumacher
+Ralph Firman
+Raul Boesel
+Ray Crawford
+Ray Reed
+Raymond Sommer
+Red Amick
+Reg Parnell
+Reine Wisell
+Renato Pirocchi
+Renzo Zorzi
+René Arnoux
+Ricardo Londoño
+Ricardo Rodríguez
+Ricardo Rosset
+Ricardo Zonta
+Ricardo Zunino
+Riccardo Paletti
+Riccardo Patrese
+Richard Attwood
+Richard Robarts
+Richie Ginther
+Rikky von Opel
+Rio Haryanto
+Rob Schroeder
+Rob Slotemaker
+Robert Doornbos
+Robert Kubica
+Robert La Caze
+Robert Manzon
+Robert O'Brien
+Roberto Bonomi
+Roberto Bussinello
+Roberto Guerrero
+Roberto Lippi
+Roberto Merhi
+Roberto Mieres
+Roberto Moreno
+Robin Montgomerie-Charrington
+Robin Widdows
+Rodger Ward
+Rodney Nuckey
+Roelof Wunderink
+Roger Laurent
+Roger Loyer
+Roger Penske
+Roger Williamson
+Roland Ratzenberger
+Rolf Stommelen
+Romain Grosjean
+Ron Flockhart
+Ronnie Bucknum
+Ronnie Peterson
+Roy Salvadori
+Rubens Barrichello
+Rudi Fischer
+Rudolf Krause
+Rudolf Schoeller
+Rupert Keegan
+Sakon Yamamoto
+Sam Hanks
+Sam Posey
+Sam Tingle
+Satoru Nakajima
+Scott Speed
+Sebastian Vettel
+Sergey Sirotkin
+Sergio Mantovani
+Sergio Pérez
+Shinji Nakano
+Shorty Templeman
+Siegfried Stohr
+Silvio Moser
+Skip Barber
+Slim Borgudd
+Stefan Bellof
+Stefan Johansson
+Stefano Modena
+Stephen South
+Stirling Moss
+Stoffel Vandoorne
+Stuart Lewis-Evans
+Stéphane Sarrazin
+Syd van der Vyver
+Sébastien Bourdais
+Sébastien Buemi
+Taki Inoue
+Takuma Sato
+Tarso Marques
+Ted Whiteaway
+Teddy Pilette
+Teo Fabi
+Theo Fitzau
+Theo Helfrich
+Thierry Boutsen
+Thomas Monarch
+Tiago Monteiro
+Tiff Needell
+Tim Parnell
+Tim Schenken
+Timmy Mayer
+Timo Glock
+Tom Belsø
+Tom Bridger
+Tom Jones
+Tom Pryce
+Tommy Byrne
+Tomáš Enge
+Toni Branca
+Toni Ulmen
+Tony Bettenhausen
+Tony Brise
+Tony Brooks
+Tony Crook
+Tony Gaze
+Tony Maggs
+Tony Marsh
+Tony Rolt
+Tony Settember
+Tony Shelly
+Tony Trimmer
+Toranosuke Takagi
+Torsten Palm
+Toshio Suzuki
+Toulo de Graffenried
+Travis Webb
+Trevor Blokdyk
+Trevor Taylor
+Troy Ruttman
+Ukyo Katayama
+Umberto Maglioli
+Valtteri Bottas
+Vern Schuppan
+Vic Elford
+Vic Wilson
+Vincenzo Sospiri
+Vitaly Petrov
+Vitantonio Liuzzi
+Vittorio Brambilla
+Volker Weidler
+Walt Ader
+Walt Brown
+Walt Faulkner
+Walt Hansgen
+Warwick Brown
+Wayne Weiler
+Will Stevens
+Willi Heeks
+Willy Mairesse
+Wilson Fittipaldi
+Wolfgang Seidel
+Wolfgang von Trips
+Yannick Dalmas
+Yuji Ide
+Yuki Tsunoda
+Yves Cabantous
+Zsolt Baumgartner
+Élie Bayol
+Éric Bernard
+Érik Comas
+Óscar González
+[constructors]
+AFM
+AGS
+ATS
+Adams
+Alfa Romeo
+AlphaTauri
+Alpine F1 Team
+Alta
+Amon
+Andrea Moda
+Apollon
+Arrows
+Arzani-Volpini
+Aston Butterworth
+Aston Martin
+BAR
+BMW
+BMW Sauber
+BRM
+BRM-Ford
+BRP
+Behra-Porsche
+Bellasi
+Benetton
+Boro
+Brabham
+Brabham-Alfa Romeo
+Brabham-BRM
+Brabham-Climax
+Brabham-Ford
+Brabham-Repco
+Brawn
+Bromme
+Bugatti
+Caterham
+Christensen
+Cisitalia
+Coloni
+Connaught
+Connew
+Cooper
+Cooper-ATS
+Cooper-Alfa Romeo
+Cooper-BRM
+Cooper-Borgward
+Cooper-Castellotti
+Cooper-Climax
+Cooper-Ferrari
+Cooper-Ford
+Cooper-Maserati
+Cooper-OSCA
+Dallara
+De Tomaso
+De Tomaso-Alfa Romeo
+De Tomaso-Ferrari
+De Tomaso-Osca
+Deidt
+Del Roy
+Derrington
+Dunn
+EMW
+ENB
+ERA
+Eagle
+Eagle-Climax
+Eagle-Weslake
+Elder
+Embassy Hill
+Emeryson
+Ensign
+Epperly
+Euro Brun
+Ewing
+Ferguson
+Ferrari
+Fittipaldi
+Fondmetal
+Footwork
+Force India
+Forti
+Frazer Nash
+Fry
+Gilby
+Gordini
+HRT
+HWM
+Haas F1 Team
+Hall
+Hesketh
+Honda
+Iso Marlboro
+JBW
+Jaguar
+Jordan
+Kauhsen
+Klenk
+Kojima
+Kurtis Kraft
+Kuzma
+LDS
+LDS-Alfa Romeo
+LDS-Climax
+LEC
+Lambo
+Lancia
+Langley
+Larrousse
+Lesovsky
+Leyton House
+Life
+Ligier
+Lola
+Lotus
+Lotus F1
+Lotus-BRM
+Lotus-Borgward
+Lotus-Climax
+Lotus-Ford
+Lotus-Maserati
+Lotus-Pratt &amp; Whitney
+Lyncar
+MBM
+MF1
+Maki
+Manor Marussia
+March
+March-Alfa Romeo
+March-Ford
+Marchese
+Martini
+Marussia
+Maserati
+Matra
+Matra-Ford
+McGuire
+McLaren
+McLaren-Alfa Romeo
+McLaren-BRM
+McLaren-Ford
+McLaren-Serenissima
+Mercedes
+Merzario
+Meskowski
+Milano
+Minardi
+Moore
+Nichels
+OSCA
+Olson
+Onyx
+Osella
+Pacific
+Pankratz
+Parnelli
+Pawl
+Penske
+Phillips
+Politoys
+Porsche
+Prost
+Protos
+RAM
+RB F1 Team
+RE
+Racing Point
+Rae
+Rebaque
+Red Bull
+Renault
+Rial
+Sauber
+Scarab
+Schroeder
+Scirocco
+Shadow
+Shadow-Ford
+Shadow-Matra
+Shannon
+Sherman
+Simca
+Simtek
+Snowberger
+Spirit
+Spyker
+Spyker MF1
+Stebro
+Stevens
+Stewart
+Super Aguri
+Surtees
+Sutton
+Talbot-Lago
+Team Lotus
+Tec-Mec
+Tecno
+Theodore
+Token
+Toleman
+Toro Rosso
+Toyota
+Trevis
+Trojan
+Turner
+Tyrrell
+Vanwall
+Veritas
+Virgin
+Watson
+Wetteroth
+Williams
+Wolf
+Zakspeed
+[circuits]
+AVUS
+Abu Dhabi
+Adelaide
+Adelaide Street Circuit
+Ain Diab
+Aintree
+Al Daayen
+Albert Park Grand Prix Circuit
+Anderstorp
+Austin
+Autodromo Enzo e Dino Ferrari
+Autodromo Internazionale del Mugello
+Autodromo Nazionale di Monza
+Autódromo Hermanos Rodríguez
+Autódromo Internacional Nelson Piquet
+Autódromo Internacional do Algarve
+Autódromo José Carlos Pace
+Autódromo Juan y Oscar Gálvez
+Autódromo do Estoril
+Bahrain International Circuit
+Baku
+Baku City Circuit
+Barcelona
+Berlin
+Bern
+Brands Hatch
+Brussels
+Budapest
+Buddh International Circuit
+Buenos Aires
+California
+Casablanca
+Castle Donington
+Charade Circuit
+Circuit Bremgarten
+Circuit Gilles Villeneuve
+Circuit Mont-Tremblant
+Circuit Park Zandvoort
+Circuit Paul Ricard
+Circuit de Barcelona-Catalunya
+Circuit de Monaco
+Circuit de Nevers Magny-Cours
+Circuit de Pedralbes
+Circuit de Spa-Francorchamps
+Circuit of the Americas
+Circuito da Boavista
+Circuito de Jerez
+Clermont-Ferrand
+Dallas
+Detroit
+Detroit Street Circuit
+Dijon
+Dijon-Prenois
+Donington Park
+Eastern Cape Province
+Estoril
+Fair Park
+Florida
+Fuji Speedway
+Heusden-Zolder
+Hockenheim
+Hockenheimring
+Hungaroring
+Imola
+Indianapolis
+Indianapolis Motor Speedway
+Istanbul
+Istanbul Park
+Jarama
+Jeddah
+Jeddah Corniche Circuit
+Jerez de la Frontera
+Kent
+Korean International Circuit
+Kuala Lumpur
+Kyalami
+Las Vegas
+Las Vegas Street Circuit
+Las Vegas Strip Street Circuit
+Le Castellet
+Le Mans
+Lisbon
+Liverpool
+Long Beach
+Losail International Circuit
+Madrid
+Magny Cours
+Marina Bay
+Marina Bay Street Circuit
+Melbourne
+Mexico City
+Miami
+Miami International Autodrome
+Midrand
+Monsanto Park Circuit
+Monte-Carlo
+Montjuïc
+Montmeló
+Montreal
+Monza
+Mosport International Raceway
+Mugello
+Nevada
+New York State
+Nivelles-Baulers
+Nürburg
+Nürburgring
+Okayama
+Okayama International Circuit
+Ontario
+Oporto
+Oyama
+Pescara
+Pescara Circuit
+Phoenix
+Phoenix street circuit
+Portimão
+Prince George Circuit
+Quebec
+Red Bull Ring
+Reims
+Reims-Gueux
+Rio de Janeiro
+Riverside International Raceway
+Rouen
+Rouen-Les-Essarts
+Sakhir
+Scandinavian Raceway
+Sebring International Raceway
+Sepang International Circuit
+Shanghai
+Shanghai International Circuit
+Silverstone
+Silverstone Circuit
+Sochi
+Sochi Autodrom
+Spa
+Spielberg
+Styria
+Suzuka
+Suzuka Circuit
+São Paulo
+Uttar Pradesh
+Valencia
+Valencia Street Circuit
+Watkins Glen
+Yas Marina Circuit
+Yeongam County
+Zandvoort
+Zeltweg
+Zolder
+[races]
+70th Anniversary Grand Prix
+Abu Dhabi Grand Prix
+Argentine Grand Prix
+Australian Grand Prix
+Austrian Grand Prix
+Azerbaijan Grand Prix
+Bahrain Grand Prix
+Belgian Grand Prix
+Brazilian Grand Prix
+British Grand Prix
+Caesars Palace Grand Prix
+Canadian Grand Prix
+Chinese Grand Prix
+Dallas Grand Prix
+Detroit Grand Prix
+Dutch Grand Prix
+Eifel Grand Prix
+Emilia Romagna Grand Prix
+European Grand Prix
+French Grand Prix
+German Grand Prix
+Hungarian Grand Prix
+Indian Grand Prix
+Indianapolis 500
+Italian Grand Prix
+Japanese Grand Prix
+Korean Grand Prix
+Las Vegas Grand Prix
+Luxembourg Grand Prix
+Malaysian Grand Prix
+Mexican Grand Prix
+Mexico City Grand Prix
+Miami Grand Prix
+Monaco Grand Prix
+Moroccan Grand Prix
+Pacific Grand Prix
+Pescara Grand Prix
+Portuguese Grand Prix
+Qatar Grand Prix
+Russian Grand Prix
+Sakhir Grand Prix
+San Marino Grand Prix
+Saudi Arabian Grand Prix
+Singapore Grand Prix
+South African Grand Prix
+Spanish Grand Prix
+Styrian Grand Prix
+Swedish Grand Prix
+Swiss Grand Prix
+São Paulo Grand Prix
+Turkish Grand Prix
+Tuscan Grand Prix
+United States Grand Prix
+United States Grand Prix West

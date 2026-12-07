@@ -1,0 +1,377 @@
+{
+ "drv-1": {
+  "drivers": [
+   {
+    "id": 844,
+    "name": "Charles Leclerc"
+   }
+  ],
+  "year_from": 2022,
+  "year_to": 2022
+ },
+ "drv-2": {
+  "drivers": [
+   {
+    "id": 830,
+    "name": "Max Verstappen"
+   }
+  ]
+ },
+ "drv-3": {
+  "drivers": [
+   {
+    "id": 4,
+    "name": "Fernando Alonso"
+   }
+  ],
+  "circuit": {
+   "id": 6,
+   "name": "Circuit de Monaco"
+  }
+ },
+ "drv-4": {
+  "drivers": [
+   {
+    "id": 1,
+    "name": "Lewis Hamilton"
+   }
+  ],
+  "circuit": {
+   "id": 9,
+   "name": "Silverstone Circuit"
+  },
+  "year_to": 2019
+ },
+ "con-1": {
+  "constructor": {
+   "id": 3,
+   "name": "Williams"
+  },
+  "year_from": 2014,
+  "year_to": 2021
+ },
+ "con-2": {
+  "constructor": {
+   "id": 6,
+   "name": "Ferrari"
+  },
+  "year_from": 2019,
+  "year_to": 2019
+ },
+ "con-3": {
+  "constructor": {
+   "id": 9,
+   "name": "Red Bull"
+  },
+  "year_from": 2010,
+  "year_to": 2013
+ },
+ "con-4": {
+  "constructor": {
+   "id": 1,
+   "name": "McLaren"
+  },
+  "year_from": 2024,
+  "year_to": 2024
+ },
+ "h2h-1": {
+  "drivers": [
+   {
+    "id": 846,
+    "name": "Lando Norris"
+   },
+   {
+    "id": 817,
+    "name": "Daniel Ricciardo"
+   }
+  ],
+  "constructor": {
+   "id": 1,
+   "name": "McLaren"
+  }
+ },
+ "h2h-2": {
+  "drivers": [
+   {
+    "id": 1,
+    "name": "Lewis Hamilton"
+   },
+   {
+    "id": 822,
+    "name": "Valtteri Bottas"
+   }
+  ]
+ },
+ "h2h-3": {
+  "drivers": [
+   {
+    "id": 830,
+    "name": "Max Verstappen"
+   },
+   {
+    "id": 815,
+    "name": "Sergio Pérez"
+   }
+  ],
+  "year_from": 2023,
+  "year_to": 2023
+ },
+ "h2h-4": {
+  "drivers": [
+   {
+    "id": 844,
+    "name": "Charles Leclerc"
+   },
+   {
+    "id": 832,
+    "name": "Carlos Sainz"
+   }
+  ],
+  "constructor": {
+   "id": 6,
+   "name": "Ferrari"
+  }
+ },
+ "race-1": {
+  "race": {
+   "id": 1020,
+   "name": "2019 German Grand Prix",
+   "year": 2019
+  }
+ },
+ "race-2": {
+  "race": {
+   "id": 1073,
+   "name": "2021 Abu Dhabi Grand Prix",
+   "year": 2021
+  }
+ },
+ "race-3": {
+  "race": {
+   "id": 1080,
+   "name": "2022 Monaco Grand Prix",
+   "year": 2022
+  }
+ },
+ "race-4": {
+  "race": {
+   "id": 1108,
+   "name": "2023 British Grand Prix",
+   "year": 2023
+  }
+ },
+ "cir-1": {
+  "circuit": {
+   "id": 22,
+   "name": "Suzuka Circuit"
+  }
+ },
+ "cir-2": {
+  "circuit": {
+   "id": 14,
+   "name": "Autodromo Nazionale di Monza"
+  }
+ },
+ "cir-3": {
+  "circuit": {
+   "id": 6,
+   "name": "Circuit de Monaco"
+  }
+ },
+ "cir-4": {
+  "circuit": {
+   "id": 13,
+   "name": "Circuit de Spa-Francorchamps"
+  }
+ },
+ "qual-1": {
+  "race": {
+   "id": 1065,
+   "name": "2021 Italian Grand Prix",
+   "year": 2021
+  }
+ },
+ "qual-2": {
+  "race": {
+   "id": 1110,
+   "name": "2023 Belgian Grand Prix",
+   "year": 2023
+  }
+ },
+ "qual-3": {
+  "drivers": [
+   {
+    "id": 830,
+    "name": "Max Verstappen"
+   }
+  ],
+  "year_from": 2023,
+  "year_to": 2023
+ },
+ "qual-4": {
+  "drivers": [
+   {
+    "id": 846,
+    "name": "Lando Norris"
+   }
+  ],
+  "year_from": 2024,
+  "year_to": 2024
+ },
+ "pit-1": {
+  "race": {
+   "id": 1115,
+   "name": "2023 Qatar Grand Prix",
+   "year": 2023
+  }
+ },
+ "pit-2": {
+  "race": {
+   "id": 1061,
+   "name": "2021 British Grand Prix",
+   "year": 2021
+  }
+ },
+ "pit-3": {
+  "drivers": [
+   {
+    "id": 1,
+    "name": "Lewis Hamilton"
+   }
+  ],
+  "race": {
+   "id": 1061,
+   "name": "2021 British Grand Prix",
+   "year": 2021
+  }
+ },
+ "pit-4": {
+  "constructor": {
+   "id": 9,
+   "name": "Red Bull"
+  },
+  "year_from": 2023,
+  "year_to": 2023
+ },
+ "sea-1": {
+  "year_from": 2020,
+  "year_to": 2021
+ },
+ "sea-2": {
+  "season": 2021
+ },
+ "sea-3": {
+  "season": 2024
+ },
+ "sea-4": {
+  "season": 2012
+ },
+ "ret-1": {
+  "drivers": [
+   {
+    "id": 844,
+    "name": "Charles Leclerc"
+   }
+  ],
+  "year_from": 2022,
+  "year_to": 2022
+ },
+ "ret-2": {
+  "constructor": {
+   "id": 6,
+   "name": "Ferrari"
+  },
+  "year_from": 2014,
+  "year_to": 2021
+ },
+ "ret-3": {
+  "drivers": [
+   {
+    "id": 1,
+    "name": "Lewis Hamilton"
+   }
+  ],
+  "year_from": 2019,
+  "year_to": 2019
+ },
+ "ret-4": {
+  "constructor": {
+   "id": 1,
+   "name": "McLaren"
+  },
+  "year_from": 2015,
+  "year_to": 2017
+ },
+ "emp-1": {
+  "race": {
+   "id": 71,
+   "name": "2005 Australian Grand Prix",
+   "year": 2005
+  }
+ },
+ "emp-2": {
+  "drivers": [
+   {
+    "id": 846,
+    "name": "Lando Norris"
+   }
+  ],
+  "year_from": 2015,
+  "year_to": 2015
+ },
+ "emp-3": {
+  "constructor": {
+   "id": 6,
+   "name": "Ferrari"
+  },
+  "year_from": 2010,
+  "year_to": 2010
+ },
+ "fol-1": {
+  "drivers": [
+   {
+    "id": 846,
+    "name": "Lando Norris"
+   }
+  ],
+  "year_from": 2021,
+  "year_to": 2021
+ },
+ "fol-2": {
+  "drivers": [
+   {
+    "id": 846,
+    "name": "Lando Norris"
+   }
+  ],
+  "year_from": 2022,
+  "year_to": 2022
+ },
+ "fol-3": {
+  "drivers": [
+   {
+    "id": 817,
+    "name": "Daniel Ricciardo"
+   }
+  ],
+  "year_from": 2022,
+  "year_to": 2022
+ },
+ "fol-5": {
+  "drivers": [
+   {
+    "id": 817,
+    "name": "Daniel Ricciardo"
+   }
+  ],
+  "year_from": 2019,
+  "year_to": 2019
+ },
+ "qual-5": {
+  "race": {
+   "id": 1108,
+   "name": "2023 British Grand Prix",
+   "year": 2023
+  }
+ }
+}
