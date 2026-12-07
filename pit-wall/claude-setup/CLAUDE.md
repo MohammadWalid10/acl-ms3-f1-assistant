@@ -17,7 +17,8 @@ Two capabilities:
 Edit another member's folder only with their agreement. Parts hand over **plain dicts**; agree a shape with the member who consumes it and show one example in the docstring.
 
 ## Working agreement
-- **Approve before changing:** propose in plain words with the reason, wait for OK. Commit or push only when asked; `git status` first.
+- **Approve before changing:** propose in plain words with the reason, wait for OK.
+- **Git (since 7 Dec 2026):** Claude may commit and push `member4` and `pit-wall` itself, with no attribution lines, after `git status`, `git add --dry-run` and the mention scan (`git grep -n -i -E "claude|anthropic|co-authored|generated with|superpowers|playwright-mcp|\.mcp\.json"` must print only `docs/report/member2_report.pdf`). The pull request and the merge into `Milestone3` stay with the user. Submitted branches never hold files about Claude, skills or prompts; those live on the `pit-wall` branch.
 - **Keep it simple:** plain functions and dicts, no clever one-liners, no classes or frameworks beyond what a library needs. Every member explains their code line by line.
 - **Evidence over assertion:** claims about data, the graph or a metric come from a run (test output, query result, printed table). Ids come from the graph, never from memory.
 - **Explain with context:** say what a thing is and why it matters; define jargon on first use.
@@ -59,8 +60,20 @@ Logistic regression on 19 pre-race features; blanks filled with training medians
 ```bash
 .venv/Scripts/python -m pytest -q                  # tests
 .venv/Scripts/python ms1_export/check_bundle.py    # saved model reproduces MS1's numbers
-.venv/Scripts/python -m streamlit run app/streamlit_app.py   # the app (once app/ exists)
+.venv/Scripts/python -m streamlit run app/streamlit_app.py   # the app, http://localhost:8501; turns go to logs/turns.jsonl
+.venv/Scripts/python -m eval.llm_qa_runs --pause 20         # whole pipeline on the QA set (Neo4j + Groq, ~25 min), then:
+.venv/Scripts/python -m eval.error_analysis                 # failures by first stage -> eval/results/error_analysis.csv
+py -3 ../pit-wall/pit-wall/ratings/merge_ratings.py         # rater forms -> qualitative sheet (system Python has openpyxl, the venv does not)
+.venv/Scripts/python -m eval.llm_ratings                    # section 5 figures; never rerun eval.llm_qual_sheet after a merge (it blanks the sheet)
 ```
+
+## App notes (Streamlit 1.65; verified 7 Dec 2026)
+- `app/streamlit_app.py` only draws. Logic is in `app/session.py` (cache, follow-ups, clarifications, turn kinds), `trace.py`, `turn_log.py`, `prediction_form.py`; stage functions are keyword arguments with the real ones as defaults, so tests pass fakes. `eval/llm_qa_runs.py` reuses `app.session.understand`.
+- A widget value set from code (`st.tabs`, `st.segmented_control`) can be reverted by the browser on the next rerun: the view is a plain `st.session_state["view"]` set by buttons.
+- `st.number_input` with min/max clamps silently, so the prediction form has no limits and refuses through `input_problems`. Streamlit drops the state of widgets not drawn in a run: the form keeps its values in `st.session_state["form_values"]`.
+- A keyed widget gets the CSS class `st-key-<key>` (gray defaults); `st.graphviz_chart` takes a DOT string without the graphviz package.
+- Playwright MCP: screenshots only under this repo (save to `.playwright-mcp/`, then copy); `file:` URLs are blocked (serve with `python -m http.server`); use a new file name per screenshot and retry a Read that says "does not exist"; the chat input is the page's only `textarea`.
+- Team study guide PDF: run `build_study_guide.py <md> <pdf>` from `../pit-wall/pit-wall/study-guides/` with `PYTHONPATH` set to this repo (xhtml2pdf 0.2.29 reads local files only under its folder; the fonts come in through `extra_roots`).
 
 ## Config and secrets
 - `config.txt` (gitignored, written by hand by each member; Claude never writes or prints it) holds `NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD`, optional `NEO4J_DATABASE`, `GROQ_API_KEY`. Read it with `shared.config.load_config()`; an environment variable with the same name wins.
@@ -72,4 +85,4 @@ Logistic regression on 19 pre-race features; blanks filled with training medians
 - MS2: `..\MS2\` (`Create_kg.py`, `queries.txt`, `check_kg.py`). Its `config.txt` holds a password: never print or copy it.
 
 ## Windows notes
-Bash heredocs mangle `\\n` (use the Write tool for scripts). PowerShell cannot `cd` into 8.3 short paths such as `C:\Users\HPZ~1\...`.
+Bash heredocs mangle `\\n`, also inside Python code in a heredoc (use the Write tool for scripts). PowerShell cannot `cd` into 8.3 short paths such as `C:\Users\HPZ~1\...`. In Bash, `cd` into the pit-wall worktree moves the session's working folder: use `git -C` or a subshell.
