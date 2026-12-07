@@ -77,3 +77,8 @@ Task 8: note: a browser session was replaced while the usage limit reset (3.5 h 
 Task 8: complete (pytest 427 passed).
 Task 9: python -m eval.error_analysis on the 168 runs: intent 0, entity 0, query 0, misread 2 (qual-3, gpt-oss-20b "13 poles" and gpt-oss-120b "twelve times", the key asks for both 13 and 12), hallucination 0; 166 of 168 handled correctly; 123 answered (gpt-oss-20b 40/41 correct, qwen 41/41, gpt-oss-120b 40/41), all faithful. Report section 7 written.
 Task 9: complete.
+Ruling (user, 7 Dec evening): "you can do it yourself, it doesn't show claude as author anymore" — Claude now commits and pushes member4 itself (author MohammadWalid10, no attribution lines, scan before each commit); the PR and the merge into Milestone3 stay with the user. member4 and Milestone3 hold no file that mentions Claude, the skills or the prompts; the pit-wall holds the rest.
+Task 10: report: section 1 written (diagram, the real hand-overs of the logged "And in 2020?" turn, session rules, turn kinds, trace and log, the two views with 5 app screenshots); Member 1's text merged into section 3 (numbers checked against intent_accuracy.csv 48/66 0.727 and 64/66 0.97, intent_held_out_accuracy.csv 51/53 and 53/53); sections 9 and 10 have Members 1 and 4's parts; section 11 the intent set; the appendix moved to the README; section 12 maps every report and submission item of the brief; no "To do" left; every image link resolves; scan clean.
+Task 10: README finished (setup, run the app, the three appendix sections, the "no such race" refusal, evaluation commands table, layout, Member 3's section unchanged).
+Task 10: member4 commits: e593a81 (app, eval changes and results, report), 39ee8bc (README); pushed, in sync.
+Task 10: complete.
