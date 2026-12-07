@@ -82,3 +82,8 @@ Task 10: report: section 1 written (diagram, the real hand-overs of the logged "
 Task 10: README finished (setup, run the app, the three appendix sections, the "no such race" refusal, evaluation commands table, layout, Member 3's section unchanged).
 Task 10: member4 commits: e593a81 (app, eval changes and results, report), 39ee8bc (README); pushed, in sync.
 Task 10: complete.
+Task 12: Ruling: build_study_guide.py passes xhtml2pdf 0.2.29 a ResourceAccessPolicy (the guide's folder plus C:/Windows/Fonts as an extra root) — the new default policy blocked the figures and the Arial fonts outside the working folder; the fonts are read in place, never copied into git — cost if wrong: none.
+Task 12: Ruling: the 0.171 threshold's origin is marked "reason not documented" in the guide — no file in the repo says how MS1 chose it — cost if wrong: none.
+Task 12: team-study-guide.md (798 lines, 14 sections: repo and running, one question end to end with the Schumacher clarification, the cache with the smoke-test values 408/347/97/160/49, each member's part, one prediction end to end with real values (read_given, prefill 1 user + 18 table, 0.333, SHAP pushes, LIME R2 0.46, the 3 graph facts, the explanation), the brief compliance map, the demo script with Groq/Neo4j failures, deleting pit-wall and making the repo public, per member deep questions, traps and a quiz) -> team-study-guide.pdf: 19 pages, 7 images, Arial embedded, no build warning.
+Task 12: handover/member-4-handover.md written; pit-wall README table updated (team guide, Member 4 hand-over and log, filled rating forms and merge script).
+Task 12: complete.

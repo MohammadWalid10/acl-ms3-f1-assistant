@@ -11,11 +11,11 @@ evaluation.
 
 | Folder | What it holds | Who it is for |
 |---|---|---|
-| `handover/` | `member-2-handover.md`: the 11 intent labels, the entities format, what `retrieve()` returns, and the prediction and explanation calls, with copy-paste examples. `member-1-handover.md`: `classify`, `extract_entities`, `still_missing` and the cache rules Member 4 applies. Member 3's hand-over is the "LLM layer" section of the repo's `README.md` | Members 1, 3 and 4 |
-| `study-guides/` | `member-2-study-guide.pdf` (and its `.md` source, figures and `build_study_guide.py`): Member 2's part explained for the 50-minute evaluation, with traps and a quiz. `member-1-study-guide.md`: Member 1's part. A team study guide for the whole system follows (Member 4's step 8) | everyone |
+| `handover/` | `member-2-handover.md`: the 11 intent labels, the entities format, what `retrieve()` returns, and the prediction and explanation calls, with copy-paste examples. `member-1-handover.md`: `classify`, `extract_entities`, `still_missing` and the cache rules Member 4 applies. `member-4-handover.md`: how to run the app, what the session logic does, the turn dict, where the log goes. Member 3's hand-over is the "LLM layer" section of the repo's `README.md` | everyone |
+| `study-guides/` | **`team-study-guide.pdf`** (and its `.md` source): the whole system for all four members: the repo and how to run it, one question and one prediction end to end with real values, the cache, each member's part, the brief compliance map, the demo script, and per member deep questions, traps and a quiz. `member-2-study-guide.pdf`, `member-1-study-guide.md`: the longer per-member guides. `figures/`, `build_study_guide.py` (Markdown to PDF) | everyone |
 | `claude-setup/` | `CLAUDE.md` (the project rules and verified facts), `dot-claude/` (skills, settings and the safety hook), `dot-mcp.json` (the read-only Neo4j server), `prompts/` (the session prompts for Members 1, 2 and 4) | members using Claude Code |
-| `ratings/` | `rater-1.xlsx`, `rater-2.xlsx`: the blind rating forms for the qualitative sheet (report section 5), two different people, one form each; `HOW-TO-RATE.md` says how; `make_rating_forms.py` built them | the two raters |
-| `member-1-log/`, `member-2-log/` | `plan.md` (the member's step plan) and `ledger.md` (every decision made, with its reason and cost); Member 1's `workspace/` holds the task briefs and test logs | anyone who wants the reasoning behind a part |
+| `ratings/` | `rater-1.xlsx`, `rater-2.xlsx`: the two raters' filled, blind forms for the qualitative sheet (report section 5); `HOW-TO-RATE.md` says how; `make_rating_forms.py` built them; `merge_ratings.py` put the scores into `eval/results/llm_qualitative_sheet.csv` | the two raters |
+| `member-1-log/`, `member-2-log/`, `member-4-log/` | `plan.md` (the member's step plan) and `ledger.md` (every decision made, with its reason and cost); Member 1's `workspace/` holds the task briefs and test logs; Member 4's `screenshots/` hold the smoke test of the app | anyone who wants the reasoning behind a part |
 
 The report itself is not here, because it is part of the submission: `docs/report/report.md` (every section of the
 brief, each with its owner), `docs/report/prediction_input.md` and `docs/report/member2_report.pdf` (Member 2's
@@ -25,8 +25,8 @@ sections). Each member adds their own sections the same way, and the final repor
 
 1. **Get the code:** on your own branch, run `git pull origin Milestone3`.
 2. **Read** `handover/member-2-handover.md` for the parts you call.
-3. **Study** `study-guides/member-2-study-guide.pdf`. Sections 1 and 2 are the whole-pipeline story every member
-   must tell at the evaluation.
+3. **Study** `study-guides/team-study-guide.pdf`. Sections 2, 3 and 8 are the whole-pipeline story every member
+   must tell at the evaluation; section 10 is the demo script.
 4. **Run the tests** from the repo root: `.venv/Scripts/python -m pytest -q`. Tests that need Neo4j or the
    Milestone 1 CSVs skip, with the reason shown, when those are not available.
 

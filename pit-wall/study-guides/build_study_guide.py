@@ -10,6 +10,7 @@ import sys
 
 import markdown
 from xhtml2pdf import pisa
+from xhtml2pdf.config.resources import ResourceAccessPolicy
 
 STUDY = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(os.path.dirname(STUDY)))  # the repo root (pit-wall/study-guides -> repo), so prediction/ can be imported
@@ -82,7 +83,10 @@ def build(source, target):
     page = (f"<html><head><meta charset='utf-8'><style>{CSS}</style></head><body>{html}"
             f"<div id='footer'>{title} - page <pdf:pagenumber/></div></body></html>")
     with open(target, "wb") as f:
-        result = pisa.CreatePDF(page, dest=f, encoding="utf-8", link_callback=local_file)
+        # xhtml2pdf 0.2.29 reads local files only under one folder unless told otherwise: allow the guide's
+        # folder (its figures) and the Windows fonts folder (Arial and Courier, read in place, never copied).
+        policy = ResourceAccessPolicy(base_dir=STUDY, extra_roots=["C:/Windows/Fonts"])
+        result = pisa.CreatePDF(page, dest=f, encoding="utf-8", link_callback=local_file, resource_policy=policy)
     print("errors:", result.err, "| saved", target)
 
 
