@@ -22,7 +22,7 @@ Edit another member's folder only with their agreement. Parts hand over **plain 
 - **Evidence over assertion:** claims about data, the graph or a metric come from a run (test output, query result, printed table). Ids come from the graph, never from memory.
 - **Explain with context:** say what a thing is and why it matters; define jargon on first use.
 - **Correct mistakes openly.** Never drop a brief requirement without asking.
-- **No AI mentions in anything graders can see:** no "Co-Authored-By" or "Generated with" lines in commits, and no mention of Claude/AI/LLM assistance in code comments, docstrings, README, report or `.gitignore`. Local-only ignores (this file, `.claude/`, `.mcp.json`, prompts) live in `.git/info/exclude`.
+- **No AI mentions in anything graders can see:** no "Co-Authored-By" or "Generated with" lines in commits, and no mention of Claude/AI/LLM assistance in code comments, docstrings, README, report or `.gitignore`. Local-only ignores (this file, `.claude/`, `.mcp.json`, prompts, `.playwright-mcp/`, `.superpowers/`, `docs/superpowers/`) live in `.git/info/exclude`. `.claude/settings.json` sets `"attribution": {"commit": "", "pr": "", "sessionUrl": false}` so Claude Code adds no attribution lines. Five Member 3 commits (6 Dec) already carry a Claude co-author trailer: accepted, never rewrite history.
 
 ## Hard rules from the brief
 - Graph schema frozen: no new or renamed labels, relationships or properties; MS2 directions respected. Pre-race data not in the graph comes from MS1's CSVs with MS1's leakage rules (here: `data/prerace_features.csv`).

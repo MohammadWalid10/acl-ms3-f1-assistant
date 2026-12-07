@@ -140,17 +140,12 @@ score in 2018?", which gave `driver_performance` with `season: 2018` and driver 
 | 2021? | `none` | `season: 2021`, missing `['driver']` | keep the intent and driver |
 | How many points did he score in 2019? | `driver_performance` | `season: 2019`, missing `['driver']` | fill the driver from the cache ("he" fills nothing) |
 
-**Claude mentions already in the repository (found Mon 7 Dec 2026; see the rule in section 3):**
-- Member 3's five commits `aedb826`, `7f204a4`, `c5cf319`, `7537ead` and `2f6f025` (on `Milestone3`,
-  `member3-llm` and `member4`) end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. GitHub
-  shows that as a co-author once the repo is public. Fixing it means rewriting those commit messages, which
-  changes every later commit id and needs a force-push of `Milestone3`. **That is my decision, not yours:**
-  never rewrite history or force-push yourself. At step 0, ask me what I decided. Whatever I chose, do not
-  start building until `member4` is based on the `Milestone3` I want to keep.
+**Claude traces already in the repository (found Mon 7 Dec 2026; I decided to leave both as they are):**
+- Member 3's five commits `aedb826`, `7f204a4`, `c5cf319`, `7537ead` and `2f6f025` end with
+  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. They stay: never rewrite history or force-push.
 - `docs/report/member2_report.pdf` (mine) embeds fonts named `AnthropicSerifPrint` and `AnthropicSansPrint`.
-  Its content is already in `docs/report/report.md`, so at step 7 propose either removing it or rebuilding it
-  with the `xhtml2pdf` builder.
-- Every other tracked file, and every commit by Members 1 and 2, is clean.
+  It stays.
+- Everything else is clean. The rule in section 3 is about **new** work: nothing we add may mention Claude.
 
 **A stand-in to replace:** `eval/llm_qa_runs.py` (Member 3's) runs the whole pipeline on the QA set and
 writes `eval/results/qa_runs.csv` for my `eval/error_analysis.py`. Its `carry_over()` approximates the cache
@@ -188,15 +183,14 @@ writes `eval/results/qa_runs.csv` for my `eval/error_analysis.py`. Its `carry_ov
     (Playwright's screenshots and snapshots), `.superpowers/` and `docs/superpowers/` (skill output). They
     are in `.git/info/exclude`; never add them to `.gitignore`, which is itself committed and would name
     them;
-  - **PDFs and images:** build any PDF that goes into the repo with the Markdown + `xhtml2pdf` builder
-    (Arial), never by printing a claude.ai page: a PDF printed that way embeds fonts named
-    "AnthropicSans"/"AnthropicSerif" (this happened to `docs/report/member2_report.pdf`). Screenshots
-    show only the app, never the Claude Code window;
+  - **screenshots** show only the app, never the Claude Code window;
+  - **the attribution setting:** `.claude/settings.json` (local, not in git) has
+    `"attribution": {"commit": "", "pr": "", "sessionUrl": false}`, which stops Claude Code from adding
+    attribution lines. At step 0, confirm it is still there;
   - **the scan, before every commit command you print and once more at step 9:**
     `git grep -n -i -E "claude|anthropic|co-authored|generated with|superpowers|playwright-mcp|\.mcp\.json"`
-    (it must print nothing, apart from the known PDF below until it is fixed), the same words over
-    `git log --format=%B Milestone3..member4`, and the font names of every new PDF
-    (`pypdf`: `page["/Resources"]["/Font"]`).
+    must print nothing except the binary `docs/report/member2_report.pdf` (accepted, see section 2), and the
+    same words over `git log --format=%B Milestone3..member4` must print nothing.
   - The pit-wall is not graded and is deleted before the repo goes public, so it may mention Claude.
 - **Stay in my lane.** Create or edit only:
   - `app/` and `tests/test_app_*.py` (Member 4);
@@ -292,7 +286,7 @@ If Neo4j is down (`is_reachable()` False), say so plainly ("start the database")
 
 | # | Step | Skills to call |
 |---|---|---|
-| 0 | **Setup (read-only).** Ask me what I decided about the five co-authored commits (section 2), and confirm `member4` sits on the `Milestone3` we keep. Run the Claude scan from section 3 and confirm `.git/info/exclude` lists the local tool folders. `git status` (on `member4`, clean, up to date with `origin/member4`); `pytest -q`; `ms1_export/check_bundle.py` (ALL CHECKS PASSED); `is_reachable()`; `has_groq_key`; `python -m llm.check_models`; `/mcp` lists `neo4j` and a count query answers. Read the brief, the hand-overs and the entry points in section 2. Tell me what you find. | — |
+| 0 | **Setup (read-only).** Run the Claude scan from section 3; confirm `.git/info/exclude` lists the local tool folders and `.claude/settings.json` has the empty `attribution`. `git status` (on `member4`, clean, up to date with `origin/member4`); `pytest -q`; `ms1_export/check_bundle.py` (ALL CHECKS PASSED); `is_reachable()`; `has_groq_key`; `python -m llm.check_models`; `/mcp` lists `neo4j` and a count query answers. Read the brief, the hand-overs and the entry points in section 2. Tell me what you find. | — |
 | 1 | **Design, then plan** (in plan mode). Settle section 4.3 with me, then write the plan: tasks, files, tests, checkpoints. Present it with ExitPlanMode. After approval, save it to `pit-wall/member-4-log/plan.md` and start `ledger.md`. **Overrides:** brainstorming's design doc and writing-plans' plan both go to `pit-wall/member-4-log/`, never to `docs/superpowers/`, and nothing is committed by Claude. | **superpowers:brainstorming**, **superpowers:writing-plans**, **context7** (Streamlit 1.65) |
 | 2 | **Session logic** (`app/session.py`), test first with fakes. The tests cover: the brief's four cache bullets; a pronoun; years as one slot; `none` and `unsure`; out-of-scope keeps the cache and has no trace; `no_race`; ambiguous then a pick then an answer; missing then the reply then an answer; the Red Bull Ring 2020 double-header; prediction routing; empty rows; an API failure falling back to the rows. | **superpowers:executing-plans**, **superpowers:test-driven-development** |
 | 3 | **Trace and log** (`app/trace.py`, `app/turn_log.py`), test first. The trace for "Who won the 2019 German Grand Prix?" (`race_classification`, the graphical template) gives a drawing, a node table, an edge table and statements such as `(Result P1)-[:BY_DRIVER]->(Driver Max Verstappen)`. A log row has every brief field. | **superpowers:test-driven-development**, **dataviz** (the drawing) |
@@ -301,7 +295,7 @@ If Neo4j is down (`is_reachable()` False), say so plainly ("start the database")
 | 6 | **Whole-pipeline run and error analysis** (my Member 2 part). If I approve 4.3 item 7, wire `eval/llm_qa_runs.py` to the real merge. Run `python -m eval.llm_qa_runs` (56 items × 3 models, paced), then `python -m eval.error_analysis`, then write report section 7: counts per stage and one or two real examples each. | **data:analyze** (optional) |
 | 7 | **Report and README.** Section 1's diagram; Member 4's rows in sections 9 and 10; merge Member 1's `intent_classification.md` into sections 3, 9, 10 and 11, copying their numbers and checking them against `eval/results/intent_accuracy.csv`; section 5's means and agreement once the raters are done; remove every "To do". Finish the README: how to run the app, the three appendix paragraphs, the evaluation commands. End with a table mapping every bullet of brief section 6 and the submission guidelines to a report section or file. | **dataviz** or Mermaid (the diagram), **anthropic-skills:pdf** (if we choose a PDF) |
 | 8 | **Team study guide** (section 6): a first version after step 5, the final version after step 9. | **anthropic-skills:pdf**, **dataviz** |
-| 9 | **Code review.** Run `/code-review high` on `member4` against `Milestone3`; then **pr-review-toolkit:silent-failure-hunter** on `app/` (fallbacks and caught exceptions); then **superpowers:receiving-code-review** to check each finding before fixing it, test first; rerun `pytest -q`; finish with one end-to-end smoke test in the real app across all four parts. Run the Claude scan (section 3) over the whole branch, its commit messages and every PDF and image in the repo. Code freeze after this. | **code-review**, **pr-review-toolkit:silent-failure-hunter**, **superpowers:receiving-code-review**, **run-app** |
+| 9 | **Whole-project code review, on `member4` before the pull request.** (a) Get ready: `pytest -q`, one end-to-end smoke test in the real app across all four parts, and the Claude scan (section 3). (b) **I run the review myself at xhigh effort over the whole project, not only Member 4's diff.** Check which targets the code-review command accepts (a branch, a PR, paths) and give me the exact command that covers every code folder (`app/`, `nlu/`, `retrieval/`, `prediction/`, `llm/`, `eval/`, `shared/`, `ms1_export/`, `tests/`). (c) Check each finding before acting on it, then fix it test first. Fixes in `app/` and in my Member 2 folders follow the plan. For findings in `nlu/` or `llm/`, show me the failing case first: Members 1 and 3 are done, so I decide and may approve the fix. (d) Rerun `pytest -q` and the smoke test. Code freeze after this. | **superpowers:receiving-code-review**, **superpowers:test-driven-development**, **run-app** (I type the code-review command) |
 | 10 | **Finish.** Print the commands: commit and push `member4`; open the pull request `member4` → `Milestone3` (I open it and merge it); after the merge, `git switch Milestone3`, `git pull`, `pytest -q` on `Milestone3`. Then update `CLAUDE.md` (local) and its pit-wall copy with what we learned. | **superpowers:finishing-a-development-branch** (commands only), **claude-md-management:revise-claude-md** |
 
 ## 6. The team study guide (`pit-wall/study-guides/team-study-guide.md` → PDF)
@@ -384,8 +378,7 @@ questions on their own part.
 
 ## 9. Things only I can do (remind me at the right step)
 
-- **Step 0:** decide on the five co-authored commits, and do the rewrite and force-push myself if I choose
-  it. The merged pull request #1 keeps showing its original commits on GitHub whatever we do.
+- **Step 9:** run the whole-project code review at xhigh effort.
 
 - **Step 7:** get two teammates to fill in the rater columns of `eval/results/llm_qualitative_sheet.csv`.
 - **Every task:** commit and push (`member4` and the pit-wall).

@@ -36,7 +36,11 @@ sections). Each member adds their own sections the same way, and the final repor
    - `claude-setup/dot-claude/` → `.claude/`;
    - `claude-setup/dot-mcp.json` → `.mcp.json`.
 2. Keep those three out of git: add these lines to `.git/info/exclude` (a local ignore list that is never
-   committed): `CLAUDE.md`, `.claude/`, `.mcp.json`, `member-*-prompt.md`, `study/`.
+   committed): `CLAUDE.md`, `.claude/`, `.mcp.json`, `member-*-prompt.md`, `study/`, `.playwright-mcp/`,
+   `.superpowers/`, `docs/superpowers/`.
+   `dot-claude/settings.json` sets `"attribution": {"commit": "", "pr": "", "sessionUrl": false}`, so Claude
+   Code adds no "Co-Authored-By" or "Generated with" lines to commits and pull requests. Keep it: the
+   repository goes public at the evaluation.
 3. Write your own `config.txt` by hand, from `config.example.txt`. Never commit it, and never let Claude open it.
 4. **The Neo4j MCP server** (lets Claude query the graph, read-only):
    - install it: `.venv/Scripts/python -m pip install mcp-neo4j-cypher==0.6.0`;
