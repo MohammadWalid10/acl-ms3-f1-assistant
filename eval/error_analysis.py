@@ -13,6 +13,8 @@ Input: the gold set eval/qa_test_set.csv (mine) and the system's runs eval/resul
     id, model, intent, template, driver_ids, constructor_id, circuit_id, race_id, season, year_from, year_to,
     asked_clarification (1/0), correct (1/0), faithful (1/0)
 "correct" and "faithful" are the per-answer scores of the LLM comparison (Member 3's metrics).
+Neo4j must be running: when the gold and the run name a race differently (a circuit and a year against the
+race's id), the race is looked up in the graph.
 
 Run from the repo root:  .venv/Scripts/python -m eval.error_analysis
 It prints the counts per stage with examples and writes eval/results/error_analysis.csv.
@@ -21,7 +23,8 @@ import csv
 import os
 
 from eval.qa_gold import entities_of, load_items
-from retrieval.retrieve import run_query, to_params
+from nlu.entities import needs_of
+from retrieval.retrieve import is_reachable, run_query, to_params
 from retrieval.templates import RACE_AT_CIRCUIT_IN_YEAR
 from shared.config import REPO_ROOT
 
@@ -36,9 +39,16 @@ def races_at(circuit_id, year):
     return [row["race_id"] for row in rows]
 
 
-def as_race(params, find_races):
+def as_race(params, intent, find_races):
     """A circuit plus one year names one race ("at Silverstone in 2023"): the parameters with that race's id
-    instead, as the entity extractor writes them. Anything else is returned unchanged."""
+    instead, as the entity extractor writes them, for an intent that needs a race. For any other intent the
+    templates take the circuit and the years, not a race id, so the parameters are returned unchanged."""
+    wants_race = False
+    for alternative in needs_of(intent):  # Member 1's list of the intent's needed entities
+        if "race" in alternative:
+            wants_race = True
+    if not wants_race:
+        return params
     if params["race_id"] is not None or params["circuit_id"] is None:
         return params
     if params["year_from"] is None or params["year_from"] != params["year_to"]:
@@ -62,8 +72,8 @@ def same_entities(gold, run, find_races=races_at):
     gold_params = to_params(entities_of(gold))
     run_params = to_params(entities_of(run))
     if gold_params["race_id"] != run_params["race_id"]:
-        gold_params = as_race(gold_params, find_races)
-        run_params = as_race(run_params, find_races)
+        gold_params = as_race(gold_params, gold["intent"], find_races)
+        run_params = as_race(run_params, gold["intent"], find_races)
     # The two drivers of a head-to-head may come in either order.
     gold_drivers = sorted([gold_params["driver_id"], gold_params["driver_2_id"]], key=str)
     run_drivers = sorted([run_params["driver_id"], run_params["driver_2_id"]], key=str)
@@ -101,6 +111,10 @@ def first_failure(gold, run, find_races=races_at):
 def main():
     if not os.path.exists(RUNS_PATH):
         print(f"{RUNS_PATH} does not exist yet: run the full pipeline on eval/qa_test_set.csv first.")
+        return
+    if not is_reachable():
+        print("Neo4j cannot be reached with config.txt: the comparison looks up the race a circuit and a year "
+              "name, so start the database and run this again.")
         return
     gold_by_id = {}
     for item in load_items():

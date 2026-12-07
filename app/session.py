@@ -4,7 +4,8 @@ The state is one plain dict per browser session:
     state = new_session()
     state == {"intent": None,      # the last in-domain intent, kept for a follow-up that names no new one
               "entities": {},      # the entity cache: the last identified drivers, team, circuit, race, years
-              "pending": None,     # a clarifying question waiting for its answer (one message long)
+              "pending": None,     # a clarifying question waiting for its answer (one message long):
+                                   # {"question", "items" (the names still to pick), "drivers" (named by it)}
               "history": [],       # the turns, for the chat view
               "turns": 0}
 
@@ -21,6 +22,7 @@ from llm.contract import (INTENT_OUT_OF_SCOPE, INTENT_PODIUM_PREDICTION, NO_DATA
 from nlu.classify import classify
 from nlu.entities import circuit_to_race, extract_entities, needs_of, still_missing
 from nlu.names import get_tables, normalise
+from nlu.rule_classifier import FOLLOW_UP_CUE, PRONOUNS
 from prediction.given import read_given
 from retrieval.retrieve import retrieve
 
@@ -46,13 +48,22 @@ def new_session():
     return {"intent": None, "entities": {}, "pending": None, "history": [], "turns": 0}
 
 
-def is_follow_up(intent_label, named):
+def is_follow_up(intent_label, named, message):
     """True when the message builds on the conversation instead of standing on its own.
 
     It does when the classifier found no new question type ("And in 2020?" -> "none"), or when the message
-    alone leaves an entity missing ("How many points did he score in 2019?": "he" names nobody).
+    leaves an entity missing AND points back to the conversation: a pronoun ("How many points did he score in
+    2019?": "he" names nobody) or a follow-up opening ("And how many podiums?"). A missing entity alone is not
+    enough: "How many points did Verstapen score in 2021?" (misspelt) names no driver we know, and the cached
+    driver must not answer for him, so the driver is asked for instead.
     """
-    return intent_label == "none" or len(named.get("missing", [])) > 0
+    if intent_label == "none":
+        return True
+    if len(named.get("missing", [])) == 0:
+        return False
+    text = normalise(message)
+    # The rule classifier's patterns (Member 1): he/him/his/she/her/they/them/their/it/its, and/what about/...
+    return PRONOUNS.search(text) is not None or FOLLOW_UP_CUE.search(text) is not None
 
 
 def needs_race(intent):
@@ -61,6 +72,12 @@ def needs_race(intent):
         if "race" in alternative:
             return True
     return False
+
+
+def takes_driver_or_team(intent):
+    """True when the intent's alternatives include a driver alone and a team alone (retirements)."""
+    alternatives = needs_of(intent)
+    return ["driver"] in alternatives and ["team"] in alternatives
 
 
 def circuit_of_race(race_id, tables):
@@ -73,11 +90,30 @@ def circuit_of_race(race_id, tables):
     return None
 
 
+def race_as_circuit_and_year(named, intent, tables=None):
+    """The message's entities with a named race turned into its circuit and its season, for an intent that
+    needs no race: driver_record, constructor_record and the other templates of such intents take a circuit
+    and years, never a race id ("Lewis Hamilton at the 2019 German Grand Prix" -> Hockenheim, 2019).
+    Unchanged for an intent that needs a race, or when no race is named."""
+    if "race" not in named or needs_race(intent):
+        return named
+    if tables is None:
+        tables = get_tables()
+    changed = dict(named)
+    race = changed.pop("race")
+    changed["circuit"] = circuit_of_race(race["id"], tables)
+    changed["season"] = race["year"]
+    return changed
+
+
 def merge_entities(cache, named, intent, tables=None):
     """The cache with the slots this message names put in. Returns (entities, ambiguous).
 
     - a slot the message names replaces the cached one; the others stay;
     - the years are one slot ("before 2020" then "And in 2014?" keeps no year_to);
+    - a race the message names fixes the circuit and the year, so the cached circuit and years go;
+    - for an intent that takes a driver or a team (retirements), they are one slot: "What about Ferrari?"
+      after a Leclerc question drops Leclerc (the driver template would otherwise run first);
     - a cached race goes with its circuit and year: when the message changes either, the race is split into
       its circuit and year, so "And in 2018?" after "the 2019 German Grand Prix" looks for the 2018 race there;
     - for an intent that needs a race, a circuit plus one season becomes that race (Member 1's
@@ -91,6 +127,16 @@ def merge_entities(cache, named, intent, tables=None):
     for slot in SLOTS:
         if slot in cache:
             entities[slot] = cache[slot]
+
+    if "race" in named:
+        for slot in ["circuit"] + YEAR_SLOTS:
+            entities.pop(slot, None)
+
+    if takes_driver_or_team(intent):
+        if "drivers" in named:
+            entities.pop("constructor", None)
+        if "constructor" in named:
+            entities.pop("drivers", None)
 
     names_years = False
     for slot in YEAR_SLOTS:
@@ -188,13 +234,18 @@ def slot_of(candidate, tables):
 
 
 def pick_candidate(reply, candidates):
-    """The candidate the reply names, or None. Every word of the reply must be in exactly one candidate's
-    name ("Michael" -> Michael Schumacher); "yes" accepts a single candidate."""
+    """The candidate the reply names, or None. A reply that is a candidate's full name picks it (a button sends
+    the full name, and "Las Vegas Street Circuit" is inside "Las Vegas Strip Street Circuit"); otherwise every
+    word of the reply must be in exactly one candidate's name ("Michael" -> Michael Schumacher); "yes" accepts
+    a single candidate."""
     words = normalise(reply).split()
     if len(candidates) == 1 and normalise(reply) in YES_WORDS:
         return candidates[0]
     if len(words) == 0:
         return None
+    for candidate in candidates:
+        if normalise(candidate["name"]) == normalise(reply):
+            return candidate
     matches = []
     for candidate in candidates:
         name_words = normalise(candidate["name"]).split()
@@ -205,10 +256,12 @@ def pick_candidate(reply, candidates):
     return None
 
 
-def entities_of_choice(slot, candidate, cache):
-    """The entities a picked candidate names, in the extractor's shape (a driver joins the drivers named)."""
+def entities_of_choice(slot, candidate, named_drivers):
+    """The entities a picked candidate names, in the extractor's shape. A driver joins the drivers the asking
+    message itself named (not the cached ones), so merge_entities treats the pick like a typed name: it
+    replaces the cached driver, or joins the cached other driver of a head-to-head."""
     if slot == "driver":
-        drivers = list(cache.get("drivers", []))
+        drivers = list(named_drivers)
         drivers.append({"id": candidate["id"], "name": candidate["name"]})
         return {"drivers": drivers}
     if slot == "race":
@@ -223,7 +276,8 @@ def entities_of_choice(slot, candidate, cache):
 def new_turn(number, message):
     """An empty turn. "question" is what the language models see (the message, or the clarified question)."""
     return {"id": number, "message": message, "question": message, "kind": "", "intent": None, "method": "",
-            "classifier": {}, "entities": {}, "from_cache": [], "retrieval": None, "ctx": None, "text": "",
+            "classifier": {}, "entities": {}, "from_cache": [], "from_both": [], "retrieval": None, "ctx": None,
+            "text": "",
             "candidates": None, "prediction": None, "answers": []}
 
 
@@ -246,19 +300,20 @@ def ambiguous_items(named, tables):
     return items
 
 
-def next_step(state, turn, items, retrieve):
+def next_step(state, turn, items, retrieve, named_drivers):
     """After the cache is updated: ask about an ambiguous name, ask for a missing entity, open the prediction
-    view, or run the template. No model is called here (answer_turn does that)."""
+    view, or run the template. No model is called here (answer_turn does that). `named_drivers` are the drivers
+    the message named; a "which one?" question keeps them for the pick."""
     intent = state["intent"]
     entities = state["entities"]
     turn["entities"] = dict(entities)
     if len(items) > 0:
-        state["pending"] = {"question": turn["question"], "items": items}
+        state["pending"] = {"question": turn["question"], "items": items, "drivers": named_drivers}
         turn["candidates"] = items[0]["candidates"]
         return finish(turn, "clarify", ambiguous_text(items[0]))
     missing = still_missing(entities, intent)
     if len(missing) > 0:
-        state["pending"] = {"question": turn["question"], "items": []}
+        state["pending"] = {"question": turn["question"], "items": [], "drivers": named_drivers}
         return finish(turn, "clarify", missing_text(missing))
     if intent == INTENT_PODIUM_PREDICTION:
         driver = entities["drivers"][0]
@@ -270,7 +325,7 @@ def next_step(state, turn, items, retrieve):
     retrieval = retrieve(intent, entities)
     turn["retrieval"] = retrieval
     if retrieval["missing"]:
-        state["pending"] = {"question": turn["question"], "items": []}
+        state["pending"] = {"question": turn["question"], "items": [], "drivers": named_drivers}
         return finish(turn, "clarify", clarify_text(retrieval["missing"]))
     turn["ctx"] = build_ctx(turn["question"], intent, entities, retrieval)
     if len(retrieval["rows"]) == 0:
@@ -288,10 +343,17 @@ def update_cache(state, turn, intent, named, entities, items, retrieve):
     hold (then the cache stays as it was)."""
     if "no_race" in entities:
         return finish(turn, "no_race", no_race_text(entities["no_race"]))
-    turn["from_cache"] = [slot for slot in SLOTS if slot in entities and slot not in named]
+    # For the trace: a slot this message did not name came from the cache when its value is the cached one,
+    # and from both when it changed ("And in 2018?": the 2018 race is the cached circuit plus this year).
+    for slot in SLOTS:
+        if slot in entities and slot not in named:
+            if entities[slot] == state["entities"].get(slot):
+                turn["from_cache"].append(slot)
+            else:
+                turn["from_both"].append(slot)
     state["entities"] = entities
     state["intent"] = intent
-    return next_step(state, turn, items, retrieve)
+    return next_step(state, turn, items, retrieve, named.get("drivers", []))
 
 
 def answer_the_pick(state, turn, pending, choice, retrieve, tables):
@@ -300,7 +362,7 @@ def answer_the_pick(state, turn, pending, choice, retrieve, tables):
     turn["intent"] = state["intent"]
     turn["method"] = "clarification"
     turn["question"] = clarified_question(pending, turn["message"])
-    named = entities_of_choice(item["slot"], choice, state["entities"])
+    named = entities_of_choice(item["slot"], choice, pending["drivers"])
     entities, ambiguous = merge_entities(state["entities"], named, state["intent"], tables)
     return update_cache(state, turn, state["intent"], named, entities, ambiguous + pending["items"][1:], retrieve)
 
@@ -317,7 +379,7 @@ def understand(state, message, classify=classify, extract=extract_entities, retr
     turn = new_turn(state["turns"], message)
     pending = state["pending"]
     state["pending"] = None  # a clarifying question waits for one message only
-    saved = (dict(state["entities"]), state["intent"])
+    saved = (dict(state["entities"]), state["intent"], pending)
     try:
         if pending is not None and len(pending["items"]) > 0:
             choice = pick_candidate(message, pending["items"][0]["candidates"])
@@ -328,21 +390,30 @@ def understand(state, message, classify=classify, extract=extract_entities, retr
         turn["classifier"] = result
         turn["method"] = result.get("method", "")
         label = result["intent"]
-        if label == "unsure" or (label == "none" and state["intent"] is None):
+        if label == "unsure" and turn["method"] == "rules_fallback":
+            # The fallback rules also answer "unsure" when they cannot read the name tables: with Neo4j down,
+            # this raises and the user is told the database is down instead of being asked to rephrase.
+            get_tables()
+        # A reply to a clarifying question ("Max Verstappen", "the 2019 German Grand Prix") continues the waiting
+        # question when the classifier finds no new question in it: "none", "unsure" (the fallback rules give
+        # a bare race that label) or the waiting question's own intent. Any other intent is a new question.
+        replies = pending is not None and label in ["none", "unsure", state["intent"]]
+        if not replies and (label == "unsure" or (label == "none" and state["intent"] is None)):
             return finish(turn, "rephrase", REPHRASE_TEXT)
         if label == INTENT_OUT_OF_SCOPE:
             turn["intent"] = label
             return finish(turn, "refusal", REFUSAL_TEXT)  # no retrieval, no trace, the cache is kept
 
         intent = label
-        if label == "none":
+        if label == "none" or replies:
             intent = state["intent"]  # brief 1.a: a follow-up that names no new intent keeps the cached one
         turn["intent"] = intent
         named = extract(message, intent)
         if named.get("no_race"):
             return finish(turn, "no_race", no_race_text(named["no_race"]))
+        named = race_as_circuit_and_year(named, intent, tables)
 
-        if is_follow_up(label, named):
+        if replies or is_follow_up(label, named, message):
             entities, ambiguous = merge_entities(state["entities"], named, intent, tables)
             if pending is not None:
                 turn["question"] = clarified_question(pending, message)
@@ -350,8 +421,9 @@ def understand(state, message, classify=classify, extract=extract_entities, retr
             entities, ambiguous = merge_entities({}, named, intent, tables)
         return update_cache(state, turn, intent, named, entities, ambiguous + ambiguous_items(named, tables), retrieve)
     except (Neo4jError, DriverError):
-        # The database is down (or failed): say so, and leave the conversation as it was.
-        state["entities"], state["intent"] = saved
+        # The database is down (or failed): say so, and leave the conversation as it was, a waiting
+        # clarifying question included.
+        state["entities"], state["intent"], state["pending"] = saved
         return finish(turn, "db_down", DB_DOWN_TEXT)
 
 

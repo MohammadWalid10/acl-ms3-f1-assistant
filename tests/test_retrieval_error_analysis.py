@@ -1,4 +1,5 @@
 """Error analysis (brief section 6): each failed question is put in the FIRST pipeline stage that went wrong."""
+from eval import error_analysis
 from eval.error_analysis import first_failure
 
 GOLD = {"id": "drv-4", "kind": "normal", "intent": "driver_performance", "template": "driver_record",
@@ -65,3 +66,21 @@ def test_a_circuit_and_year_match_the_race_they_name():
               year_to="")
     assert first_failure(gold, row, find_races=lambda circuit_id, year: [9001]) is None
     assert first_failure(gold, row, find_races=lambda circuit_id, year: [9002]) == "entity"
+
+
+def test_a_circuit_and_year_stay_apart_for_an_intent_without_a_race():
+    """driver_record takes a circuit and years but no race id: a run that sent the race of "at Silverstone in
+    2023" ran with no circuit or year filter at all, so it is an entity failure, not the same race."""
+    gold = dict(GOLD, circuit_id="9", season="2023", year_to="")
+    row = run(circuit_id="", race_id="9001", year_to="")
+    assert first_failure(gold, row, find_races=lambda circuit_id, year: [9001]) == "entity"
+
+
+def test_main_stops_with_a_message_when_neo4j_is_down(monkeypatch, tmp_path, capsys):
+    """The comparison looks races up in the graph, so without Neo4j it says so and writes nothing."""
+    output = tmp_path / "error_analysis.csv"
+    monkeypatch.setattr(error_analysis, "OUTPUT_PATH", str(output))
+    monkeypatch.setattr(error_analysis, "is_reachable", lambda: False)
+    error_analysis.main()
+    assert "Neo4j" in capsys.readouterr().out
+    assert not output.exists()

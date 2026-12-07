@@ -45,7 +45,7 @@ Then open http://localhost:8501. The page has two views, switched with the **Cha
   - Type a question. The sidebar picks the two models that answer side by side; each answer is labelled with
     its model id.
   - Under each in-domain answer, "Retrieval trace" shows:
-    - the intent and the entities, each marked as coming from the message or from the cache;
+    - the intent and the entities, each marked as coming from the message, from the cache, or from both;
     - for a race's podium, the subgraph drawing, a node table, an edge table and the relationship statements;
     - the Cypher and its parameters, the rows, the scope note and the prompt.
   - The sidebar shows the **entity cache**, so a follow-up such as "And in 2020?" visibly reuses the previous

@@ -93,16 +93,29 @@ def ask(state, message, fakes):
 # ---------------------------------------------------------------- follow-up or new question
 
 def test_a_complete_new_question_is_not_a_follow_up():
-    assert is_follow_up("driver_performance", {"drivers": [NORRIS], "season": 2021, "missing": []}) is False
+    assert is_follow_up("driver_performance", {"drivers": [NORRIS], "season": 2021, "missing": []},
+                        "How many points did Lando Norris score in 2021?") is False
 
 
 def test_a_pronoun_question_is_a_follow_up():
     # "How many points did he score in 2019?": "he" names nobody, so the driver is missing.
-    assert is_follow_up("driver_performance", {"season": 2019, "missing": ["driver"]}) is True
+    assert is_follow_up("driver_performance", {"season": 2019, "missing": ["driver"]},
+                        "How many points did he score in 2019?") is True
+
+
+def test_a_follow_up_opening_is_a_follow_up():
+    # The deployed classifier labels "And how many podiums?" driver_performance (checked 8 Dec 2026).
+    assert is_follow_up("driver_performance", {"missing": ["driver"]}, "And how many podiums?") is True
+
+
+def test_a_name_the_extractor_does_not_know_is_not_a_follow_up():
+    # "Verstapen" (misspelt) names no driver, but nothing in the message points back to the conversation.
+    assert is_follow_up("driver_performance", {"season": 2021, "missing": ["driver"]},
+                        "How many points did Verstapen score in 2021?") is False
 
 
 def test_a_message_with_no_new_intent_is_a_follow_up():
-    assert is_follow_up("none", {"drivers": [NORRIS], "missing": []}) is True
+    assert is_follow_up("none", {"drivers": [NORRIS], "missing": []}, "What about Norris?") is True
 
 
 # ---------------------------------------------------------------- merging into the cache
@@ -156,6 +169,28 @@ def test_a_cached_race_moves_to_a_named_circuit():
     entities, ambiguous = merge_entities({"race": GERMAN_2019}, {"circuit": MONZA, "missing": [], "ambiguous": []},
                                          "race_result", TABLES)
     assert entities == {"race": ITALIAN_2019}
+
+
+def test_a_named_race_drops_the_cached_circuit_and_years():
+    # A race fixes its circuit and its year: a cached season or circuit must not stay beside it.
+    entities, ambiguous = merge_entities({"drivers": [HAMILTON], "circuit": MONZA, "season": 2018},
+                                         {"race": GERMAN_2019, "missing": [], "ambiguous": []},
+                                         "qualifying_grid", TABLES)
+    assert entities == {"drivers": [HAMILTON], "race": GERMAN_2019}
+
+
+def test_a_team_replaces_the_driver_when_the_intent_takes_either():
+    # retirements takes a driver or a team (Member 1's needs [["driver"], ["team"]]): "What about Williams?"
+    # after a Norris question is about Williams, and a driver named after a team replaces the team.
+    williams = {"id": 9301, "name": "Williams"}
+    entities, ambiguous = merge_entities({"drivers": [NORRIS], "season": 2022},
+                                         {"constructor": williams, "missing": [], "ambiguous": []},
+                                         "retirements", TABLES)
+    assert entities == {"constructor": williams, "season": 2022}
+    entities, ambiguous = merge_entities({"constructor": williams, "season": 2022},
+                                         {"drivers": [NORRIS], "missing": [], "ambiguous": []},
+                                         "retirements", TABLES)
+    assert entities == {"drivers": [NORRIS], "season": 2022}
 
 
 def test_circuit_and_year_with_two_races_is_ambiguous():
@@ -235,6 +270,58 @@ def test_the_briefs_follow_ups_use_the_cache():
     assert len(fakes[3]) == 5  # retrieve ran for every in-domain question, never for the refusal
 
 
+def test_a_race_in_a_follow_up_becomes_its_circuit_and_year_for_a_driver_record():
+    # driver_record takes a circuit and years but no race id: "And at the 2019 German Grand Prix?" after a 2018
+    # question is the driver at that circuit in 2019, not the cached 2018 season.
+    first = "How many points did Lewis Hamilton score in 2018?"
+    second = "And at the 2019 German Grand Prix?"
+    named = {first: nothing_missing(drivers=[HAMILTON], season=2018),
+             second: nothing_missing(race=GERMAN_2019, missing=["driver"])}
+    fakes = stages({first: "driver_performance", second: "none"}, named)
+    state = new_session()
+    ask(state, first, fakes)
+    turn = ask(state, second, fakes)
+    assert turn["entities"] == {"drivers": [HAMILTON], "circuit": HOCKENHEIM, "season": 2019}
+    assert turn["from_cache"] == ["drivers"]
+
+
+def test_a_race_in_a_new_driver_question_becomes_its_circuit_and_year():
+    question = "How many points did Lewis Hamilton score at the 2019 German Grand Prix?"
+    fakes = stages({question: "driver_performance"}, {question: nothing_missing(drivers=[HAMILTON], race=GERMAN_2019)})
+    turn = ask(new_session(), question, fakes)
+    assert turn["entities"] == {"drivers": [HAMILTON], "circuit": HOCKENHEIM, "season": 2019}
+
+
+def test_a_race_built_from_the_cache_and_the_message_is_marked_as_both():
+    # "And in 2018?" after "Who won the 2019 German Grand Prix?": the 2018 race is the cached circuit plus this
+    # message's year, so the trace must not say it came from the cache alone.
+    first = "Who won the 2019 German Grand Prix?"
+    named = {first: nothing_missing(race=GERMAN_2019), "And in 2018?": nothing_missing(season=2018)}
+    fakes = stages({first: "race_result", "And in 2018?": "none"}, named)
+    state = new_session()
+    ask(state, first, fakes)
+    turn = ask(state, "And in 2018?", fakes)
+    assert turn["entities"] == {"race": GERMAN_2018}
+    assert turn["from_cache"] == []
+    assert turn["from_both"] == ["race"]
+
+
+def test_a_misspelt_driver_is_asked_for_not_taken_from_the_cache():
+    # "How many points did Verstapen score in 2021?" after a Hamilton question: the extractor finds no driver,
+    # and the message has no "he" or "and": the driver is asked for, Hamilton's rows are never fetched.
+    first = "How many points did Lewis Hamilton score in 2018?"
+    second = "How many points did Verstapen score in 2021?"
+    named = {first: nothing_missing(drivers=[HAMILTON], season=2018),
+             second: nothing_missing(season=2021, missing=["driver"])}
+    fakes = stages({first: "driver_performance", second: "driver_performance"}, named)
+    state = new_session()
+    ask(state, first, fakes)
+    turn = ask(state, second, fakes)
+    assert turn["kind"] == "clarify"
+    assert turn["text"] == "To answer that I need a driver. Which one do you mean?"
+    assert len(fakes[3]) == 1  # retrieve ran for the first question only
+
+
 def test_a_complete_new_question_replaces_the_cache():
     intents = {"How many wins did Lewis Hamilton have at Monza before 2020?": "driver_performance",
                "How many wins did Lando Norris have?": "driver_performance"}
@@ -268,6 +355,36 @@ def test_schumacher_asks_and_a_typed_first_name_picks():
     assert len(fakes[3]) == 1
 
 
+def test_a_picked_driver_replaces_the_cached_driver():
+    # "What about Schumacher?" after a Hamilton question, then "Michael": the query is about Michael, not Hamilton.
+    first = "How many points did Lewis Hamilton score in 2018?"
+    second = "What about Schumacher?"
+    named = {first: nothing_missing(drivers=[HAMILTON], season=2018),
+             second: nothing_missing(ambiguous=[{"text": "Schumacher", "candidates": [RALF, MICHAEL, MICK]}])}
+    fakes = stages({first: "driver_performance", second: "none"}, named)
+    state = new_session()
+    ask(state, first, fakes)
+    assert ask(state, second, fakes)["kind"] == "clarify"
+    answer = ask(state, "Michael", fakes)
+    assert answer["entities"] == {"drivers": [{"id": 9212, "name": "Michael Schumacher"}], "season": 2018}
+    assert fakes[3][-1]["entities"]["drivers"] == [{"id": 9212, "name": "Michael Schumacher"}]
+
+
+def test_a_picked_driver_joins_the_cached_other_driver_in_a_head_to_head():
+    # "How did he do against Schumacher?" after Hamilton v Bottas, then "Michael": Hamilton v Michael.
+    first = "Compare Lewis Hamilton and Valtteri Bottas as teammates."
+    second = "How did he do against Schumacher?"
+    named = {first: nothing_missing(drivers=[HAMILTON, BOTTAS]),
+             second: nothing_missing(missing=["second driver"],
+                                     ambiguous=[{"text": "Schumacher", "candidates": [RALF, MICHAEL, MICK]}])}
+    fakes = stages({first: "head_to_head", second: "head_to_head"}, named)
+    state = new_session()
+    ask(state, first, fakes)
+    assert ask(state, second, fakes)["kind"] == "clarify"
+    answer = ask(state, "Michael", fakes)
+    assert answer["entities"]["drivers"] == [HAMILTON, {"id": 9212, "name": "Michael Schumacher"}]
+
+
 def test_yes_picks_the_only_candidate():
     question = "How many points did Lewis score in 2020?"
     named = {question: nothing_missing(season=2020, ambiguous=[{"text": "Lewis", "candidates": [JACKIE_LEWIS]}])}
@@ -282,6 +399,16 @@ def test_yes_picks_the_only_candidate():
 def test_a_name_that_fits_several_candidates_picks_none():
     assert pick_candidate("Schumacher", [RALF, MICHAEL, MICK]) is None
     assert pick_candidate("michael SCHUMACHER", [RALF, MICHAEL, MICK]) == MICHAEL
+
+
+def test_a_full_name_inside_a_longer_name_is_picked():
+    # The Las Vegas buttons (circuits 44 and 80 in the graph): every word of "Las Vegas Street Circuit" is
+    # also in "Las Vegas Strip Street Circuit", so the button for the first must pick it by its full name.
+    short = {"id": 9105, "name": "Las Vegas Street Circuit", "years": "1981-1982"}
+    longer = {"id": 9106, "name": "Las Vegas Strip Street Circuit", "years": "2023-2024"}
+    assert pick_candidate("Las Vegas Street Circuit", [short, longer]) == short
+    assert pick_candidate("Las Vegas Strip Street Circuit", [short, longer]) == longer
+    assert pick_candidate("Las Vegas", [short, longer]) is None
 
 
 def test_a_new_question_drops_the_pending_one():
@@ -312,6 +439,35 @@ def test_missing_race_is_asked_then_answered_from_the_reply():
     assert answer["kind"] == "answer" and answer["intent"] == "race_result"
     assert answer["entities"] == {"race": GERMAN_2019}
     assert answer["question"] == "Who won the race? (the 2019 German Grand Prix)"
+
+
+@pytest.mark.parametrize("reply_label", ["driver_performance", "unsure"])
+def test_a_reply_to_a_missing_driver_continues_the_question_whatever_its_label(reply_label):
+    # The reply to "To answer that I need a driver" may be labelled with the waiting question's own intent, or
+    # "unsure" by the fallback rules (they label "the 2019 German Grand Prix" unsure): it still answers the
+    # waiting question, so its 2019 season stays and the models see both messages.
+    question = "How many points did he score in 2019?"
+    reply = "Lando Norris"
+    named = {question: nothing_missing(season=2019, missing=["driver"]), reply: nothing_missing(drivers=[NORRIS])}
+    fakes = stages({question: "driver_performance", reply: reply_label}, named)
+    state = new_session()
+    assert ask(state, question, fakes)["kind"] == "clarify"
+    answer = ask(state, reply, fakes)
+    assert answer["kind"] == "answer" and answer["intent"] == "driver_performance"
+    assert answer["entities"] == {"drivers": [NORRIS], "season": 2019}
+    assert answer["question"] == "How many points did he score in 2019? (Lando Norris)"
+
+
+def test_a_new_question_after_a_missing_entity_question_stands_alone():
+    question = "How many points did he score in 2019?"
+    other = "Who won the 2019 German Grand Prix?"
+    named = {question: nothing_missing(season=2019, missing=["driver"]), other: nothing_missing(race=GERMAN_2019)}
+    fakes = stages({question: "driver_performance", other: "race_result"}, named)
+    state = new_session()
+    ask(state, question, fakes)
+    turn = ask(state, other, fakes)
+    assert turn["intent"] == "race_result" and turn["entities"] == {"race": GERMAN_2019}
+    assert turn["question"] == other
 
 
 def test_double_header_reached_by_a_follow_up_is_asked():
@@ -360,6 +516,27 @@ def test_unsure_asks_to_rephrase_and_keeps_the_cache():
     assert state["entities"] == {"drivers": [NORRIS]}
 
 
+def test_unsure_from_the_rules_with_neo4j_down_gives_db_down(monkeypatch):
+    # No Groq key (or a failed call) and Neo4j stopped: the fallback rules cannot read the name tables and
+    # answer "unsure" (nlu/llm_classifier.py). The user must hear that the database is down, not "rephrase".
+    def classify(message):
+        return {"intent": "unsure", "method": "rules_fallback"}
+
+    def tables_down():
+        raise neo4j.exceptions.ServiceUnavailable("connection refused")
+
+    def tables_up():
+        return TABLES
+
+    fakes = stages({}, {})
+    monkeypatch.setattr("app.session.get_tables", tables_down)
+    turn = understand(new_session(), "Who won the 2019 German Grand Prix?", classify, fakes[1], fakes[2])
+    assert turn["kind"] == "db_down" and turn["text"] == DB_DOWN_TEXT
+    monkeypatch.setattr("app.session.get_tables", tables_up)  # the database answers: the rules were unsure
+    turn = understand(new_session(), "Tell me something about F1", classify, fakes[1], fakes[2])
+    assert turn["kind"] == "rephrase"
+
+
 def test_empty_rows_give_no_data_and_a_ctx():
     question = "How many wins did Lando Norris have in 2015?"
     fakes = stages({question: "driver_performance"}, {question: nothing_missing(drivers=[NORRIS], season=2015)},
@@ -406,6 +583,24 @@ def test_neo4j_failure_in_retrieval_restores_the_cache():
     assert turn["kind"] == "db_down"
     assert state["entities"] == {"drivers": [HAMILTON], "season": 2018}
     assert state["intent"] == "constructor_performance"
+
+
+def test_neo4j_failure_keeps_the_pending_question():
+    # "Michael" while the database is down: once it is back, "Michael" still answers "Which one do you mean?".
+    question = "How many podiums did Schumacher get?"
+    named = {question: nothing_missing(ambiguous=[{"text": "Schumacher", "candidates": [RALF, MICHAEL, MICK]}])}
+    classify, extract, retrieve, calls = stages({question: "driver_performance"}, named)
+
+    def retrieve_down(intent, entities):
+        raise neo4j.exceptions.ServiceUnavailable("connection refused")
+
+    state = new_session()
+    understand(state, question, classify, extract, retrieve, tables=TABLES)
+    down = understand(state, "Michael", classify, extract, retrieve_down, tables=TABLES)
+    assert down["kind"] == "db_down"
+    back = understand(state, "Michael", classify, extract, retrieve, tables=TABLES)  # not sent to the classifier
+    assert back["kind"] == "answer"
+    assert back["entities"] == {"drivers": [{"id": 9212, "name": "Michael Schumacher"}]}
 
 
 @pytest.mark.parametrize("missing, text", [

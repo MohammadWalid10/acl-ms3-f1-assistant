@@ -76,14 +76,17 @@ def statements(graph):
 
 
 def entity_rows(turn):
-    """The entities the query used, and whether each came from this message or from the cache (so a
-    follow-up such as "And in 2020?" visibly reuses the cached driver)."""
+    """The entities the query used, and whether each came from this message, from the cache, or from both (so
+    a follow-up such as "And in 2020?" visibly reuses the cached driver, and "And in 2018?" after a race shows
+    the 2018 race as the cached circuit plus this message's year)."""
     rows = []
     for slot in SLOTS:
         if slot in turn["entities"]:
             source = "this message"
             if slot in turn["from_cache"]:
                 source = "cache"
+            if slot in turn["from_both"]:
+                source = "cache and this message"
             rows.append({"slot": slot, "value": slot_text(slot, turn["entities"][slot]), "from": source})
     return rows
 

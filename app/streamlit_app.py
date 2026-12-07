@@ -147,7 +147,7 @@ def draw_answers(turn):
 def draw_trace(trace, turn):
     """The retrieval trace (brief 5.3): intent and entities, the subgraph or the value, Cypher, parameters, rows."""
     st.markdown("**Intent:** `" + str(trace["intent"]) + "` (classifier: " + str(trace["method"]) + ")")
-    st.markdown("**Entities** (from this message, or reused from the cache)")
+    st.markdown("**Entities** (from this message, reused from the cache, or built from both)")
     st.dataframe(pd.DataFrame(trace["entities"]), hide_index=True)
     if trace["graph"] is not None:
         st.markdown("**Subgraph** (the podium: race, circuit, season, results, drivers and teams)")

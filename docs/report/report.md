@@ -44,8 +44,11 @@ answered 408.0 points.
 `app/session.py` keeps one plain dict per browser session: the cached intent, the **entity cache** (the last
 identified drivers, team, circuit, race and years) and any clarifying question waiting for its answer.
 - **Follow-up or new question.** A message is a follow-up when the classifier finds no new question type
-  (`none`: "And in 2020?", "What about Norris?", "2021?"), or when the message alone leaves an entity missing
-  ("How many points did he score in 2019?": "he" names nobody).
+  (`none`: "And in 2020?", "What about Norris?", "2021?"), or when the message leaves an entity missing and
+  points back to the conversation: a pronoun ("How many points did he score in 2019?": "he" names nobody) or
+  a follow-up opening ("And how many podiums?"). A missing entity alone is not enough: "How many points did
+  Verstapen score in 2021?" (misspelt) is a new question, and the driver is asked for instead of being taken
+  from the cache.
   - A follow-up keeps the cached intent and replaces only the slots it names.
   - A complete new question replaces the cache, so a filter from an older question (a circuit, a year range)
     cannot leak into it. Section 9 shows what that leak did.
@@ -55,21 +58,32 @@ identified drivers, team, circuit, race and years) and any clarifying question w
     about the 2018 race at the same circuit.
   - A circuit plus one season becomes that race when the intent needs a race. This reuses Member 1's
     `circuit_to_race`: two races that year give a clarifying question, none gives "no such race".
+  - A race the message names replaces the cached circuit and years. For an intent whose templates take no
+    race id (a driver's or a team's record), the race becomes its circuit and season: "And at the 2019 German
+    Grand Prix?" after a 2018 question is the driver at Hockenheim in 2019.
+  - For retirements, which takes a driver or a team, the two are one slot: "What about Ferrari?" after a
+    Leclerc question asks about Ferrari.
   - A head-to-head follow-up that names one driver keeps the cached other driver.
 - **The cache in the interface.** The sidebar shows the cached intent and slots with their graph ids. Each
-  trace marks which entity came from "this message" and which from the "cache". Below, "How many points did he
+  trace marks which entity came from "this message", which from the "cache", and which from both (after "And
+  in 2018?", the 2018 race is the cached circuit plus this message's year). Below, "How many points did he
   score in 2019?", asked after an out-of-scope question, takes the driver from the cache.
 
   ![A follow-up's trace](figures/app-follow-up-trace.png)
 - **Clarifying questions** (brief 1.b: ask, do not guess).
   - A name that fits several entities: "Schumacher matches more than one driver: Ralf Schumacher
     (1997-2007), Michael Schumacher (1991-2012), Mick Schumacher (2021-2022). Which one do you mean?". One
-    button per candidate; a button sends the name as the reply, and typing "Michael" works too.
+    button per candidate; a button sends the full name as the reply, and typing "Michael" works too. A full
+    name picks its candidate even when it sits inside another ("Las Vegas Street Circuit" and "Las Vegas Strip
+    Street Circuit"). The picked driver replaces the cached one, or joins the cached other driver of a
+    head-to-head.
   - A missing entity: "To answer that I need a race (Grand Prix and year). Which one do you mean?". The reply
-    goes through the follow-up rules, and the models see the original question with the reply.
-  - A reply that answers neither is treated as a new question.
+    continues the waiting question when the classifier finds no new question in it (`none`, `unsure`, or the
+    waiting question's own intent), and the models see the original question with the reply.
+  - A reply with another intent is treated as a new question.
 - **What changes nothing.** An out-of-scope question, an unclear one, a race the data does not hold and a
-  database failure leave the cache and the cached intent as they were (brief 1.b).
+  database failure leave the cache and the cached intent as they were (brief 1.b). A database failure also
+  keeps a waiting clarifying question.
 
 ### 1.3 What each kind of turn shows
 | Turn | When | The user sees | Model called | Trace |
@@ -81,7 +95,7 @@ identified drivers, team, circuit, race and years) and any clarifying question w
 | refusal | out of scope (non-F1, or data the graph lacks) | "I don't have the knowledge to answer that. ..." | no | no (brief 5.4) |
 | no such race | a race that was not held or is outside 1950-2024 | 'The knowledge graph has no race for "2020 Monaco Grand Prix": ...' | no | no |
 | prediction | a podium-prediction question with a driver and a race | the prediction view opens, filled in | on Predict, for the explanation | no |
-| database down | Neo4j does not answer | "The knowledge graph (Neo4j) cannot be reached ..." | no | no |
+| database down | Neo4j does not answer (also when the Groq call fails and the fallback rules cannot load the names) | "The knowledge graph (Neo4j) cannot be reached ..." | no | no |
 
 When a model call fails or no key is set, that column shows only "API connection error" and then the rows read
 out directly (brief 3.a). The intent classifier then falls back to the rule classifier.
@@ -89,7 +103,7 @@ out directly (brief 3.a). The intent classifier then falls back to the rule clas
 ### 1.4 The retrieval trace and the log
 - **The retrieval trace** (brief 5.3) is an expander under each in-domain answer. It shows:
   - the intent, with the classifier that decided it;
-  - the entities, each marked as coming from this message or from the cache;
+  - the entities, each marked as coming from this message, from the cache, or from both;
   - the scope note, the Cypher with the template's name, and its parameters;
   - the prompt sent to both models.
 
@@ -833,8 +847,12 @@ not ask for. Each fix has a test.
   "Could you rephrase the question?", correctly, since nothing was cached.
 - **A reply to "which one?" must name a candidate**: a word of its name, its button, or "yes" when there is
   one candidate. "The first one" is read as a new question.
-- **A reply to a missing-entity question is read as a follow-up.** A full new question that happens to name
-  the asked slot is taken as the answer to the old one.
+- **A reply to a clarifying question is read as its answer unless it has another intent.** A full new
+  question of the same type ("How many points did Lando Norris score?" while a driver is asked for) is merged
+  into the waiting one.
+- **A follow-up must point back to the conversation.** When the classifier gives a message its own intent and
+  the message leaves an entity missing without a pronoun or an opening such as "and" or "what about", it is a
+  new question, so the missing entity is asked for even when the cache holds one.
 - **The session trusts the classifier's intent.** A wrong intent (section 3.7) is kept for the follow-ups
   that come after it.
 - **The explanation always uses the deployed model** (gpt-oss-20b), not the two models chosen for the chat.

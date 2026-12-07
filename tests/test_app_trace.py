@@ -68,6 +68,15 @@ def test_entity_rows_mark_cached_slots():
                     {"slot": "season", "value": "2019", "from": "cache"}]
 
 
+def test_entity_rows_mark_slots_built_from_the_cache_and_the_message():
+    # "And in 2018?" after the 2019 German Grand Prix: the race is the cached circuit plus this message's year.
+    turn = turn_with("answer")
+    turn["from_cache"] = []
+    turn["from_both"] = ["race"]
+    assert entity_rows(turn)[0] == {"slot": "race", "value": "2019 German Grand Prix (9001)",
+                                    "from": "cache and this message"}
+
+
 def test_statements_are_copied_from_the_edges():
     assert statements(GRAPH) == [edge["statement"] for edge in GRAPH["edges"]]
 
