@@ -41,3 +41,7 @@ Ruling: D19 the /code-review targets are checked before the command is given —
 ## Status
 Task 0: baseline (7 Dec 2026): pytest 354 passed (Neo4j up); ms1_export/check_bundle.py ALL CHECKS PASSED; scan clean except docs/report/member2_report.pdf; git log Milestone3..member4 empty; .claude/settings.json attribution off; rating forms 0 of 120 rows scored.
 Task 0: complete (plan and ledger saved here).
+Task 1: complete (app/session.py cache part: new_session, is_follow_up, merge_entities, cache_rows; tests: pytest tests/test_app_session.py -> 14 passed after a collection failure "No module named 'app'").
+Task 2: Ruling: a Neo4j failure during retrieval also restores the cache and intent (saved before the turn) — D6 says a database failure changes nothing, and retrieval runs after the cache update — cost if wrong: none.
+Task 2: Ruling: an ambiguous item with no candidates (the QA-run test's fake) is treated as a driver without reading the name tables — keeps the fake-stage tests free of Neo4j — cost if wrong: none (the real extractor always lists candidates).
+Task 2: complete (understand, pick_candidate, slot_of, clarification texts; tests: pytest tests/test_app_session.py -> 32 passed after ImportError for DB_DOWN_TEXT; tests/test_app_live.py -> 4 passed on the graph: brief chain Lewis Hamilton 2018/2020, Lando Norris 2020/2021/2019, refusal without retrieval; Schumacher -> Michael Schumacher; "And in 2018?" -> 2018 German Grand Prix; Red Bull Ring 2020 -> 2020 Styrian Grand Prix; full suite 390 passed).
