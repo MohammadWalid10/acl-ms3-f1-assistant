@@ -14,6 +14,7 @@ evaluation.
 | `handover/` | `member-2-handover.md`: the 11 intent labels, the entities format, what `retrieve()` returns, and the prediction and explanation calls, with copy-paste examples. `member-1-handover.md`: `classify`, `extract_entities`, `still_missing` and the cache rules Member 4 applies. Member 3's hand-over is the "LLM layer" section of the repo's `README.md` | Members 1, 3 and 4 |
 | `study-guides/` | `member-2-study-guide.pdf` (and its `.md` source, figures and `build_study_guide.py`): Member 2's part explained for the 50-minute evaluation, with traps and a quiz. `member-1-study-guide.md`: Member 1's part. A team study guide for the whole system follows (Member 4's step 8) | everyone |
 | `claude-setup/` | `CLAUDE.md` (the project rules and verified facts), `dot-claude/` (skills, settings and the safety hook), `dot-mcp.json` (the read-only Neo4j server), `prompts/` (the session prompts for Members 1, 2 and 4) | members using Claude Code |
+| `ratings/` | `rater-1.xlsx`, `rater-2.xlsx`: the blind rating forms for the qualitative sheet (report section 5), two different people, one form each; `HOW-TO-RATE.md` says how; `make_rating_forms.py` built them | the two raters |
 | `member-1-log/`, `member-2-log/` | `plan.md` (the member's step plan) and `ledger.md` (every decision made, with its reason and cost); Member 1's `workspace/` holds the task briefs and test logs | anyone who wants the reasoning behind a part |
 
 The report itself is not here, because it is part of the submission: `docs/report/report.md` (every section of the
