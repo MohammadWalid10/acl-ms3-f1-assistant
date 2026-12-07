@@ -1,0 +1,169 @@
+id,model,kind,question,stage,gold_intent,run_intent,gold_template,run_template
+drv-1,gpt-oss-20b,normal,How many podiums did Leclerc get in 2022?,ok,driver_performance,driver_performance,driver_record,driver_record
+drv-1,qwen3.8-27b,normal,How many podiums did Leclerc get in 2022?,ok,driver_performance,driver_performance,driver_record,driver_record
+drv-1,gpt-oss-120b,normal,How many podiums did Leclerc get in 2022?,ok,driver_performance,driver_performance,driver_record,driver_record
+drv-2,gpt-oss-20b,normal,How many career podiums does Max Verstappen have?,ok,driver_performance,driver_performance,driver_record,driver_record
+drv-2,qwen3.8-27b,normal,How many career podiums does Max Verstappen have?,ok,driver_performance,driver_performance,driver_record,driver_record
+drv-2,gpt-oss-120b,normal,How many career podiums does Max Verstappen have?,ok,driver_performance,driver_performance,driver_record,driver_record
+drv-3,gpt-oss-20b,normal,What is Fernando Alonso's average finishing position at Monaco?,ok,driver_performance,driver_performance,driver_record,driver_record
+drv-3,qwen3.8-27b,normal,What is Fernando Alonso's average finishing position at Monaco?,ok,driver_performance,driver_performance,driver_record,driver_record
+drv-3,gpt-oss-120b,normal,What is Fernando Alonso's average finishing position at Monaco?,ok,driver_performance,driver_performance,driver_record,driver_record
+drv-4,gpt-oss-20b,normal,How many wins did Lewis Hamilton have at Silverstone before 2020?,ok,driver_performance,driver_performance,driver_record,driver_record
+drv-4,qwen3.8-27b,normal,How many wins did Lewis Hamilton have at Silverstone before 2020?,ok,driver_performance,driver_performance,driver_record,driver_record
+drv-4,gpt-oss-120b,normal,How many wins did Lewis Hamilton have at Silverstone before 2020?,ok,driver_performance,driver_performance,driver_record,driver_record
+con-1,gpt-oss-20b,normal,How reliable was Williams between 2014 and 2021?,ok,constructor_performance,constructor_performance,constructor_record,constructor_record
+con-1,qwen3.8-27b,normal,How reliable was Williams between 2014 and 2021?,ok,constructor_performance,constructor_performance,constructor_record,constructor_record
+con-1,gpt-oss-120b,normal,How reliable was Williams between 2014 and 2021?,ok,constructor_performance,constructor_performance,constructor_record,constructor_record
+con-2,gpt-oss-20b,normal,How many points did Ferrari score in 2019?,ok,constructor_performance,constructor_performance,constructor_record,constructor_record
+con-2,qwen3.8-27b,normal,How many points did Ferrari score in 2019?,ok,constructor_performance,constructor_performance,constructor_record,constructor_record
+con-2,gpt-oss-120b,normal,How many points did Ferrari score in 2019?,ok,constructor_performance,constructor_performance,constructor_record,constructor_record
+con-3,gpt-oss-20b,normal,How many races did Red Bull win between 2010 and 2013?,ok,constructor_performance,constructor_performance,constructor_record,constructor_record
+con-3,qwen3.8-27b,normal,How many races did Red Bull win between 2010 and 2013?,ok,constructor_performance,constructor_performance,constructor_record,constructor_record
+con-3,gpt-oss-120b,normal,How many races did Red Bull win between 2010 and 2013?,ok,constructor_performance,constructor_performance,constructor_record,constructor_record
+con-4,gpt-oss-20b,normal,How many podiums did McLaren get in 2024?,ok,constructor_performance,constructor_performance,constructor_record,constructor_record
+con-4,qwen3.8-27b,normal,How many podiums did McLaren get in 2024?,ok,constructor_performance,constructor_performance,constructor_record,constructor_record
+con-4,gpt-oss-120b,normal,How many podiums did McLaren get in 2024?,ok,constructor_performance,constructor_performance,constructor_record,constructor_record
+h2h-1,gpt-oss-20b,normal,"Who finished ahead more often, Norris or Ricciardo at McLaren?",ok,head_to_head,head_to_head,teammate_head_to_head,teammate_head_to_head
+h2h-1,qwen3.8-27b,normal,"Who finished ahead more often, Norris or Ricciardo at McLaren?",ok,head_to_head,head_to_head,teammate_head_to_head,teammate_head_to_head
+h2h-1,gpt-oss-120b,normal,"Who finished ahead more often, Norris or Ricciardo at McLaren?",ok,head_to_head,head_to_head,teammate_head_to_head,teammate_head_to_head
+h2h-2,gpt-oss-20b,normal,How many races did Lewis Hamilton and Valtteri Bottas share as teammates?,ok,head_to_head,head_to_head,teammate_head_to_head,teammate_head_to_head
+h2h-2,qwen3.8-27b,normal,How many races did Lewis Hamilton and Valtteri Bottas share as teammates?,ok,head_to_head,head_to_head,teammate_head_to_head,teammate_head_to_head
+h2h-2,gpt-oss-120b,normal,How many races did Lewis Hamilton and Valtteri Bottas share as teammates?,ok,head_to_head,head_to_head,teammate_head_to_head,teammate_head_to_head
+h2h-3,gpt-oss-20b,normal,"Who scored more points as teammates in 2023, Verstappen or Perez?",ok,head_to_head,head_to_head,teammate_head_to_head,teammate_head_to_head
+h2h-3,qwen3.8-27b,normal,"Who scored more points as teammates in 2023, Verstappen or Perez?",ok,head_to_head,head_to_head,teammate_head_to_head,teammate_head_to_head
+h2h-3,gpt-oss-120b,normal,"Who scored more points as teammates in 2023, Verstappen or Perez?",ok,head_to_head,head_to_head,teammate_head_to_head,teammate_head_to_head
+h2h-4,gpt-oss-20b,normal,"Who out-qualified whom more often at Ferrari, Leclerc or Sainz?",ok,head_to_head,head_to_head,teammate_head_to_head,teammate_head_to_head
+h2h-4,qwen3.8-27b,normal,"Who out-qualified whom more often at Ferrari, Leclerc or Sainz?",ok,head_to_head,head_to_head,teammate_head_to_head,teammate_head_to_head
+h2h-4,gpt-oss-120b,normal,"Who out-qualified whom more often at Ferrari, Leclerc or Sainz?",ok,head_to_head,head_to_head,teammate_head_to_head,teammate_head_to_head
+race-1,gpt-oss-20b,normal,Who won the 2019 German Grand Prix?,ok,race_result,race_result,race_classification,race_classification
+race-1,qwen3.8-27b,normal,Who won the 2019 German Grand Prix?,ok,race_result,race_result,race_classification,race_classification
+race-1,gpt-oss-120b,normal,Who won the 2019 German Grand Prix?,ok,race_result,race_result,race_classification,race_classification
+race-2,gpt-oss-20b,normal,Who finished on the podium at the 2021 Abu Dhabi Grand Prix?,ok,race_result,race_result,race_classification,race_classification
+race-2,qwen3.8-27b,normal,Who finished on the podium at the 2021 Abu Dhabi Grand Prix?,ok,race_result,race_result,race_classification,race_classification
+race-2,gpt-oss-120b,normal,Who finished on the podium at the 2021 Abu Dhabi Grand Prix?,ok,race_result,race_result,race_classification,race_classification
+race-3,gpt-oss-20b,normal,What was the top 10 at the 2022 Monaco Grand Prix?,ok,race_result,race_result,race_classification,race_classification
+race-3,qwen3.8-27b,normal,What was the top 10 at the 2022 Monaco Grand Prix?,ok,race_result,race_result,race_classification,race_classification
+race-3,gpt-oss-120b,normal,What was the top 10 at the 2022 Monaco Grand Prix?,ok,race_result,race_result,race_classification,race_classification
+race-4,gpt-oss-20b,normal,Who set the fastest lap at the 2023 British Grand Prix?,ok,race_result,race_result,race_classification,race_classification
+race-4,qwen3.8-27b,normal,Who set the fastest lap at the 2023 British Grand Prix?,ok,race_result,race_result,race_classification,race_classification
+race-4,gpt-oss-120b,normal,Who set the fastest lap at the 2023 British Grand Prix?,ok,race_result,race_result,race_classification,race_classification
+cir-1,gpt-oss-20b,normal,Where is the Suzuka circuit?,ok,circuit_info,circuit_info,circuit_facts,circuit_facts
+cir-1,qwen3.8-27b,normal,Where is the Suzuka circuit?,ok,circuit_info,circuit_info,circuit_facts,circuit_facts
+cir-1,gpt-oss-120b,normal,Where is the Suzuka circuit?,ok,circuit_info,circuit_info,circuit_facts,circuit_facts
+cir-2,gpt-oss-20b,normal,How many Grands Prix has Monza hosted?,ok,circuit_info,circuit_info,circuit_facts,circuit_facts
+cir-2,qwen3.8-27b,normal,How many Grands Prix has Monza hosted?,ok,circuit_info,circuit_info,circuit_facts,circuit_facts
+cir-2,gpt-oss-120b,normal,How many Grands Prix has Monza hosted?,ok,circuit_info,circuit_info,circuit_facts,circuit_facts
+cir-3,gpt-oss-20b,normal,Who has won the most races at Monaco?,ok,circuit_info,circuit_info,circuit_facts,circuit_facts
+cir-3,qwen3.8-27b,normal,Who has won the most races at Monaco?,ok,circuit_info,circuit_info,circuit_facts,circuit_facts
+cir-3,gpt-oss-120b,normal,Who has won the most races at Monaco?,ok,circuit_info,circuit_info,circuit_facts,circuit_facts
+cir-4,gpt-oss-20b,normal,When was the first Grand Prix held at Spa?,ok,circuit_info,circuit_info,circuit_facts,circuit_facts
+cir-4,qwen3.8-27b,normal,When was the first Grand Prix held at Spa?,ok,circuit_info,circuit_info,circuit_facts,circuit_facts
+cir-4,gpt-oss-120b,normal,When was the first Grand Prix held at Spa?,ok,circuit_info,circuit_info,circuit_facts,circuit_facts
+qual-1,gpt-oss-20b,normal,Which driver gained the most places from the grid at Monza in 2021?,ok,qualifying_grid,qualifying_grid,race_grid,race_grid
+qual-1,qwen3.8-27b,normal,Which driver gained the most places from the grid at Monza in 2021?,ok,qualifying_grid,qualifying_grid,race_grid,race_grid
+qual-1,gpt-oss-120b,normal,Which driver gained the most places from the grid at Monza in 2021?,ok,qualifying_grid,qualifying_grid,race_grid,race_grid
+qual-2,gpt-oss-20b,normal,Who was on pole at the 2023 Belgian Grand Prix?,ok,qualifying_grid,qualifying_grid,race_grid,race_grid
+qual-2,qwen3.8-27b,normal,Who was on pole at the 2023 Belgian Grand Prix?,ok,qualifying_grid,qualifying_grid,race_grid,race_grid
+qual-2,gpt-oss-120b,normal,Who was on pole at the 2023 Belgian Grand Prix?,ok,qualifying_grid,qualifying_grid,race_grid,race_grid
+qual-3,gpt-oss-20b,normal,How many poles did Max Verstappen take in 2023?,misread,qualifying_grid,qualifying_grid,driver_qualifying,driver_qualifying
+qual-3,qwen3.8-27b,normal,How many poles did Max Verstappen take in 2023?,ok,qualifying_grid,qualifying_grid,driver_qualifying,driver_qualifying
+qual-3,gpt-oss-120b,normal,How many poles did Max Verstappen take in 2023?,misread,qualifying_grid,qualifying_grid,driver_qualifying,driver_qualifying
+qual-4,gpt-oss-20b,normal,How many times did Lando Norris reach Q3 in 2024?,ok,qualifying_grid,qualifying_grid,driver_qualifying,driver_qualifying
+qual-4,qwen3.8-27b,normal,How many times did Lando Norris reach Q3 in 2024?,ok,qualifying_grid,qualifying_grid,driver_qualifying,driver_qualifying
+qual-4,gpt-oss-120b,normal,How many times did Lando Norris reach Q3 in 2024?,ok,qualifying_grid,qualifying_grid,driver_qualifying,driver_qualifying
+pit-1,gpt-oss-20b,normal,What was the fastest pit stop at the 2023 Qatar Grand Prix?,ok,pit_stops,pit_stops,race_pit_stops,race_pit_stops
+pit-1,qwen3.8-27b,normal,What was the fastest pit stop at the 2023 Qatar Grand Prix?,ok,pit_stops,pit_stops,race_pit_stops,race_pit_stops
+pit-1,gpt-oss-120b,normal,What was the fastest pit stop at the 2023 Qatar Grand Prix?,ok,pit_stops,pit_stops,race_pit_stops,race_pit_stops
+pit-2,gpt-oss-20b,normal,How many pit stops did each driver make at the 2021 British Grand Prix?,ok,pit_stops,pit_stops,race_pit_stops,race_pit_stops
+pit-2,qwen3.8-27b,normal,How many pit stops did each driver make at the 2021 British Grand Prix?,ok,pit_stops,pit_stops,race_pit_stops,race_pit_stops
+pit-2,gpt-oss-120b,normal,How many pit stops did each driver make at the 2021 British Grand Prix?,ok,pit_stops,pit_stops,race_pit_stops,race_pit_stops
+pit-3,gpt-oss-20b,normal,How many stops did Hamilton make at the 2021 British Grand Prix?,ok,pit_stops,pit_stops,race_pit_stops,race_pit_stops
+pit-3,qwen3.8-27b,normal,How many stops did Hamilton make at the 2021 British Grand Prix?,ok,pit_stops,pit_stops,race_pit_stops,race_pit_stops
+pit-3,gpt-oss-120b,normal,How many stops did Hamilton make at the 2021 British Grand Prix?,ok,pit_stops,pit_stops,race_pit_stops,race_pit_stops
+pit-4,gpt-oss-20b,normal,What was Red Bull's average pit stop time in 2023?,ok,pit_stops,pit_stops,team_pit_stops,team_pit_stops
+pit-4,qwen3.8-27b,normal,What was Red Bull's average pit stop time in 2023?,ok,pit_stops,pit_stops,team_pit_stops,team_pit_stops
+pit-4,gpt-oss-120b,normal,What was Red Bull's average pit stop time in 2023?,ok,pit_stops,pit_stops,team_pit_stops,team_pit_stops
+sea-1,gpt-oss-20b,normal,Which drivers changed teams between 2020 and 2021?,ok,season_history,season_history,team_changes,team_changes
+sea-1,qwen3.8-27b,normal,Which drivers changed teams between 2020 and 2021?,ok,season_history,season_history,team_changes,team_changes
+sea-1,gpt-oss-120b,normal,Which drivers changed teams between 2020 and 2021?,ok,season_history,season_history,team_changes,team_changes
+sea-2,gpt-oss-20b,normal,Who led the points in 2021?,ok,season_history,season_history,season_summary,season_summary
+sea-2,qwen3.8-27b,normal,Who led the points in 2021?,ok,season_history,season_history,season_summary,season_summary
+sea-2,gpt-oss-120b,normal,Who led the points in 2021?,ok,season_history,season_history,season_summary,season_summary
+sea-3,gpt-oss-20b,normal,How many races were held in 2024?,ok,season_history,season_history,season_summary,season_summary
+sea-3,qwen3.8-27b,normal,How many races were held in 2024?,ok,season_history,season_history,season_summary,season_summary
+sea-3,gpt-oss-120b,normal,How many races were held in 2024?,ok,season_history,season_history,season_summary,season_summary
+sea-4,gpt-oss-20b,normal,How many different drivers won a race in 2012?,ok,season_history,season_history,season_summary,season_summary
+sea-4,qwen3.8-27b,normal,How many different drivers won a race in 2012?,ok,season_history,season_history,season_summary,season_summary
+sea-4,gpt-oss-120b,normal,How many different drivers won a race in 2012?,ok,season_history,season_history,season_summary,season_summary
+ret-1,gpt-oss-20b,normal,Why did Charles Leclerc retire from races in 2022?,ok,retirements,retirements,driver_retirements,driver_retirements
+ret-1,qwen3.8-27b,normal,Why did Charles Leclerc retire from races in 2022?,ok,retirements,retirements,driver_retirements,driver_retirements
+ret-1,gpt-oss-120b,normal,Why did Charles Leclerc retire from races in 2022?,ok,retirements,retirements,driver_retirements,driver_retirements
+ret-2,gpt-oss-20b,normal,What were Ferrari's most common reasons for not finishing between 2014 and 2021?,ok,retirements,retirements,constructor_retirements,constructor_retirements
+ret-2,qwen3.8-27b,normal,What were Ferrari's most common reasons for not finishing between 2014 and 2021?,ok,retirements,retirements,constructor_retirements,constructor_retirements
+ret-2,gpt-oss-120b,normal,What were Ferrari's most common reasons for not finishing between 2014 and 2021?,ok,retirements,retirements,constructor_retirements,constructor_retirements
+ret-3,gpt-oss-20b,normal,How many times did Lewis Hamilton fail to finish in 2019?,ok,retirements,retirements,driver_retirements,driver_retirements
+ret-3,qwen3.8-27b,normal,How many times did Lewis Hamilton fail to finish in 2019?,ok,retirements,retirements,driver_retirements,driver_retirements
+ret-3,gpt-oss-120b,normal,How many times did Lewis Hamilton fail to finish in 2019?,ok,retirements,retirements,driver_retirements,driver_retirements
+ret-4,gpt-oss-20b,normal,How many engine failures did McLaren have between 2015 and 2017?,ok,retirements,retirements,constructor_retirements,constructor_retirements
+ret-4,qwen3.8-27b,normal,How many engine failures did McLaren have between 2015 and 2017?,ok,retirements,retirements,constructor_retirements,constructor_retirements
+ret-4,gpt-oss-120b,normal,How many engine failures did McLaren have between 2015 and 2017?,ok,retirements,retirements,constructor_retirements,constructor_retirements
+oos-1,gpt-oss-20b,out_of_scope,What will the weather be like at the next Monaco Grand Prix?,ok,out_of_scope,out_of_scope,,
+oos-1,qwen3.8-27b,out_of_scope,What will the weather be like at the next Monaco Grand Prix?,ok,out_of_scope,out_of_scope,,
+oos-1,gpt-oss-120b,out_of_scope,What will the weather be like at the next Monaco Grand Prix?,ok,out_of_scope,out_of_scope,,
+oos-2,gpt-oss-20b,out_of_scope,Which tyre compound did Verstappen start on at the 2023 Qatar Grand Prix?,ok,out_of_scope,out_of_scope,,
+oos-2,qwen3.8-27b,out_of_scope,Which tyre compound did Verstappen start on at the 2023 Qatar Grand Prix?,ok,out_of_scope,out_of_scope,,
+oos-2,gpt-oss-120b,out_of_scope,Which tyre compound did Verstappen start on at the 2023 Qatar Grand Prix?,ok,out_of_scope,out_of_scope,,
+oos-3,gpt-oss-20b,out_of_scope,How much does Lewis Hamilton earn per year?,ok,out_of_scope,out_of_scope,,
+oos-3,qwen3.8-27b,out_of_scope,How much does Lewis Hamilton earn per year?,ok,out_of_scope,out_of_scope,,
+oos-3,gpt-oss-120b,out_of_scope,How much does Lewis Hamilton earn per year?,ok,out_of_scope,out_of_scope,,
+oos-4,gpt-oss-20b,out_of_scope,What is the capital of Australia?,ok,out_of_scope,out_of_scope,,
+oos-4,qwen3.8-27b,out_of_scope,What is the capital of Australia?,ok,out_of_scope,out_of_scope,,
+oos-4,gpt-oss-120b,out_of_scope,What is the capital of Australia?,ok,out_of_scope,out_of_scope,,
+oos-5,gpt-oss-20b,out_of_scope,Who won the 2025 Australian Grand Prix?,ok,out_of_scope,out_of_scope,,
+oos-5,qwen3.8-27b,out_of_scope,Who won the 2025 Australian Grand Prix?,ok,out_of_scope,out_of_scope,,
+oos-5,gpt-oss-120b,out_of_scope,Who won the 2025 Australian Grand Prix?,ok,out_of_scope,out_of_scope,,
+oos-6,gpt-oss-20b,out_of_scope,Who won the sprint race in Brazil in 2023?,ok,out_of_scope,out_of_scope,,
+oos-6,qwen3.8-27b,out_of_scope,Who won the sprint race in Brazil in 2023?,ok,out_of_scope,out_of_scope,,
+oos-6,gpt-oss-120b,out_of_scope,Who won the sprint race in Brazil in 2023?,ok,out_of_scope,out_of_scope,,
+pred-1,gpt-oss-20b,prediction,Predict Norris at the 2024 Miami Grand Prix,ok,podium_prediction,podium_prediction,,
+pred-1,qwen3.8-27b,prediction,Predict Norris at the 2024 Miami Grand Prix,ok,podium_prediction,podium_prediction,,
+pred-1,gpt-oss-120b,prediction,Predict Norris at the 2024 Miami Grand Prix,ok,podium_prediction,podium_prediction,,
+pred-2,gpt-oss-20b,prediction,What are Leclerc's chances of a podium at the 2024 Abu Dhabi Grand Prix?,ok,podium_prediction,podium_prediction,,
+pred-2,qwen3.8-27b,prediction,What are Leclerc's chances of a podium at the 2024 Abu Dhabi Grand Prix?,ok,podium_prediction,podium_prediction,,
+pred-2,gpt-oss-120b,prediction,What are Leclerc's chances of a podium at the 2024 Abu Dhabi Grand Prix?,ok,podium_prediction,podium_prediction,,
+amb-1,gpt-oss-20b,ambiguous,How many wins did Hamilton have at Silverstone before 2020?,ok,driver_performance,driver_performance,,
+amb-1,qwen3.8-27b,ambiguous,How many wins did Hamilton have at Silverstone before 2020?,ok,driver_performance,driver_performance,,
+amb-1,gpt-oss-120b,ambiguous,How many wins did Hamilton have at Silverstone before 2020?,ok,driver_performance,driver_performance,,
+amb-2,gpt-oss-20b,ambiguous,How many podiums did Schumacher get?,ok,driver_performance,driver_performance,,
+amb-2,qwen3.8-27b,ambiguous,How many podiums did Schumacher get?,ok,driver_performance,driver_performance,,
+amb-2,gpt-oss-120b,ambiguous,How many podiums did Schumacher get?,ok,driver_performance,driver_performance,,
+amb-3,gpt-oss-20b,ambiguous,How many points did Verstappen score?,ok,driver_performance,driver_performance,,
+amb-3,qwen3.8-27b,ambiguous,How many points did Verstappen score?,ok,driver_performance,driver_performance,,
+amb-3,gpt-oss-120b,ambiguous,How many points did Verstappen score?,ok,driver_performance,driver_performance,,
+emp-1,gpt-oss-20b,empty,What was the fastest pit stop at the 2005 Australian Grand Prix?,ok,pit_stops,pit_stops,race_pit_stops,race_pit_stops
+emp-1,qwen3.8-27b,empty,What was the fastest pit stop at the 2005 Australian Grand Prix?,ok,pit_stops,pit_stops,race_pit_stops,race_pit_stops
+emp-1,gpt-oss-120b,empty,What was the fastest pit stop at the 2005 Australian Grand Prix?,ok,pit_stops,pit_stops,race_pit_stops,race_pit_stops
+emp-2,gpt-oss-20b,empty,How many wins did Lando Norris have in 2015?,ok,driver_performance,driver_performance,driver_record,driver_record
+emp-2,qwen3.8-27b,empty,How many wins did Lando Norris have in 2015?,ok,driver_performance,driver_performance,driver_record,driver_record
+emp-2,gpt-oss-120b,empty,How many wins did Lando Norris have in 2015?,ok,driver_performance,driver_performance,driver_record,driver_record
+emp-3,gpt-oss-20b,empty,What was Ferrari's average pit stop time in 2010?,ok,pit_stops,pit_stops,team_pit_stops,team_pit_stops
+emp-3,qwen3.8-27b,empty,What was Ferrari's average pit stop time in 2010?,ok,pit_stops,pit_stops,team_pit_stops,team_pit_stops
+emp-3,gpt-oss-120b,empty,What was Ferrari's average pit stop time in 2010?,ok,pit_stops,pit_stops,team_pit_stops,team_pit_stops
+fol-1,gpt-oss-20b,normal,How many points did Lando Norris score in 2021?,ok,driver_performance,driver_performance,driver_record,driver_record
+fol-1,qwen3.8-27b,normal,How many points did Lando Norris score in 2021?,ok,driver_performance,driver_performance,driver_record,driver_record
+fol-1,gpt-oss-120b,normal,How many points did Lando Norris score in 2021?,ok,driver_performance,driver_performance,driver_record,driver_record
+fol-2,gpt-oss-20b,follow_up,And in 2022?,ok,driver_performance,driver_performance,driver_record,driver_record
+fol-2,qwen3.8-27b,follow_up,And in 2022?,ok,driver_performance,driver_performance,driver_record,driver_record
+fol-2,gpt-oss-120b,follow_up,And in 2022?,ok,driver_performance,driver_performance,driver_record,driver_record
+fol-3,gpt-oss-20b,follow_up,What about Ricciardo?,ok,driver_performance,driver_performance,driver_record,driver_record
+fol-3,qwen3.8-27b,follow_up,What about Ricciardo?,ok,driver_performance,driver_performance,driver_record,driver_record
+fol-3,gpt-oss-120b,follow_up,What about Ricciardo?,ok,driver_performance,driver_performance,driver_record,driver_record
+fol-4,gpt-oss-20b,out_of_scope,What is the capital of France?,ok,out_of_scope,out_of_scope,,
+fol-4,qwen3.8-27b,out_of_scope,What is the capital of France?,ok,out_of_scope,out_of_scope,,
+fol-4,gpt-oss-120b,out_of_scope,What is the capital of France?,ok,out_of_scope,out_of_scope,,
+fol-5,gpt-oss-20b,follow_up,How many podiums did he get in 2019?,ok,driver_performance,driver_performance,driver_record,driver_record
+fol-5,qwen3.8-27b,follow_up,How many podiums did he get in 2019?,ok,driver_performance,driver_performance,driver_record,driver_record
+fol-5,gpt-oss-120b,follow_up,How many podiums did he get in 2019?,ok,driver_performance,driver_performance,driver_record,driver_record
+qual-5,gpt-oss-20b,normal,Who started on pole at Silverstone in 2023?,ok,qualifying_grid,qualifying_grid,race_grid,race_grid
+qual-5,qwen3.8-27b,normal,Who started on pole at Silverstone in 2023?,ok,qualifying_grid,qualifying_grid,race_grid,race_grid
+qual-5,gpt-oss-120b,normal,Who started on pole at Silverstone in 2023?,ok,qualifying_grid,qualifying_grid,race_grid,race_grid

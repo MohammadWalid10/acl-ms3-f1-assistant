@@ -129,6 +129,31 @@ def test_pipeline_runs_rows_for_the_error_analysis():
     assert len(retrieved) == 2
 
 
+def test_pipeline_does_not_carry_slots_into_a_new_question():
+    """A complete new question must not inherit the previous question's driver and circuit: drv-4 then con-1
+    of the QA set (ids as written in eval/qa_test_set.csv). The run goes through the app's session rules."""
+    from eval import llm_qa_runs
+    drv_4 = "How many wins did Lewis Hamilton have at Silverstone before 2020?"
+    con_1 = "How reliable was Williams between 2014 and 2021?"
+    items = [{"id": "drv-4", "question": drv_4}, {"id": "con-1", "question": con_1}]
+    intents = {drv_4: "driver_performance", con_1: "constructor_performance"}
+    named = {drv_4: {"drivers": [{"id": 1, "name": "Lewis Hamilton"}], "circuit": {"id": 9, "name": "Silverstone"},
+                     "year_to": 2019, "missing": [], "ambiguous": []},
+             con_1: {"constructor": {"id": 3, "name": "Williams"}, "year_from": 2014, "year_to": 2021,
+                     "missing": [], "ambiguous": []}}
+
+    def retrieve(intent, entities):
+        return {"template": "t", "cypher": "MATCH", "params": {}, "scope": "", "rows": [{"value": 1}],
+                "missing": None}
+
+    rows = llm_qa_runs.run_pipeline(items, ["gpt-oss-20b"], lambda q: {"intent": intents[q], "method": "llm"},
+                                    lambda q, intent: dict(named[q]), retrieve, {}, provider=FakeProvider("A."))
+    by_id = {row["id"]: row for row in rows}
+    assert by_id["con-1"]["constructor_id"] == "3"
+    assert by_id["con-1"]["driver_ids"] == "" and by_id["con-1"]["circuit_id"] == ""
+    assert by_id["con-1"]["intent_method"] == "llm" and by_id["con-1"]["outcome"] == "llm"
+
+
 def test_a_year_span_from_the_rows_is_a_derived_figure():
     ctx = {"params": {}, "rows": [{"shared_races": 100, "first_year": 2017, "last_year": 2021}]}
     assert 5.0 in llm_report.derivable_numbers(ctx)

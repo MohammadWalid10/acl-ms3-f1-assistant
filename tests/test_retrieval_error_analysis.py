@@ -54,3 +54,14 @@ def test_out_of_scope_needs_only_the_right_intent():
     gold = dict(GOLD, kind="out_of_scope", intent="out_of_scope", template="")
     assert first_failure(gold, run(intent="out_of_scope")) is None
     assert first_failure(gold, run(intent="race_result")) == "intent"
+
+
+def test_a_circuit_and_year_match_the_race_they_name():
+    """qual-5: the gold names a circuit and one year ("at Silverstone in 2023"); the extractor turns them into
+    that race's id. Both name the same race, so it is not an entity failure. The race lookup is a fake here."""
+    gold = dict(GOLD, intent="qualifying_grid", template="race_grid", driver_ids="", circuit_id="9", season="2023",
+                year_to="")
+    row = run(intent="qualifying_grid", template="race_grid", driver_ids="", circuit_id="", race_id="9001",
+              year_to="")
+    assert first_failure(gold, row, find_races=lambda circuit_id, year: [9001]) is None
+    assert first_failure(gold, row, find_races=lambda circuit_id, year: [9002]) == "entity"

@@ -4,16 +4,142 @@ The assistant answers Formula 1 questions from the Milestone 2 knowledge graph a
 podium model's predictions. The knowledge graph and the podium model supply the facts; the language model
 only turns them into sentences.
 
-Each section names its owner (the task allocation on page 8 of the brief). "To do" marks a section that its
-owner has not filled yet. Every number below comes from a script in the repository; the script is named next
-to the number.
+Each section names its owner (the task allocation on page 8 of the brief). Every number below comes from a
+script in the repository; the script is named next to the number. The last section maps each item the brief
+asks the report and the repository for to the place that answers it.
 
 ---
 
 ## 1. System architecture
-*Owner: Member 4 (integration). To do:* the diagram showing preprocessing (intent and entities), the session
-cache, retrieval (Cypher templates), the language model, and the interface, plus the separate prediction path
-(prefill, saved model, SHAP/LIME, explanation). Both paths read the same knowledge graph.
+*Owner: Member 4 (integration).*
+
+![System architecture](figures/architecture.png)
+
+The assistant has two paths that read **one knowledge graph**, the Milestone 2 graph, unchanged.
+- **Question path (top row of the figure).** The message is classified and its entities extracted
+  (preprocessing). The session merges them with the entity cache. A parameterised Cypher template runs on the
+  graph (retrieval). Two chosen language models word the returned rows (language model). The chat view shows
+  both answers with the retrieval trace (interface).
+- **Prediction path (bottom row).** A podium-prediction question, or a manual entry, fills the prediction
+  form. The saved Milestone 1 model scores it, and SHAP and LIME explain it. A language model then words the
+  explanation from those numbers and from graph facts about earlier races.
+
+The figure's source is `docs/report/figures/architecture.mmd` (Mermaid).
+
+### 1.1 One question through the system, with the real hand-overs
+Every stage hands the next a plain dict. Below is the turn "And in 2020?", logged by the app on 2026-12-07
+(`logs/turns.jsonl`). It came straight after "How many points did Lewis Hamilton score in 2018?", which
+answered 408.0 points.
+
+| Stage (owner) | Code | What it hands over |
+|---|---|---|
+| Intent (Member 1) | `nlu.classify.classify` | `{"intent": "none", "method": "llm"}`: the message names no new question type (1,039 input tokens, 0.49 s) |
+| Entities (Member 1) | `nlu.entities.extract_entities` | `{"season": 2020, "missing": ["driver"], "ambiguous": []}`: only what the message names |
+| Session (Member 4) | `app.session.understand` | a follow-up, so it merges with the cache `{"drivers": [Lewis Hamilton, 1], "season": 2018}` → `{"drivers": [{"id": 1, "name": "Lewis Hamilton"}], "season": 2020}`, intent kept: `driver_performance`, `from_cache: ["drivers"]` |
+| Retrieval (Member 2) | `retrieval.retrieve.retrieve` | template `driver_record`, parameters `{"driver_id": 1, "year_from": 2020, "year_to": 2020, "circuit_id": null}`, one row: 16 starts, 11 wins, 14 podiums, 347.0 points, average finish 1.88, and the template's scope note |
+| Language model (Member 3) | `llm.answer.compare_models` | the same prompt to both chosen models. qwen3.8-27b (0.60 s, 677 tokens in, 72 out): "Lewis Hamilton had a dominant 2020 season, recording 11 wins and 14 podiums from 16 starts. He accumulated 347.0 points ..." |
+| Interface and log (Member 4) | `app/streamlit_app.py`, `app/turn_log.py` | two answer columns, each headed by its model id, the retrieval trace, the entity cache in the sidebar, and one log line per model (30 fields) |
+
+### 1.2 The session: entity cache, follow-ups and clarifying questions
+`app/session.py` keeps one plain dict per browser session: the cached intent, the **entity cache** (the last
+identified drivers, team, circuit, race and years) and any clarifying question waiting for its answer.
+- **Follow-up or new question.** A message is a follow-up when the classifier finds no new question type
+  (`none`: "And in 2020?", "What about Norris?", "2021?"), or when the message alone leaves an entity missing
+  ("How many points did he score in 2019?": "he" names nobody).
+  - A follow-up keeps the cached intent and replaces only the slots it names.
+  - A complete new question replaces the cache, so a filter from an older question (a circuit, a year range)
+    cannot leak into it. Section 9 shows what that leak did.
+- **Slot rules.**
+  - A season and a range are one slot: "And in 2014?" after "before 2020" drops the old range.
+  - A cached race goes with its circuit and year: "And in 2018?" after "the 2019 German Grand Prix" asks
+    about the 2018 race at the same circuit.
+  - A circuit plus one season becomes that race when the intent needs a race. This reuses Member 1's
+    `circuit_to_race`: two races that year give a clarifying question, none gives "no such race".
+  - A head-to-head follow-up that names one driver keeps the cached other driver.
+- **The cache in the interface.** The sidebar shows the cached intent and slots with their graph ids. Each
+  trace marks which entity came from "this message" and which from the "cache". Below, "How many points did he
+  score in 2019?", asked after an out-of-scope question, takes the driver from the cache.
+
+  ![A follow-up's trace](figures/app-follow-up-trace.png)
+- **Clarifying questions** (brief 1.b: ask, do not guess).
+  - A name that fits several entities: "Schumacher matches more than one driver: Ralf Schumacher
+    (1997-2007), Michael Schumacher (1991-2012), Mick Schumacher (2021-2022). Which one do you mean?". One
+    button per candidate; a button sends the name as the reply, and typing "Michael" works too.
+  - A missing entity: "To answer that I need a race (Grand Prix and year). Which one do you mean?". The reply
+    goes through the follow-up rules, and the models see the original question with the reply.
+  - A reply that answers neither is treated as a new question.
+- **What changes nothing.** An out-of-scope question, an unclear one, a race the data does not hold and a
+  database failure leave the cache and the cached intent as they were (brief 1.b).
+
+### 1.3 What each kind of turn shows
+| Turn | When | The user sees | Model called | Trace |
+|---|---|---|---|---|
+| answer | the template returned rows | both models' answers side by side | yes, the same prompt to both | yes |
+| no data | the template ran and returned nothing | "The knowledge graph has no data for that question." | no (brief 2.b) | yes, with the Cypher that ran |
+| clarification | an ambiguous name or a missing entity | the question, with candidate buttons | no | no |
+| rephrase | the classifier is unsure, or a follow-up comes with nothing cached | "I could not tell what you are asking. Could you rephrase the question?" | no | no |
+| refusal | out of scope (non-F1, or data the graph lacks) | "I don't have the knowledge to answer that. ..." | no | no (brief 5.4) |
+| no such race | a race that was not held or is outside 1950-2024 | 'The knowledge graph has no race for "2020 Monaco Grand Prix": ...' | no | no |
+| prediction | a podium-prediction question with a driver and a race | the prediction view opens, filled in | on Predict, for the explanation | no |
+| database down | Neo4j does not answer | "The knowledge graph (Neo4j) cannot be reached ..." | no | no |
+
+When a model call fails or no key is set, that column shows only "API connection error" and then the rows read
+out directly (brief 3.a). The intent classifier then falls back to the rule classifier.
+
+### 1.4 The retrieval trace and the log
+- **The retrieval trace** (brief 5.3) is an expander under each in-domain answer. It shows:
+  - the intent, with the classifier that decided it;
+  - the entities, each marked as coming from this message or from the cache;
+  - the scope note, the Cypher with the template's name, and its parameters;
+  - the prompt sent to both models.
+
+  For a graphical result (a race's podium), it also draws the subgraph (Graphviz) and lists a node table, an
+  edge table and the relationship statements, such as `(Result P1)-[:BY_DRIVER]->(Driver Max Verstappen)`.
+  Otherwise the result is the value itself, shown as a table.
+
+  ![The trace of a graphical result](figures/app-trace-subgraph.png)
+- **The log** (brief 3.b) is `logs/turns.jsonl` (git-ignored; downloadable from the sidebar). Each line is one
+  model's answer, or one turn without a model call. Every line holds the user message, intent, entities,
+  template, Cypher, parameters, rows, prompt, answer, model id, latency and input and output tokens. It also
+  holds the classifier's method, tokens and latency, and which entities came from the cache. A press of
+  Predict is logged with:
+  - the 19 values and where each came from;
+  - the probability, or the refusal messages;
+  - the graph facts' templates and rows;
+  - the explanation's prompt, model, latency and tokens.
+
+### 1.5 The interface: two views
+![Chat view](figures/app-chat.png)
+
+- **Chat view.**
+  - One thread holds every question, clarifying question and answer.
+  - The sidebar picks Model A and Model B from the three compared models; they can never be the same.
+  - Each answer column is headed by its model id, with its latency and tokens.
+  - The sidebar shows the entity cache, the database status and the log download. There is no file upload,
+    photo, voice or chart generation.
+- **Prediction view** (`app/prediction_form.py`).
+  - A podium-prediction question opens it with the driver, the race and the values the message gave
+    ("starting from P5" → grid position 5).
+  - The other 18 values come from the driver's pre-race row, or from the training median, and are written in
+    gray with the caption "default".
+  - A value the user edits turns normal and counts as given by the user in the explanation prompt.
+  - "Start a manual entry" gives an empty form. "Fill the blanks with training medians" fills only the empty
+    fields.
+
+  ![The prediction form filled in from the chat](figures/app-prediction-form.png)
+- **Validation of the manual input.** The fields have no minimum or maximum in the widget, on purpose: a
+  number field with limits silently replaces an out-of-range number, so the user would never learn why.
+  - Every value goes through Member 2's `input_problems` on Predict. A missing, out-of-range or fractional
+    value is refused with its message ("Grid position must be from 1 to 24."), and no probability is shown.
+  - Each field's help text gives its meaning, unit and valid range, taken from
+    `models/feature_specs.json`.
+- **Predict** shows:
+  - the probability, the class at the Milestone 1 threshold (0.171) and the actual finish when the race is
+    known (Norris, 2024 Miami: 33.3%, podium, finished P1);
+  - the SHAP plot beside the language model's explanation;
+  - LIME, the graph facts and the explanation prompt, in expanders.
+
+![Prediction view](figures/app-prediction.png)
 
 ---
 
@@ -103,9 +229,164 @@ counted the hops by hand and wrote them in each template's `hops` field (`retrie
 
 ---
 
-## 3. Intent comparison
-*Owner: Member 1. To do:* accuracy and confusion matrix for the rule-based and the LLM classifier on the
-labelled intent set, and which one is deployed.
+## 3. Intent classification and entity extraction
+*Owner: Member 1.* Every number below comes from `python -m eval.intent_eval`, which writes the files in `eval/results/` named next to each number.
+
+### 3.1 The intents
+
+There are 11 labels (`nlu/intents.py`):
+- the 9 question types answered by Cypher templates (section 2);
+- `podium_prediction`, which goes to the Milestone 1 model;
+- `out_of_scope`, which gets a refusal.
+
+Each label has a one-line description, 4–5 example questions and the entities it needs. Both classifiers are built from these. A test keeps the labels identical to the keys `retrieve()` looks templates up by.
+
+The classifiers can also give two answers that are not labels:
+- **`none`**: a follow-up that names no new question type, such as "And in 2021?" or "What about Norris?". The app keeps the previous intent and merges in the new entities.
+- **`unsure`**: the app asks the user to rephrase.
+
+### 3.2 The two classifiers
+
+**Rule-based** (`nlu/rule_classifier.py`). It checks 13 keyword rules in a fixed order and the first match wins. The order is written above the rules with the reason for each, for example "prediction words come before result words, so *will he get a podium* is a prediction".
+
+Some rules also use the entity types the message names, from `mentions()`. For example, a result word plus a Grand Prix and year gives `race_result`; a team with no driver gives `constructor_performance`. Its `raw` field records which rule decided and on which words.
+
+**LLM-based** (`nlu/llm_classifier.py`). It calls `openai/gpt-oss-20b` on Groq with temperature 0, low reasoning effort and a 20-second timeout. The prompt has three parts:
+1. one line on what the data covers, and a rule that the question asked decides the label, not the names in it (added in 3.5);
+2. every label with its description and two examples, plus `none` and `unsure`;
+3. the message, then "Answer with exactly one label from this list and nothing else."
+
+A reply that is not exactly a label becomes `unsure`. If the call fails for any reason (no key, timeout, rate limit), the rule classifier answers instead, marked `method: "rules_fallback"`. If the rules cannot run either (Neo4j is down, so the name tables cannot load), the answer is `unsure`, so a classification error never stops the app.
+
+### 3.3 Labelled set and results
+
+**The set** is `eval/intent_test_set.csv`: 66 questions, 6 per label.
+- Each label has 4 different questions and 2 paraphrases of them.
+- `out_of_scope` has 3 non-F1 questions and 3 about F1 data the graph does not hold (weather, a sprint race, the 2026 season).
+- Tests check that no question repeats or contains one of the examples the classifiers are built from, and that none shares half its words with an example of its own intent. Five questions that only swapped the names in an example (such as "Who won the 2008 Brazilian Grand Prix?") were reworded this way; both classifiers answered them the same before and after.
+- The questions were written before any rule was tuned to them, so some fall into keyword traps, for example "What was the fastest tyre change at the 2021 Bahrain GP?" (a pit-stop question that mentions tyres) and "Who won the 2022 FIFA World Cup?".
+
+**Held-out check.** Member 2's 53 QA questions (`eval/qa_test_set.csv`) were also classified. Follow-ups are left out, because their gold intent is the previous turn's, which a classifier seeing one message cannot know. These questions were written separately. They count as truly held out only before the prompt fix in 3.5, because that fix was made after seeing misses in both sets. So the honest held-out result is the before-fix one: 48/50 for each classifier. The final review added three questions the check had wrongly skipped (emp-1 to emp-3: full questions whose answer is empty, such as "How many wins did Lando Norris have in 2015?"); both classifiers label all three correctly.
+
+| Classifier | Labelled set (66) | Member 2's QA questions (53) | Asks to rephrase (labelled set) | Mean time per message |
+|---|---|---|---|---|
+| Rules | 48 (72.7%) | 51 (96.2%) | 18.2% | 0.07 s |
+| LLM (gpt-oss-20b) | **64 (97.0%)** | 53 (100%); 48/50 (96%) before the 3.5 fix | 0% | 0.53 s |
+
+The figures come from `intent_accuracy.csv` and `intent_held_out_accuracy.csv`. No LLM call fell back to the rules. Every reply is cached in `eval/cache/intent_llm/`, so a re-run gives the same table without calling the API.
+
+The confusion matrices put the gold label on the rows and the predicted label on the columns:
+
+![Rule classifier confusion matrix](../../eval/results/intent_confusion_rules.png)
+
+![LLM classifier confusion matrix](../../eval/results/intent_confusion_llm.png)
+
+**Where the rules fail** (18 of 66, all in `intent_predictions.csv` with the deciding rule):
+- 5 of the 6 circuit questions came out `unsure`, because their wording ("Which country…", "last year … raced at", "Where can I find…") has no circuit keyword.
+- Retirements worded as "drop out", "break down" and "not finish" became `driver_performance`.
+- "fastest tyre change" hit the tyre (out-of-scope) rule.
+- "Who won the 2022 FIFA World Cup?" and two other questions that name nobody became `unsure`. Before the code review they became `none`, which would have silently reused the previous intent; see 3.5.
+
+The rules do much better on Member 2's QA questions (96%), whose wording is closer to the template names. In short, the rules are as good as their vocabulary.
+
+**Where the LLM fails** (2 of 66):
+- "Who scored more points in 2019, Leclerc or Vettel?" became `driver_performance` (gold: `head_to_head`), a pull towards `driver_performance` when drivers are named;
+- "At Silverstone in 2019, who set the quickest lap of the race?" became `out_of_scope` (gold: `race_result`). The prompt lists "lap times" as data the graph lacks (3.5), and the model counted a race's fastest lap as one. It was not fixed, because the fix would be tuned on this test question.
+
+### 3.4 Deployment decision
+
+**Deployed: the LLM classifier** (`DEPLOYED = "llm"` in `nlu/classify.py`). It is 24 points more accurate on the labelled set and never asks the user to rephrase. On Member 2's QA questions both classifiers scored 48/50 before the 3.5 fix; the LLM now scores 53/53.
+
+The cost is 0.5 s per message and one API call, about 1,000 input tokens (890 to 1,054 in the cached replies). The free plan's 1,000 requests a day and 8,000 tokens a minute are enough for a demo.
+
+The rules stay in the system as the fallback. The decision rule was fixed before measuring: the higher accuracy wins, and a tie would go to the rules, since they need no API.
+
+### 3.5 Improvement round (before and after)
+
+**Issue.** On both sets, the LLM picked `driver_performance` for poles, teammate comparisons and circuit records whenever a driver was named. It also answered `race_result` for sprint races, which are not in the graph.
+
+**Fix.** One line added to the prompt: choose the label by what is asked, not by which names appear, and treat questions about data the graph lacks (sprints, weather, tyres, lap times, money) as `out_of_scope` even when they name a real race. A test checks that the line is in the prompt.
+
+| | Before | After |
+|---|---|---|
+| LLM, labelled set | 62/66 (93.9%) | 64/66 (97.0%) |
+| LLM, held-out QA questions | 48/50 (96%) | 50/50 (100%) |
+
+The fix corrected three labelled questions: cir-3 ("Who is the most successful driver at the Circuit Gilles Villeneuve?"), qua-5 ("How often did Senna qualify fastest in the 1988 season?") and oos-5 (the sprint race). It also introduced one new miss: qua-2 ("How many pole positions did Ayrton Senna get in 1988?") is now `driver_performance`. Both sets showed the error, so neither is fully independent of the fix; the after-numbers are best read as an upper estimate.
+
+**Fixes after the code review.** Each fix has a test that failed first.
+- A team name that is also a surname ("Prost", "Stewart", "Hill" and 23 more) now becomes the driver when the intent still needs a driver the message has not named: "How many wins did Prost have in 1989?" is Alain Prost. "Norris or Ricciardo at McLaren" keeps McLaren as the team.
+- The rules no longer read "Can you tell me who was on the podium at …" as a prediction: past-tense wording is excluded.
+- A record question that names nobody ("Who has the most wins in Formula 1 history?") is `unsure`, not `none`.
+- The LLM classifier no longer raises when Groq and Neo4j are both down.
+- The evaluation records how many LLM answers were fallbacks (0 in every run).
+- The rules read "he" or "she" with a record word as a driver question, so the brief's follow-up "How many points did he score in 2019?" is `driver_performance`, not `unsure`.
+
+**Fixes after the final review.** Each again has a test that failed first. None changed a label on the labelled set, and the entities extracted for Member 2's 46 in-scope QA questions are identical before and after.
+- A surname alone whose only drivers raced in other years is asked about, not guessed: "How many points did Lewis score in 2020?" used to give Jackie Lewis (1961-62); it now lists him under `ambiguous` so the user can say who they meant. A full name is still taken as written.
+- More everyday words are not read as surnames on their own (pace, speed, cross, force, hall and others), so "race pace … Leclerc or Sainz" compares Leclerc and Sainz, not Carlos Pace. Famous surnames such as Hunt and Hill still match.
+- "from 2000 until 2004", "through" and "up to" between two years, and "after 2015 and before 2020", give a full range; before, the start year was lost.
+- A Grand Prix name followed by a range ("British Grand Prix 2014-2020") is no longer read as the 2014 race plus a 2020 season.
+- An empty message ("", "?") is `unsure` without an API call.
+- The rules count "championships" (plural) as an F1 word; "earn" is out of scope only as money ("how much … earn").
+- The held-out check now includes Member 2's three "empty answer" questions (above).
+
+**Fixes after a second review.** Same rules: a failing test first, no label changed on either set, and the same entities for Member 2's 46 in-scope questions.
+- A team name that is also a surname is the driver when only the driver was racing in the message's years: "How many times did Hill retire in 1996?" is Damon Hill, not the Embassy Hill team of 1975. The rules use the same step, so "How many wins did Prost have in 1989?" is `driver_performance`; "McLaren in 2019" stays the team. The name tables now hold each team's racing years, so teams are also narrowed by their own years.
+- A Grand Prix named without a year means the circuits that held it: "How many times has Hamilton won the Monaco Grand Prix?" gives Circuit de Monaco. The British Grand Prix (Silverstone, Brands Hatch, Aintree) is narrowed by the message's years ("since 2000" → Silverstone) or asked about. Before, the name was dropped, and "South African Grand Prix" even found a driver called South.
+- "how much … learn" is no longer read as a salary question, and the evaluation no longer stops on a blank question.
+
+**Fixes after a third review.** Same rules again, and again no label or QA entity changed.
+- A race the message names but the data does not hold ("Who won the 2020 Monaco Grand Prix?", cancelled that year, or "at Monaco in 2020") gives `no_race: "2020 Monaco Grand Prix"` instead of asking for the race, which would loop.
+- A racing team named before the drivers stays the team: "Compare McLaren teammates Prost and Senna in 1989" no longer asks "Did you mean Bruce McLaren?".
+- Three or more years ("in 2014, 2015 and 2016") run from the first to the last; "since the 2015 season", "till", "prior to" and "pre-2015" give one-ended ranges instead of a single season.
+- The rules no longer call "fastest lap time" out of scope (lap times in general still are). The LLM's res-6 miss was left alone, since changing the prompt for it would tune on a test question.
+- A rate-limit wait is no longer counted in the recorded time per message.
+
+**Second prompt round: the brief's follow-ups.** The LLM answered `unsure` to the brief's own follow-up "How many points did he score in 2019?" in 5 of 5 calls. Its reasoning said why: "There's no previous context in this single message. So 'they' is ambiguous." One line was added to the prompt: the model sees only the latest message, the app keeps the previous question, and "he", "she" or "they" means that question's driver or team. It uses its own example, so the brief's sentence stays a fair test.
+
+| 5 calls each | Before | After |
+|---|---|---|
+| "How many points did he score in 2019?" | `unsure` 5 | `driver_performance` 5 |
+| "How many points did they score in 2021?" | `unsure` 5 | `constructor_performance` 5 |
+| "Tell me something about F1" (should stay `unsure`) | `unsure` 4, `none` 1 | `unsure` 5 |
+| "And in 2020?", "2021?", "What about Norris?" | `none` 5 each | `none` 5 each |
+
+A second change, telling the model that a missing name is "not a reason for unsure", was tried and reverted. It turned "Tell me something about F1" into `none`, which would silently reuse the previous intent. After the round the totals were unchanged (64/66 and 50/50), but the misses moved: qua-2 (Senna's pole positions) was fixed, and res-6 (the quickest lap) became `out_of_scope`.
+
+### 3.6 Entity extraction (brief 1.b)
+
+`nlu/entities.py`, `extract_entities(message, intent)`, returns only the entities the message names, using Member 2's keys:
+- `drivers` (in message order, two for head-to-head)
+- `constructor`
+- `circuit`
+- `race` (`{id, name, year}`)
+- `season`, `year_from`, `year_to`
+
+It always also returns `missing` and `ambiguous`. The ids come from the graph, which is read once into name tables (`nlu/names.py`).
+
+**Names**
+- Names are compared after lower-casing, removing accents and replacing punctuation with spaces, so "perez", "PÉREZ" and "Pérez's" all find Sergio Pérez.
+- Hand-written aliases cover common names the graph does not hold, such as "redbull", "merc", "interlagos", "spa", "cota" and "checo".
+- Teams, circuits and full driver names are matched in one pass, longest name first, then surnames on their own. So "Red Bull Ring" is the circuit, not the team "Red Bull", and "Damon Hill" is the driver, not the team "Hill".
+- Twenty-five surnames that are ordinary words (Driver, May, Brown, Pace, Speed, …) only match as a full name, so "Which driver won…" names nobody. The same goes for team names like "Era" and "March".
+
+**Years**
+- The rules turn "before 2020" into up to 2019, "since 2016" into 2016 onwards, and "between 2014 and 2021" or "2014–2021" into a range. One year alone becomes a season.
+
+**Races**
+- "2019 German Grand Prix", "German GP 2019" or "German Grand Prix in 2019" becomes race 1020.
+- When the intent needs a race, a circuit plus one year also becomes a race: "Monza in 2021" is the 2021 Italian GP.
+
+**Ambiguity**
+- A shared surname (45 surnames are shared in the graph) is narrowed to the drivers who raced in the message's years. "Schumacher in 2021" is Mick.
+- If more than one driver is left, the name is reported in `ambiguous` with the candidates and their years, and the app asks the user to pick one. The same happens for a circuit with two races in one year: the Red Bull Ring in 2020 hosted both the Austrian and the Styrian GP.
+
+**Missing entities and follow-ups**
+- `missing` names what the intent still needs, such as `["race"]`, `["second driver"]` or `["race or driver"]`, so the app can ask for it. It looks at the one message only. After merging the cached entities, the app calls `still_missing(entities, intent)`, so "And in 2020?" does not ask for a driver the cache already holds.
+- A pronoun ("he", "they") fills nothing: the app takes that entity from the previous turn. A follow-up like "And in 2021?" returns only `season: 2021`, and the cache keeps everything else.
+
+**Check against retrieval.** Member 2's 46 in-scope QA questions include 2 prediction questions, which go to the model rather than to a Cypher template. Each of the other 44 was passed through `extract_entities` and then `retrieve`: 41 returned rows from the expected template, and the other 3 reported the ambiguous name to ask about. None ran a wrong template. The ambiguous ones were "Hamilton", "Schumacher" and "Verstappen" without a year. So the keys match the template parameters.
 
 ## 4. LLM comparison
 *Owner: Member 3.* Three free Groq models got the identical prompt and the identical rows: the gold rows of
@@ -162,10 +443,12 @@ Excel). It holds the 40 items this report fixes:
 
 Each item shows the answer of all three compared models, written with the app's prompt (zero-shot, v2, section 8), so the
 sheet has 120 answers. For the out-of-scope items the sheet shows what each model wrote when the question
-reached it with no rows; in the app the refusal is a fixed text. The 6 podium explanations follow as items 41
-to 46, because the causal flag matters most there.
+reached it with no rows; in the app the refusal is a fixed text. The sheet also lists the 6 podium
+explanations as items 41 to 46 (rows 121 to 138). They are outside the brief's 40 items and were **not
+rated**: their causal wording is checked in section 6.4 (the word list, then a reading of each flagged
+sentence) and by the `heuristic_causal` column.
 
-Two raters score every answer on their own, then compare:
+Two raters scored every answer on their own:
 
 | Fluency | Meaning |
 |---|---|
@@ -180,8 +463,47 @@ Two raters score every answer on their own, then compare:
 `heuristic_causal` is the word-list hint from `llm/metrics.py`. It only points the raters at a sentence;
 they make the call.
 
-*To do (two members, by hand):* fill in the rater columns, then report the mean fluency per model, the
-agreement between the raters, and the Y count.
+**How the rating was done.**
+- Two team members rated by hand, each on their own spreadsheet form holding the 120 answers. They did not see
+  each other's form until both were finished.
+- **The raters were blind to the model.** The forms hid the model names and shuffled the three answers of each
+  item (a fixed random seed). Each answer kept a hidden row number, which put its scores back on the right
+  row of `eval/results/llm_qualitative_sheet.csv`.
+- A blank causal cell counts as N.
+- Both raters scored all 120 answers. `python -m eval.llm_ratings` computes the figures below from the sheet.
+
+| Model (Groq) | Mean fluency, rater 1 | Mean fluency, rater 2 | Mean of both | Causal Y, rater 1 | Causal Y, rater 2 |
+|---|---|---|---|---|---|
+| `openai/gpt-oss-120b` | 4.42 | 4.50 | 4.46 | 0 | 2 |
+| `qwen/qwen3.8-27b` | 4.22 | 4.60 | 4.41 | 1 | 1 |
+| `openai/gpt-oss-20b` (deployed) | 3.62 | 3.77 | 3.70 | 0 | 0 |
+
+Each mean is over the model's 40 answers.
+
+**Agreement between the raters.**
+- **Fluency, exact:** the same score on 72 of 120 answers (60%).
+- **Fluency, close:** never more than one point apart (120 of 120).
+- **Fluency, weighted kappa: 0.61.** Cohen's kappa measures agreement beyond what two raters would reach by
+  chance: 1 is perfect, 0 is no better than chance. "Quadratic weights" make a 4-versus-5 disagreement count
+  much less than a 1-versus-5 one, which suits a 1-5 scale. On the usual reading (Landis and Koch), 0.61-0.80
+  is "substantial" agreement, so 0.61 sits at the lower edge of that band.
+- **Causal flag:** the same flag on 118 of 120 answers.
+
+**What the scores show.**
+- **The deployed model reads least fluently.** gpt-oss-20b often pastes the scope note verbatim after a short
+  answer. Its con-2 answer is the only answer either rater scored 2 (both did): "Ferrari scored 504.0 points
+  in 2019. Grand Prix entries 1950-2024 (no sprints). Reliability is the share of entries that were
+  classified ...". It stays deployed for faithfulness and correctness (section 4). Fluency is the price.
+- **Out-of-scope items (37-40):** the three models answered these with no rows. Qwen's refusals read best
+  (mean 4.5); both gpt-oss models averaged 3.75. In the app these questions get the fixed refusal text and no
+  model is called.
+- **Causal language is rare: 3 answers flagged out of 120.**
+  - Both raters flagged one Qwen answer (qual-3): "he actually started from pole position in 12 of those
+    races, indicating that a grid penalty moved him back on one occasion". The rows give the two counts but
+    not the reason.
+  - Rater 2 alone flagged two gpt-oss-120b retirement answers (ret-1, ret-2). They say the retirements were
+    "caused by" an accident or a collision. The status column does record why a car stopped, so this is a
+    borderline reading. These two answers are the only causal-flag disagreements.
 
 ---
 
@@ -291,12 +613,71 @@ question is counted once, at the first pipeline stage that went wrong:
 4. **misread:** the right rows, but a wrong number or name in the answer;
 5. **hallucination:** a count or name not in the rows.
 
-**Measured so far:** with the correct intent and entities, every one of the 44 retrieval items in the QA set
-ran its expected template, and the 3 empty-result items returned no rows. So the query stage has no failures
-on this set (`python -m eval.qa_gold`).
+**The run.** `python -m eval.llm_qa_runs` sent the 56 questions of `eval/qa_test_set.csv`, in order, through
+the whole system, the same code the app runs:
+- the deployed intent classifier;
+- the entity extractor;
+- the app's session rules (entity cache, follow-ups, clarifying questions);
+- the Cypher templates;
+- each of the three compared models with the app's prompt (zero-shot, v2).
 
-*To do (needs the full pipeline's runs, `eval/results/qa_runs.csv`, from Members 1, 3 and 4):* the counts per
-stage and one or two real examples of each.
+It ran on 2026-12-07 and wrote `eval/results/qa_runs.csv`: 168 runs, 56 questions × 3 models.
+- Every intent came from the LLM classifier (no rule fallback), and no answer call failed.
+- The 3 follow-ups took their missing entities from the session's cache.
+- The out-of-scope question between them (fol-4) left the cache as it was.
+
+`python -m eval.error_analysis` then wrote `eval/results/error_analysis.csv`.
+
+| What the system did (per model) | Questions |
+|---|---|
+| Answered by the model from retrieved rows | 41 (38 normal, 3 follow-ups) |
+| Fixed refusal, no retrieval (out of scope) | 7 |
+| Asked which driver was meant (ambiguous name) | 3 (Hamilton, Schumacher, Verstappen) |
+| "The knowledge graph has no data for that question.", no model call | 3 |
+| Routed to the prediction view | 2 |
+
+| First failing stage | gpt-oss-20b | qwen3.8-27b | gpt-oss-120b | Total |
+|---|---|---|---|---|
+| intent | 0 | 0 | 0 | 0 |
+| entity | 0 | 0 | 0 | 0 |
+| query | 0 | 0 | 0 | 0 |
+| misread | 1 | 0 | 1 | 2 |
+| hallucination | 0 | 0 | 0 | 0 |
+| **Handled correctly** | **55 of 56** | **56 of 56** | **55 of 56** | 166 of 168 |
+
+**Examples.**
+- **misread (2 runs, both on qual-3):** "How many poles did Max Verstappen take in 2023?" The row holds both
+  `fastest_in_qualifying` 13 and `started_from_pole` 12. The answer key asks for both values, because the
+  question does not say which "pole" it means.
+  - gpt-oss-20b answered "Max Verstappen took 13 poles in 2023." It gave only one of the two values.
+  - gpt-oss-120b answered "Max Verstappen started from pole twelve times in the 2023 season." It gave the
+    other value only.
+  - Qwen gave both, and both raters flagged its added reason as causal (section 5).
+  - This is the same question that caused 7 of the 16 misreads in the comparison on the gold rows
+    (section 4).
+- **hallucination (0):** every one of the 123 model answers was faithful: no count or name outside the rows.
+- **query (0):** every question with the right intent and entities ran its expected template. This includes
+  qual-5, "Who started on pole at Silverstone in 2023?". There the extractor turns the circuit and the year
+  into the race itself. `error_analysis.same_entities` counts that as the same race the gold row writes as
+  a circuit and a year.
+- **entity (0):**
+  - The three ambiguous names were asked about, not guessed.
+  - The follow-ups got the right driver and season from the cache: fol-2 "And in 2022?" kept Norris;
+    fol-3 "What about Ricciardo?" kept 2022; fol-5 "How many podiums did he get in 2019?" kept Ricciardo
+    after an out-of-scope question.
+- **intent (0):** all 56 labels were right, including the 7 out-of-scope questions and the 2 predictions.
+
+**Before the session logic existed, the entity stage did fail.** The first version of this run filled every
+unnamed slot from the previous question. Replayed with the gold intents and the real extractor (no model
+calls), it gave 44 of the 46 in-scope questions entities that differ from the gold ones. For example,
+"How reliable was Williams between 2014 and 2021?" inherited driver 1 and circuit 9 from the Hamilton
+question before it. With the app's rule (a complete new question replaces the cache, only a follow-up merges
+into it), the count is 0 of 46 (section 9).
+
+**What this does and does not show.** The set is small and was written by the team. Its questions are close
+to the template names: the deployed classifier scored 64 of 66 on Member 1's labelled set (section 3),
+against 56 of 56 here. A failure at the misread stage is the one that remains. One template returns a
+summary row, and the model must pick the right column for the sub-question (section 10).
 
 ## 8. Before-and-after
 *Owner: Member 3 (with Member 1 for entity extraction).* Same three models, same 41 questions and rows; only
@@ -350,7 +731,16 @@ not ask for. Each fix has a test.
 ---
 
 ## 9. Improvements
-*Member 2's part (others to add theirs):*
+*Member 1's part* (details, with before-and-after tables, in section 3.5):
+
+| Issue found | Evidence | What we changed |
+|---|---|---|
+| The LLM classifier picked `driver_performance` whenever a driver was named, and `race_result` for sprint races | 62 of 66 on the labelled set, 48 of 50 on the held-out QA questions | one prompt line: the label follows what is asked, and F1 data the graph lacks (sprints, weather, tyres, lap times, money) is out of scope. After: 64 of 66 and 50 of 50 |
+| The brief's own follow-up "How many points did he score in 2019?" came back `unsure` | 5 of 5 calls; the model's reasoning said the message alone had "no previous context" | one prompt line: the app keeps the previous question, and "he", "she" or "they" means its driver or team. After: `driver_performance` in 5 of 5 |
+| A first name that is another driver's surname was taken as that driver | "How many points did Lewis score in 2020?" gave Jackie Lewis (1961-62) | a surname whose drivers all raced in other years is reported as ambiguous, so the app asks "Did you mean Jackie Lewis?" |
+| A race the data does not hold would loop on "which race?" | "Who won the 2020 Monaco Grand Prix?" (cancelled that year) | the extractor returns `no_race`, and the app says the knowledge graph has no such race |
+
+*Member 2's part:*
 
 | Issue found | Evidence | What we changed |
 |---|---|---|
@@ -376,8 +766,39 @@ not ask for. Each fix has a test.
 | The causal-language hint flagged denials and threshold rules | "it does not claim they cause a podium"; "no podium because the probability is below 17.1%" (also seen in section 6.4) | negated phrases and "because" before a threshold are skipped; the raters still decide |
 | Explanation fidelity confused a driver's and a team's feature | "retirement rate in the last 10 races" matched both | features are found by their labels in `models/feature_specs.json` and by paraphrases specific to one feature |
 
+*Member 4's part:*
+
+| Issue found | Evidence | What we changed |
+|---|---|---|
+| Before the session logic, the whole-pipeline run filled every slot a question did not name from the question before it | Replayed with the gold intents and the real extractor (no model calls), 44 of the 46 in-scope questions got entities that differ from the gold ones. For example, "How reliable was Williams between 2014 and 2021?" inherited driver 1 and circuit 9 from the Hamilton question before it. | Only a follow-up merges into the cache; a complete new question replaces it. Replayed again: 0 of 46. In the real run (section 7): 0 entity failures, and the 3 follow-ups right |
+| The chat's switch to the prediction view did not hold | With `st.tabs` set from code, pressing Predict brought back the Chat tab. A segmented control did the same in 1 of 3 runs; the log showed the Predict press never ran | the open view is a plain session value, set by two buttons and by the chat. 3 of 3 runs kept the view, and a manual switch kept the form's values |
+| After a failed call, the rows read out lost their layout | with no key, the "Scope:" line was drawn inside the last row of the list | each line of an answer is kept apart on screen (the text itself is unchanged) |
+| The log of a prediction lacked fields the brief lists | a check of `logs/turns.jsonl` after the smoke test: no intent, entities, template, Cypher or rows on prediction lines | a prediction line now holds the intent, the driver and race, and the graph facts' templates, Cypher and rows (test first) |
+| The error analysis counted one correct question as an entity failure | qual-5: the gold row writes Silverstone and 2023, and the extractor writes that race's id | `same_entities` treats a circuit plus one year as the race it names (test first) |
+| The display of the prediction form | fractions were shown with every digit, e.g. 0.40462626517348 | three decimals on screen; the stored value is not rounded (the probability is unchanged, 33.3%) |
+
 ## 10. Remaining limitations
-*Member 2's part (others to add theirs):*
+*Member 1's part:*
+- **The LLM still over-uses `driver_performance`** when drivers are named (h2h-4 of the labelled set), and it
+  reads "lap" as data the graph lacks even for a race's fastest lap (res-6).
+- **"They" is read as a team** (`constructor_performance`). If the previous question was about a driver, the
+  user has to say "he" or the name.
+- **The rule classifier depends on its vocabulary.** It fails on unseen wording such as "Where can I
+  find…" or "break down", and on non-F1 questions that use F1 words ("Who won the 2022 FIFA World Cup?").
+- **Entities need a surname or a full name.**
+  - A first name alone ("Max") and a country used as a place ("Australia in 2024") are not matched.
+  - With no year, "How many wins does Lewis have?" still gives Jackie Lewis.
+  - Nicknames such as "US GP" are not known.
+  - A few range wordings ("the 2010s", "2019-20") keep only one end.
+- **The fallback rules have known traps.**
+  - "Ferrari against Mercedes" becomes `head_to_head`, which needs two drivers.
+  - A driver's record at a circuit over several years becomes `race_result`.
+  - The deployed LLM handles both; the rules answer only when Groq fails.
+- **No embeddings are used**, so the brief's rule against "out of scope by similarity alone" does not apply.
+  Out of scope comes from explicit rules or from the model reading the label descriptions.
+- **The labelled set is small** (6 questions per label): one question is 1.5 points of accuracy.
+
+*Member 2's part:*
 - **The graph has no sprints, standings, lap times, tyres or weather.** Points are Grand Prix points, so
   "points leader" is not always the champion. Such questions are refused, or answered with that scope stated.
 - **One template per set of entities returns a summary.** The language model must pick the right column for
@@ -406,6 +827,20 @@ not ask for. Each fix has a test.
 - **Temperature 0 is not fully deterministic.** A rerun can word an answer differently. The cache keeps
   the answers that were scored.
 
+*Member 4's part:*
+- **The conversation lives in one browser tab.** A reload, or a reconnection after a long pause, starts a new
+  session with an empty cache. This was seen in testing: after a pause of several hours, "And in 2020?" got
+  "Could you rephrase the question?", correctly, since nothing was cached.
+- **A reply to "which one?" must name a candidate**: a word of its name, its button, or "yes" when there is
+  one candidate. "The first one" is read as a new question.
+- **A reply to a missing-entity question is read as a follow-up.** A full new question that happens to name
+  the asked slot is taken as the answer to the old one.
+- **The session trusts the classifier's intent.** A wrong intent (section 3.7) is kept for the follow-ups
+  that come after it.
+- **The explanation always uses the deployed model** (gpt-oss-20b), not the two models chosen for the chat.
+- **The log is one local file**, shared by every session on the machine. It keeps every prompt and is never
+  rotated.
+
 ---
 
 ## 11. Test sets
@@ -422,37 +857,42 @@ not ask for. Each fix has a test.
   The expected entities are ids looked up in the graph. The gold answers are computed at evaluation time by
   `python -m eval.qa_gold`.
 - **Explanation cases** (*Member 2*): `eval/explanation_cases.csv`, 6 cases (section 6.4).
-- **Intent set** (*Member 1*). *To do.*
+- **Intent set** (*Member 1*): `eval/intent_test_set.csv`, 66 questions, 6 per label (4 different questions
+  and 2 paraphrases of them). Out of scope has 3 non-F1 questions and 3 about F1 data the graph does not hold.
+  None repeats or contains a classifier example (checked by tests; section 3.3).
 
 ---
 
-## Appendix: README paragraphs (draft for Member 4 to merge into README.md)
+## 12. Where each item of the brief is answered
 
-**How the pre-race features are computed.** The podium model uses 19 features known before the race starts:
-- grid and qualifying position, and the gap to the fastest qualifier;
-- the driver's and the team's championship standing after the previous race;
-- driver and team form over their previous 10 races;
-- career starts;
-- the driver's podium rate in earlier visits to the circuit.
+**The report (brief section 6, "Your final report must include").**
 
-They were computed in Milestone 1 from the Kaggle CSVs, using only races before the race being predicted, and
-saved with the model as `data/prerace_features.csv` (8,939 starters, 2003-2024). Standings are not in the
-knowledge graph, so they come from MS1's CSVs with MS1's leakage rules. The app loads the saved model and its
-preprocessing (`models/ms1_bundle.joblib`) and never retrains it. `ms1_export/check_bundle.py` checks that it
-reproduces MS1's numbers.
+| Brief item | Report section | Files |
+|---|---|---|
+| System architecture: the pipeline (preprocessing, retrieval, language model, interface), the separate prediction path, one knowledge graph | 1 | `docs/report/figures/architecture.png` (source `architecture.mmd`) |
+| Question types and examples: the intents, the entities each needs, an example and the template's result | 2.1 | `retrieval/templates.py`, `eval/results/qa_gold.json` |
+| Intent comparison: accuracy and a confusion matrix for both approaches, which one is deployed | 3.3, 3.4 | `eval/results/intent_accuracy.csv`, `intent_confusion_rules.png`, `intent_confusion_llm.png` |
+| LLM comparison: at least three models, the same prompts and rows, the six metrics | 4 | `eval/results/llm_report.md`, `llm_scored_*.csv`, `llm_responses.jsonl` |
+| Qualitative sheet: 1-5 fluency by two raters, a causal flag, 40 items | 5 | `eval/results/llm_qualitative_sheet.csv`, `python -m eval.llm_ratings` |
+| Error analysis by stage, with examples | 7 | `eval/results/qa_runs.csv`, `eval/results/error_analysis.csv` |
+| Before-and-after: zero-shot vs few-shot, and the weakest metric improved | 8 | `eval/results/llm_report.md` |
+| Improvements, with an example of an issue and its fix | 9 | |
+| Remaining limitations | 10 | |
+| Test set: at least 30 QA items (ambiguous names, follow-ups, out of scope, empty results) | 11 | `eval/qa_test_set.csv` (56 items) |
+| Test set: at least 5 explanation cases, one podium and one non-podium | 6.4, 11 | `eval/explanation_cases.csv` (6 cases), `eval/results/explanation_cases.json` |
+| Labelled intent set: at least 50 questions, at least 4 per intent, out of scope included | 3.3, 11 | `eval/intent_test_set.csv` (66 questions) |
 
-**The graph schema is unchanged.** The assistant reads the Milestone 2 graph as it is:
-- the labels Driver, Constructor, Circuit, Season, Status, Race, Result, Qualifying and PitStop;
-- its relationships, in their directions;
-- no new or renamed label, relationship or property.
+**The repository (the brief's submission guidelines).**
 
-All queries are fixed Cypher templates that run in read transactions with parameters only.
-
-**Which questions are refused.**
-- *Questions outside Formula 1*, and *Formula 1 questions the graph cannot answer* (weather, tyres, lap times,
-  sprint races, championship standings tables, salaries, anything after the 2024 season), get "I don't have
-  the knowledge to answer that". There is no retrieval and no retrieval trace, and the entity cache is kept.
-- *A question whose template finds no rows* (e.g. pit stops before 2011) gets "The knowledge graph has no data
-  for that question.", with no language-model call.
-- *A question missing an entity, or naming an ambiguous driver* (e.g. "Schumacher"), gets a clarifying
-  question instead of a guess.
+| The repository must contain | Where |
+|---|---|
+| the preprocessing | `nlu/` (intent classifiers, entity extraction), `app/session.py` (cache, follow-ups, clarifications) |
+| the templates | `retrieval/templates.py`, run by `retrieval/retrieve.py` |
+| the language-model layer | `llm/` |
+| the prediction module | `prediction/`, with `models/ms1_bundle.joblib`, `models/feature_specs.json`, `data/prerace_features.csv` |
+| the interface | `app/streamlit_app.py` |
+| the evaluation scripts | `eval/*.py`; the commands are in the README |
+| the test sets | `eval/qa_test_set.csv`, `eval/intent_test_set.csv`, `eval/explanation_cases.csv`; unit tests in `tests/` |
+| a README that explains how to run the application and the report | `README.md`: "Run the app" and "Report" |
+| a README that states how the pre-race features are computed, that the schema is unchanged, and which questions are refused | `README.md`: the three sections with those titles |
+| the branch `Milestone3` | this branch; the repository stays private until the evaluation |

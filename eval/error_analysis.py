@@ -21,7 +21,8 @@ import csv
 import os
 
 from eval.qa_gold import entities_of, load_items
-from retrieval.retrieve import to_params
+from retrieval.retrieve import run_query, to_params
+from retrieval.templates import RACE_AT_CIRCUIT_IN_YEAR
 from shared.config import REPO_ROOT
 
 RUNS_PATH = os.path.join(REPO_ROOT, "eval", "results", "qa_runs.csv")
@@ -29,10 +30,40 @@ OUTPUT_PATH = os.path.join(REPO_ROOT, "eval", "results", "error_analysis.csv")
 STAGES = ["intent", "entity", "query", "misread", "hallucination"]
 
 
-def same_entities(gold, run):
-    """Compare the parameters both would send to Cypher, so "2021" and "2021 to 2021" count as the same."""
+def races_at(circuit_id, year):
+    """The ids of the races held at a circuit in one year (the query retrieve uses for "at Monza in 2021")."""
+    rows = run_query(RACE_AT_CIRCUIT_IN_YEAR, {"circuit_id": circuit_id, "year": year})
+    return [row["race_id"] for row in rows]
+
+
+def as_race(params, find_races):
+    """A circuit plus one year names one race ("at Silverstone in 2023"): the parameters with that race's id
+    instead, as the entity extractor writes them. Anything else is returned unchanged."""
+    if params["race_id"] is not None or params["circuit_id"] is None:
+        return params
+    if params["year_from"] is None or params["year_from"] != params["year_to"]:
+        return params
+    races = find_races(params["circuit_id"], params["year_from"])
+    if len(races) != 1:
+        return params
+    named = dict(params)
+    named["race_id"] = races[0]
+    named["circuit_id"] = None
+    named["season"] = None
+    named["year_from"] = None
+    named["year_to"] = None
+    return named
+
+
+def same_entities(gold, run, find_races=races_at):
+    """Compare the parameters both would send to Cypher, so "2021" and "2021 to 2021" count as the same, and
+    "Silverstone in 2023" counts as the race it names (the gold may write the circuit and year, the extractor
+    the race)."""
     gold_params = to_params(entities_of(gold))
     run_params = to_params(entities_of(run))
+    if gold_params["race_id"] != run_params["race_id"]:
+        gold_params = as_race(gold_params, find_races)
+        run_params = as_race(run_params, find_races)
     # The two drivers of a head-to-head may come in either order.
     gold_drivers = sorted([gold_params["driver_id"], gold_params["driver_2_id"]], key=str)
     run_drivers = sorted([run_params["driver_id"], run_params["driver_2_id"]], key=str)
@@ -44,7 +75,7 @@ def same_entities(gold, run):
     return True
 
 
-def first_failure(gold, run):
+def first_failure(gold, run, find_races=races_at):
     """The first stage that went wrong for one question, or None when the system handled it correctly."""
     if run["intent"] != gold["intent"]:
         return "intent"
@@ -54,7 +85,7 @@ def first_failure(gold, run):
         if run["asked_clarification"] == "1":
             return None
         return "entity"
-    if not same_entities(gold, run):
+    if not same_entities(gold, run, find_races):
         return "entity"
     if gold["intent"] == "podium_prediction":
         return None  # the prediction path has no template or answer score
