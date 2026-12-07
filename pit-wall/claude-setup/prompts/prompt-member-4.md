@@ -160,8 +160,9 @@ writes `eval/results/qa_runs.csv` for my `eval/error_analysis.py`. Its `carry_ov
   why, then wait for my OK. Pause at the end of every task with its evidence.
 - **Git: I commit, push and merge myself, so that Claude is never the author.** Never run `git commit`,
   `git push`, `git merge` or `git rebase`. When a task is done: `git status`, `git add --dry-run <paths>`,
-  then print the exact PowerShell commands with a message that has no attribution line. The same goes for the
-  pit-wall worktree.
+  then print the exact PowerShell commands with a message that has no attribution line. **The one exception
+  is the pit-wall worktree:** commit and push it yourself (still no attribution line), since that branch is
+  deleted before the repo goes public.
 - **Keep it simple.** I must explain every line at the evaluation:
   - plain functions and plain dicts; no classes;
   - no clever one-liners; a clear extra line beats a compact one; short comments that say *why*;
@@ -282,7 +283,7 @@ If Neo4j is down (`is_reachable()` False), say so plainly ("start the database")
    saying it is done.
 2. **simplify**, so the code stays easy to explain.
 3. On any unexpected failure, **superpowers:systematic-debugging** before changing code.
-4. Update the pit-wall ledger, then print the commit commands for `member4` and for the pit-wall.
+4. Update the pit-wall ledger and commit and push the pit-wall; then print the commit commands for `member4`.
 
 | # | Step | Skills to call |
 |---|---|---|
@@ -361,7 +362,7 @@ questions on their own part.
   - `handover/member-4-handover.md`: a short note on how to run the app, what `app/session.py` does and
     where the log goes;
   - `README.md`: keep the "What is here" table current.
-- **Commands to print after each task** (I run them):
+- **After each task, commit and push it yourself:**
   `git -C "../pit-wall" add pit-wall`, `git -C "../pit-wall" commit -m "Pit wall: ..."`,
   `git -C "../pit-wall" push`.
 - **Never put pit-wall material on `member4` or `Milestone3`.** The branch is deleted before the repository
@@ -381,7 +382,7 @@ questions on their own part.
 - **Step 9:** run the whole-project code review at xhigh effort.
 
 - **Step 7:** get two teammates to fill in the rater columns of `eval/results/llm_qualitative_sheet.csv`.
-- **Every task:** commit and push (`member4` and the pit-wall).
+- **Every task:** commit and push `member4`.
 - **Step 10:** open and merge the pull request.
 - **Submission:** submit the form with the `Milestone3` branch.
 - **Before the evaluation:** delete the pit-wall branch (`git push origin --delete pit-wall`), then make the
