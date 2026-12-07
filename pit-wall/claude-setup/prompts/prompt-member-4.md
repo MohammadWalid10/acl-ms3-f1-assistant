@@ -3,7 +3,8 @@
 > **How to use**
 > 1. Open Claude Code in `E:\UNIIIIIIIIIII\SEM 9\ACL\acl-ms3`. Check that the branch is `member4`.
 > 2. Switch to **plan mode**: press Shift+Tab until the footer says "plan mode".
-> 3. Run `/add-dir "E:\UNIIIIIIIIIII\SEM 9\ACL\pit-wall"` so Claude can read and write the pit-wall notes.
+> 3. Run `/add-dir ../pit-wall` (no quotes: `/add-dir` reads quotes as part of the folder name) so Claude can
+>    read and write the pit-wall notes.
 > 4. Paste everything below the line. Approve the plan when it is shown; after that it runs to the end.
 >
 > Claude reads `CLAUDE.md` and its memory automatically. This file lives only on the `pit-wall` branch and is
