@@ -163,6 +163,7 @@ such as "How many wins did Lando Norris have in 2015?" were wrongly skipped as i
 | "And in 2020?" says `missing: driver` | checking against the brief | `still_missing` on the merged entities | nothing missing |
 | 5 labelled questions only swapped the names of an example | checking against the brief | reworded + a test on word overlap | same accuracy |
 | "Lewis … in 2020" silently became Jackie Lewis; "race pace" added Carlos Pace | final review, checked on the live graph | ask when no candidate raced in those years; more everyday words blocked as bare surnames | asked / Leclerc vs Sainz only |
+| "What about Max?" named nobody, so the follow-up kept the cached driver (Hamilton again) | code review, 8 Dec, on the live graph | a capitalised first name after the first word is a name; only the extractor reads it, not `mentions` | asks which of the four Maxes; Max Verstappen 249.0 (2018); labels unchanged |
 | "What about Lewis?" (no year) was still Jackie Lewis, so a 2020 follow-up found no data | code review, 8 Dec, on the live graph | a surname that is also a first name (14 in the graph) lists both drivers | asks Jackie Lewis or Lewis Hamilton; 2020 → Lewis Hamilton; the 122 test-set questions unchanged |
 | "from 2000 until 2004" lost 2000; "British Grand Prix 2014-2020" became the 2014 race | final review | two years joined by a word are a range; a GP name followed by a range is not a race | full ranges |
 | "How many points did Hamilton earn?" was out of scope (rules) | final review | "earn" is money only after "how much" | `driver_performance` |
@@ -175,8 +176,9 @@ such as "How many wins did Lando Norris have in 2015?" were wrongly skipped as i
 
 - LLM: one comparison still read as `driver_performance`; the fastest lap read as missing data.
 - Rules: only as good as their vocabulary (18% asks to rephrase).
-- Names: a first name alone ("Max") and a country as a place ("Australia in 2024") are not matched; "US GP"
-  is not known; "the 2010s", "2019-20",
+- Names: a first name alone is read only when written with a capital after the first word ("What about
+  Max?"); "max" in lower case, "Max" as the opening word and two-part first names are not. A country as a
+  place ("Australia in 2024") is not matched; "US GP" is not known; "the 2010s", "2019-20",
   "by 2015" are not read as ranges; rare range wordings
   ("before 2015 and after 2010", "2014 to 2020 British GP") keep one end or one race.
 - Fallback rules: "Ferrari against Mercedes" → `head_to_head`; a record at a circuit over years → `race_result`.

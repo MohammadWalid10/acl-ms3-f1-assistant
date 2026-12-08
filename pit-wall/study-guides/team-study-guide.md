@@ -44,7 +44,7 @@ deep questions on our own part. It stands alone, and it reuses and condenses the
   the retrieval trace and the two-view Streamlit app with a validated prediction form.
 - The whole pipeline ran on the 56-question test set: 166 of 168 runs were right; the two misreads were
   on one question. Two people rated 120 answers blind to the model (kappa 0.61).
-- **Tests:** 427 pass.
+- **Tests:** 449 pass.
 
 **How to read this.**
 - "Where to look" gives the files and the report section (`docs/report/report.md`).
@@ -80,13 +80,13 @@ requirement lives. Know the folders by heart. Every step below is a command you 
 | `llm/` | `contract.py` (the ctx and `LLMResult`), `answer.py`, `prompts.py`, `config.py` (the models), `fallback.py` (rows read out), `metrics.py`, `providers.py` |
 | `app/` | `session.py`, `trace.py`, `turn_log.py`, `prediction_form.py`, `streamlit_app.py` (only draws) |
 | `eval/` | the test sets (`qa_test_set.csv`, `intent_test_set.csv`, `explanation_cases.csv`) and every evaluation script; output in `eval/results/` |
-| `tests/` | 427 tests (`pytest -q`) |
+| `tests/` | 449 tests (`pytest -q`) |
 | `docs/report/` | `report.md` and `figures/` |
 
 **Run it** (from the repo root, with `config.txt` filled in and Neo4j started):
 
 ```bash
-.venv/Scripts/python -m pytest -q                                # 427 passed
+.venv/Scripts/python -m pytest -q                                # 449 passed
 .venv/Scripts/python ms1_export/check_bundle.py                  # ALL CHECKS PASSED: the model reproduces MS1
 .venv/Scripts/python -m streamlit run app/streamlit_app.py       # http://localhost:8501
 ```
@@ -658,11 +658,12 @@ brief's "by roughly how much".
 *Where to look:* this section · `README.md` "Run the app"
 
 **The day before.**
-1. Merge `member4` into `Milestone3` (the pull request), and submit the form with `Milestone3`.
+1. `Milestone3` already holds the final submission (merged from `member4` on 8 Dec, commit 9f3a446; the
+   pull request was closed instead). Submit the form with `Milestone3`.
 2. **Delete the `pit-wall` branch** on GitHub and locally (`git worktree remove ..\pit-wall`, then
    `git branch -D pit-wall` and `git push origin --delete pit-wall`). It holds the study guides and the
    ledgers, which must not become public.
-3. On the demo laptop: `git pull`, Neo4j Desktop started, `config.txt` written by hand, `pytest -q` (427
+3. On the demo laptop: `git pull`, Neo4j Desktop started, `config.txt` written by hand, `pytest -q` (449
    passed), `ms1_export/check_bundle.py` (ALL CHECKS PASSED).
 
 **The first 5 minutes.** Make the repository public in front of the TA: GitHub → the repository → Settings →
