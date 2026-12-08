@@ -143,8 +143,10 @@ such as "How many wins did Lando Norris have in 2015?" were wrongly skipped as i
   intent needs one (Red Bull Ring 2020 had two races → `ambiguous`).
 - **Ambiguous**: 45 surnames are shared. Narrowed by the message's years ("Schumacher in 2021" = Mick); if
   more than one remains → `ambiguous` with each candidate's id, name and years. A surname alone whose only
-  drivers raced in other years ("Lewis" in 2020 → Jackie Lewis, 1961-62) is also `ambiguous`, with one
-  candidate: probably a first name, so the app asks instead of guessing. A full name is taken as written.
+  drivers raced in other years ("Alonso" in 1990 → Fernando Alonso, 2001-2024) is also `ambiguous`, with one
+  candidate, so the app asks instead of guessing. A surname that is also another driver's first name means
+  either driver: "Lewis" is Jackie Lewis (1961-62) or Lewis Hamilton, so with no year the app asks, and in
+  2020 it is Lewis Hamilton. A full name is taken as written.
 - **Missing**: what the intent still needs: `["race"]`, `["second driver"]`, `["race or driver"]`. It covers the
   message alone; after merging the cache, the app calls `still_missing(entities, intent)`.
 - **Only the keys the message names** are returned, so a follow-up replaces only that slot. A pronoun fills
@@ -161,6 +163,7 @@ such as "How many wins did Lando Norris have in 2015?" were wrongly skipped as i
 | "And in 2020?" says `missing: driver` | checking against the brief | `still_missing` on the merged entities | nothing missing |
 | 5 labelled questions only swapped the names of an example | checking against the brief | reworded + a test on word overlap | same accuracy |
 | "Lewis … in 2020" silently became Jackie Lewis; "race pace" added Carlos Pace | final review, checked on the live graph | ask when no candidate raced in those years; more everyday words blocked as bare surnames | asked / Leclerc vs Sainz only |
+| "What about Lewis?" (no year) was still Jackie Lewis, so a 2020 follow-up found no data | code review, 8 Dec, on the live graph | a surname that is also a first name (14 in the graph) lists both drivers | asks Jackie Lewis or Lewis Hamilton; 2020 → Lewis Hamilton; the 122 test-set questions unchanged |
 | "from 2000 until 2004" lost 2000; "British Grand Prix 2014-2020" became the 2014 race | final review | two years joined by a word are a range; a GP name followed by a range is not a race | full ranges |
 | "How many points did Hamilton earn?" was out of scope (rules) | final review | "earn" is money only after "how much" | `driver_performance` |
 | "Hill in 1996" was the Embassy Hill team (1975); rules called "Prost in 1989" a team question | second review | teams get their racing years; the driver wins when only he was racing then | Damon Hill / `driver_performance` |
@@ -173,7 +176,7 @@ such as "How many wins did Lando Norris have in 2015?" were wrongly skipped as i
 - LLM: one comparison still read as `driver_performance`; the fastest lap read as missing data.
 - Rules: only as good as their vocabulary (18% asks to rephrase).
 - Names: a first name alone ("Max") and a country as a place ("Australia in 2024") are not matched; "US GP"
-  is not known; "How many wins does Lewis have?" (no year) is still Jackie Lewis; "the 2010s", "2019-20",
+  is not known; "the 2010s", "2019-20",
   "by 2015" are not read as ranges; rare range wordings
   ("before 2015 and after 2010", "2014 to 2020 British GP") keep one end or one race.
 - Fallback rules: "Ferrari against Mercedes" → `head_to_head`; a record at a circuit over years → `race_result`.

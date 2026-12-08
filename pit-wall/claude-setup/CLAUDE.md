@@ -18,7 +18,7 @@ Edit another member's folder only with their agreement. Parts hand over **plain 
 
 ## Working agreement
 - **Approve before changing:** propose in plain words with the reason, wait for OK.
-- **Git (since 7 Dec 2026):** Claude may commit and push `member4` and `pit-wall` itself, with no attribution lines, after `git status`, `git add --dry-run` and the mention scan (`git grep -n -i -E "claude|anthropic|co-authored|generated with|superpowers|playwright-mcp|\.mcp\.json"` must print only `docs/report/member2_report.pdf`). The pull request and the merge into `Milestone3` stay with the user. Submitted branches never hold files about Claude, skills or prompts; those live on the `pit-wall` branch.
+- **Git (since 7 Dec 2026):** Claude may commit and push `member4` and `pit-wall` itself, with no attribution lines, after `git status`, `git add --dry-run` and the mention scan (`git grep -n -i -E "claude|anthropic|co-authored|generated with|superpowers|playwright-mcp|\.mcp\.json"` must print nothing; `docs/report/member2_report.pdf`, the one former match, was removed on 8 Dec 2026). The pull request and the merge into `Milestone3` stay with the user. Submitted branches never hold files about Claude, skills or prompts; those live on the `pit-wall` branch.
 - **Keep it simple:** plain functions and dicts, no clever one-liners, no classes or frameworks beyond what a library needs. Every member explains their code line by line.
 - **Evidence over assertion:** claims about data, the graph or a metric come from a run (test output, query result, printed table). Ids come from the graph, never from memory.
 - **Explain with context:** say what a thing is and why it matters; define jargon on first use.

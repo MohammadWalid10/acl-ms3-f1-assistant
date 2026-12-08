@@ -720,7 +720,8 @@ and show the intent and the entities. That is exactly what the trace is for.
 - The LLM returns one label only; entities come from matching the graph's names.
 - `missing` covers one message; `still_missing` is called after the cache merge.
 - A pronoun fills nothing: the cache fills it.
-- "Lewis" in 2020 is asked about (Jackie Lewis raced 1961-62), not guessed.
+- "Lewis" is a surname (Jackie Lewis, 1961-62) and a first name (Lewis Hamilton): with no year the app asks
+  which one; in 2020 it is Lewis Hamilton.
 - 6 questions per label: one question is 1.5 points.
 
 **Quiz.**

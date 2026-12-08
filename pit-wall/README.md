@@ -18,8 +18,8 @@ evaluation.
 | `member-1-log/`, `member-2-log/`, `member-4-log/` | `plan.md` (the member's step plan) and `ledger.md` (every decision made, with its reason and cost); Member 1's `workspace/` holds the task briefs and test logs; Member 4's `screenshots/` hold the smoke test of the app | anyone who wants the reasoning behind a part |
 
 The report itself is not here, because it is part of the submission: `docs/report/report.md` (every section of the
-brief, each with its owner), `docs/report/prediction_input.md` and `docs/report/member2_report.pdf` (Member 2's
-sections). Each member adds their own sections the same way, and the final report combines them.
+brief, each with its owner), `docs/report/prediction_input.md`. (Member 2's early PDF of their sections and Member 1's
+`intent_classification.md` were removed on 8 Dec 2026: both are inside `report.md`.) Each member adds their own sections the same way, and the final report combines them.
 
 ## Start here
 
