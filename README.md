@@ -14,8 +14,7 @@ The language model only turns them into sentences.
 
 ## Report
 The report is [`docs/report/report.md`](docs/report/report.md), also as a PDF:
-[`docs/report/report.pdf`](docs/report/report.pdf). Section 1 is the system architecture, and section 12 maps
-each item of the brief to the place that answers it.
+[`docs/report/report.pdf`](docs/report/report.pdf). Section 1 is the system architecture.
 
 ## Setup
 1. **Python 3.10** (3.11-3.13 also work) and the packages:

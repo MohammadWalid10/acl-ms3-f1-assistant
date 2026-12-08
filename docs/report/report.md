@@ -8,8 +8,7 @@ Milestone 1 (MS1) podium model's predictions. The knowledge graph and the podium
 language model only turns them into sentences.
 
 Each section names its owner (the task allocation on page 8 of the brief). Every number below comes from a
-script in the repository; the script is named next to the number. The last section maps each item the brief
-asks the report and the repository for to the place that answers it.
+script in the repository; the script is named next to the number.
 
 **Contents**
 
@@ -24,7 +23,6 @@ asks the report and the repository for to the place that answers it.
 9. [Improvements](#9-improvements)
 10. [Remaining limitations](#10-remaining-limitations)
 11. [Test sets](#11-test-sets)
-12. [Where each item of the brief is answered](#12-where-each-item-of-the-brief-is-answered)
 
 **Terms used in this report.**
 
@@ -56,19 +54,19 @@ asks the report and the repository for to the place that answers it.
 
 ![System architecture](figures/architecture.png)
 
-*Figure 1. The pipeline. Top: a question goes through preprocessing, retrieval, the language model and the chat view. Bottom: the separate prediction path. Both paths read the one knowledge graph.*
+*Figure 1. The pipeline. Left: a question goes through preprocessing, retrieval, the language model and the chat view. Right: the separate prediction path. Both paths read the one knowledge graph.*
 
 The assistant has two paths that read **one knowledge graph**, the MS2 graph, unchanged.
-- **Question path (top row of the figure).** The message is classified and its entities extracted
+- **Question path (left column of the figure).** The message is classified and its entities extracted
   (preprocessing). The session merges them with the entity cache. A parameterised Cypher template runs on the
   graph (retrieval). Two chosen language models word the returned rows (language model). The chat view shows
   both answers with the retrieval trace (interface).
-- **Prediction path (bottom row).** A podium-prediction question, or a manual entry, fills the prediction
+- **Prediction path (right column).** A podium-prediction question, or a manual entry, fills the prediction
   form. The saved MS1 model scores it, and SHAP and LIME explain it. A language model then words the
   explanation from those numbers and from graph facts about earlier races.
 
-The figure's source is `docs/report/figures/architecture.mmd`, written in Mermaid (a text format for
-diagrams).
+The figure is a vector drawing, `docs/report/figures/architecture.svg`; `architecture.png` is the same
+drawing as an image.
 
 ### 1.1 One question through the system, with the real hand-overs
 Every stage hands the next a plain dict. Below is the turn "And in 2020?", logged by the app on 2026-12-07
@@ -347,11 +345,11 @@ The figures come from `intent_accuracy.csv` and `intent_held_out_accuracy.csv`. 
 
 The confusion matrices put the gold label on the rows and the predicted label on the columns:
 
-![Rule classifier confusion matrix](../../eval/results/intent_confusion_rules.png)
+![Rule classifier confusion matrix](figures/intent_confusion_rules.png)
 
 *Figure 7. Rule classifier: 48 of 66 correct. Gold intent on the rows, predicted intent on the columns.*
 
-![LLM classifier confusion matrix](../../eval/results/intent_confusion_llm.png)
+![LLM classifier confusion matrix](figures/intent_confusion_llm.png)
 
 *Figure 8. LLM classifier (gpt-oss-20b): 64 of 66 correct. Gold intent on the rows, predicted intent on the columns.*
 
@@ -985,39 +983,3 @@ not ask for. Each fix has a test.
 - **Intent set** (*Member 1*): `eval/intent_test_set.csv`, 66 questions, 6 per label (4 different questions
   and 2 paraphrases of them). Out of scope has 3 non-F1 questions and 3 about F1 data the graph does not hold.
   None repeats or contains a classifier example (checked by tests; section 3.3).
-
----
-
-## 12. Where each item of the brief is answered
-
-**The report (brief section 6, "Your final report must include").**
-
-| Brief item | Report section | Files |
-|---|---|---|
-| System architecture: the pipeline (preprocessing, retrieval, language model, interface), the separate prediction path, one knowledge graph | 1 | `docs/report/figures/architecture.png` (source `architecture.mmd`) |
-| Question types and examples: the intents, the entities each needs, an example and the template's result | 2.1 | `retrieval/templates.py`, `eval/results/qa_gold.json` |
-| Intent comparison: accuracy and a confusion matrix for both approaches, which one is deployed | 3.3, 3.4 | `eval/results/intent_accuracy.csv`, `intent_confusion_rules.png`, `intent_confusion_llm.png` |
-| LLM comparison: at least three models, the same prompts and rows, the six metrics | 4 | `eval/results/llm_report.md`, `llm_scored_*.csv`, `llm_responses.jsonl` |
-| Qualitative sheet: 1-5 fluency by two raters, a causal flag, 40 items | 5 | `eval/results/llm_qualitative_sheet.csv`, `python -m eval.llm_ratings` |
-| Error analysis by stage, with examples | 7 | `eval/results/qa_runs.csv`, `error_analysis.csv`; examples also from `intent_predictions.csv` and `llm_scored_qa.csv` |
-| Before-and-after: zero-shot vs few-shot, and the weakest metric improved | 8 | `eval/results/llm_report.md` |
-| Improvements, with an example of an issue and its fix | 3.5, 9 | – |
-| Remaining limitations | 10 | – |
-| Test set: at least 30 QA items (ambiguous names, follow-ups, out of scope, empty results) | 11 | `eval/qa_test_set.csv` (56 items) |
-| Test set: at least 5 explanation cases, one podium and one non-podium | 6.4, 11 | `eval/explanation_cases.csv` (6 cases), `eval/results/explanation_cases.json` |
-| Labelled intent set: at least 50 questions, at least 4 per intent, out of scope included | 3.3, 11 | `eval/intent_test_set.csv` (66 questions) |
-
-**The repository (the brief's submission guidelines).**
-
-| The repository must contain | Where |
-|---|---|
-| the preprocessing | `nlu/` (intent classifiers, entity extraction), `app/session.py` (cache, follow-ups, clarifications) |
-| the templates | `retrieval/templates.py`, run by `retrieval/retrieve.py` |
-| the language-model layer | `llm/` |
-| the prediction module | `prediction/`, with `models/ms1_bundle.joblib`, `models/feature_specs.json`, `data/prerace_features.csv` |
-| the interface | `app/streamlit_app.py` |
-| the evaluation scripts | `eval/*.py`; the commands are in the README |
-| the test sets | `eval/qa_test_set.csv`, `eval/intent_test_set.csv`, `eval/explanation_cases.csv`; unit tests in `tests/` |
-| a README that explains how to run the application and the report | `README.md`: "Run the app" and "Report" |
-| a README that states how the pre-race features are computed, that the schema is unchanged, and which questions are refused | `README.md`: the three sections with those titles |
-| the branch `Milestone3` | this branch; the repository stays private until the evaluation |
