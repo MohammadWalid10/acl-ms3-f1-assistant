@@ -12,7 +12,10 @@ The language model only turns them into sentences.
   or a manual entry, fills a form of 19 pre-race features. The saved Milestone 1 model scores it, SHAP and LIME
   explain it live, and a language model words the explanation.
 
-The report is [`docs/report/report.md`](docs/report/report.md). Section 1 is the system architecture.
+## Report
+The report is [`docs/report/report.md`](docs/report/report.md), also as a PDF:
+[`docs/report/report.pdf`](docs/report/report.pdf). Section 1 is the system architecture, and section 12 maps
+each item of the brief to the place that answers it.
 
 ## Setup
 1. **Python 3.10** (3.11-3.13 also work) and the packages:
