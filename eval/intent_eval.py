@@ -10,8 +10,10 @@ eval/results/:
     intent_held_out_accuracy.csv   the same accuracy on Member 2's QA questions (eval/qa_test_set.csv), which
                                    were written separately: a check on wording the classifiers were not tuned on
 
-Every LLM reply is cached in eval/cache/intent_llm/ (one file per prompt), so running it again makes no new
-API calls. New calls are paced to stay under the free plan's 8,000 tokens a minute.
+Every LLM reply is cached in eval/cache/intent_llm/ (one file per prompt), so running it again on the same
+machine makes no new API calls. The folder is git-ignored: a fresh clone calls the model once per question
+again, and the labels of the reported run stay in eval/results/intent_predictions.csv. New calls are paced
+to stay under the free plan's 8,000 tokens a minute.
 """
 import csv
 import hashlib

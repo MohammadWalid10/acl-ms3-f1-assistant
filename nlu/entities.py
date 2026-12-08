@@ -196,6 +196,28 @@ def surname_phrases(tables):
     return phrases
 
 
+def first_name_phrases(tables, message):
+    """First names alone, for the words `message` writes with a capital letter after its first word: "What
+    about Max?" -> ("driver", [Max Jean, Max de Terra, Max Chilton, Max Verstappen], "Max").
+
+    The capital and the position keep everyday words out: first names such as Will, Mark or Bill are also
+    ordinary words, which a question writes in lower case or as its opening word ("Will Leclerc finish ...?").
+    Only one-word first names are read this way."""
+    capitalised = set()
+    words = re.findall(r"[^\W\d_]+", message)  # runs of letters, accented ones included
+    for word in words[1:]:
+        if word[0].isupper():
+            capitalised.add(normalise(word))
+    phrases = {}
+    for row in tables["drivers"]:
+        phrase = normalise(row["forename"])
+        if phrase in capitalised:
+            if phrase not in phrases:
+                phrases[phrase] = ("driver", [], row["forename"])
+            phrases[phrase][1].append(row)
+    return phrases
+
+
 def take_phrases(text, phrases):
     """Find each phrase as whole words, longest first, and blank it out. Returns ([(position, entry)], text)."""
     found = []
@@ -209,11 +231,16 @@ def take_phrases(text, phrases):
     return found, padded[1:-1]
 
 
-def find_names(text, tables):
-    """Steps 3-5: every name in the text, in message order, as (slot, candidate rows, display text)."""
+def find_names(text, tables, message=None):
+    """Steps 3-5: every name in the text, in message order, as (slot, candidate rows, display text).
+    Given the original `message`, a capitalised first name left over after full names and surnames counts
+    too (first_name_phrases)."""
     found, text = take_phrases(text, name_phrases(tables))
     more, text = take_phrases(text, surname_phrases(tables))
-    return [entry for position, entry in sorted(found + more, key=lambda pair: pair[0])]
+    first = []
+    if message is not None:
+        first, text = take_phrases(text, first_name_phrases(tables, message))
+    return [entry for position, entry in sorted(found + more + first, key=lambda pair: pair[0])]
 
 
 def active_years(slot, row, circuit_years):
@@ -365,12 +392,16 @@ def still_missing(entities, intent):
     return find_missing(needs_of(intent), entities, [])
 
 
-def find_all(message, tables):
-    """Steps 1-5 on one message: (race or None, the years dict, the names in message order, no_race or None)."""
+def find_all(message, tables, first_names=False):
+    """Steps 1-5 on one message: (race or None, the years dict, the names in message order, no_race or None).
+    With first_names, a capitalised first name alone counts as a name too (the extractor uses it; the rule
+    classifier's mentions() does not, so its labels do not change)."""
     text = normalise(message)
     race, text, no_race = match_race(text, tables)
     years = extract_years(text)
     del years["consumed"]
+    if first_names:
+        return race, years, find_names(text, tables, message), no_race
     return race, years, find_names(text, tables), no_race
 
 
@@ -378,7 +409,7 @@ def extract_entities(message, intent, tables=None):
     """The entities `message` names, in Member 2's keys, plus "missing" and "ambiguous" (see the top)."""
     if tables is None:
         tables = get_tables()
-    race, years, names, no_race = find_all(message, tables)
+    race, years, names, no_race = find_all(message, tables, first_names=True)
 
     entities = dict(years)
     if race is not None:
@@ -392,11 +423,13 @@ def extract_entities(message, intent, tables=None):
 
     ambiguous = []  # (slot, item) pairs; the slot is needed for "missing" but is not part of the output
     surnames = surname_phrases(tables)
+    first_names = first_name_phrases(tables, message)
     for slot, rows, text in names:
         active = narrow(slot, rows, window, circuit_years)
-        # A surname alone whose drivers all raced in other years is likely a first name ("Lewis" in 2020 is
-        # not Jackie Lewis, 1961-62): ask instead of guessing. A full name is taken as written.
-        guessed = slot == "driver" and normalise(text) in surnames and window != NO_YEARS and active == []
+        # A surname or first name alone whose drivers all raced in other years ("Alonso" in 1990): ask
+        # instead of guessing. A full name is taken as written.
+        one_name = normalise(text) in surnames or normalise(text) in first_names
+        guessed = slot == "driver" and one_name and window != NO_YEARS and active == []
         rows = active or rows
         if len(rows) > 1 or guessed:
             ambiguous.append((slot, {"text": text,

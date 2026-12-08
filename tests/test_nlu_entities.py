@@ -89,6 +89,7 @@ TABLES = {
         driver(117, "Alain", "Prost", 1980, 1993), driver(360, "Bruce", "McLaren", 1958, 1970),
         driver(453, "Jackie", "Lewis", 1961, 1962), driver(250, "Carlos", "Pace", 1972, 1977),
         driver(71, "Damon", "Hill", 1992, 1999), driver(289, "Graham", "Hill", 1958, 1975),
+        driver(829, "Will", "Stevens", 2014, 2015),
     ],
     "constructors": [
         team(1, "McLaren", "mclaren", 1968, 2024), team(6, "Ferrari", "ferrari", 1950, 2024),
@@ -337,6 +338,27 @@ def test_a_surname_that_is_also_a_first_name_means_either_driver():
                                      "candidates": [{"id": 453, "name": "Jackie Lewis", "years": "1961-1962"},
                                                     {"id": 1, "name": "Lewis Hamilton", "years": "2007-2024"}]}]
     assert extract("How many points did Lewis score in 2020?")["drivers"] == [{"id": 1, "name": "Lewis Hamilton"}]
+
+
+def test_a_capitalised_first_name_names_the_driver():
+    # "What about Max?" used to name nobody, so the follow-up kept the cached driver. A first name written
+    # with a capital after the first word now counts (in this small table, only Max Verstappen is a Max).
+    assert extract("What about Max?")["drivers"] == [{"id": 830, "name": "Max Verstappen"}]
+    assert extract("How many points did Max score in 2021?")["drivers"] == [{"id": 830, "name": "Max Verstappen"}]
+    # Like a surname, a first name whose drivers all raced in other years is asked about, not taken.
+    early = extract("How many points did Lando score in 2015?")
+    assert "drivers" not in early
+    assert early["ambiguous"] == [{"text": "Lando", "candidates": [{"id": 846, "name": "Lando Norris",
+                                                                     "years": "2019-2024"}]}]
+
+
+def test_first_names_that_are_everyday_words_stay_words():
+    # The capital and the position keep ordinary words out: "Will" opens the question, "max" is lower case.
+    will = extract("Will Leclerc finish on the podium?", "podium_prediction")
+    assert will["drivers"] == [{"id": 844, "name": "Charles Leclerc"}]
+    assert "drivers" not in extract("what about max?")
+    # A full name is matched once: "Max" inside "Max Verstappen" is not read again.
+    assert extract("How many points did Max Verstappen score?")["drivers"] == [{"id": 830, "name": "Max Verstappen"}]
 
 
 def test_everyday_words_are_not_surnames():

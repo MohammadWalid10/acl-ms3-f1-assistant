@@ -287,7 +287,7 @@ A reply that is not exactly a label becomes `unsure`. If the call fails for any 
 | Rules | 48 (72.7%) | 51 (96.2%) | 18.2% | 0.07 s |
 | LLM (gpt-oss-20b) | **64 (97.0%)** | 53 (100%); 48/50 (96%) before the 3.5 fix | 0% | 0.53 s |
 
-The figures come from `intent_accuracy.csv` and `intent_held_out_accuracy.csv`. No LLM call fell back to the rules. Every reply is cached in `eval/cache/intent_llm/`, so a re-run gives the same table without calling the API.
+The figures come from `intent_accuracy.csv` and `intent_held_out_accuracy.csv`. No LLM call fell back to the rules. Every reply is cached in `eval/cache/intent_llm/` on the machine that ran the evaluation, so a re-run there makes no new API call. The folder is git-ignored: a fresh clone calls the model once per question again, and the labels of the reported run are kept in `eval/results/intent_predictions.csv`.
 
 The confusion matrices put the gold label on the rows and the predicted label on the columns:
 
@@ -339,6 +339,7 @@ The fix corrected three labelled questions: cir-3 ("Who is the most successful d
 **Fixes after the final review.** Each again has a test that failed first. None changed a label on the labelled set, and the entities extracted for Member 2's 46 in-scope QA questions are identical before and after.
 - A surname alone whose only drivers raced in other years is asked about, not guessed: "How many points did Alonso score in 1990?" lists Fernando Alonso (2001-2024) under `ambiguous` so the user can say who they meant. A full name is still taken as written.
 - A surname that is also another driver's first name means either driver. "Lewis" is Jackie Lewis's surname (1961-62) and Lewis Hamilton's first name: with no year ("What about Lewis?") the app asks which one, and in 2020 it is Lewis Hamilton, the only one racing. Before, "Lewis" with no year was silently Jackie Lewis, so a follow-up about 2020 found no data. This affects 14 surnames in the graph (also Herbert, Warwick, Scott and others). The entities extracted for the 66 labelled and the 56 QA questions are identical before and after.
+- A first name alone now names the driver when the message writes it with a capital after its first word. "What about Max?" used to name nobody, so the follow-up kept the cached driver (after a Hamilton question, Hamilton's 2018 again); it now asks which of the four drivers called Max is meant, and "How many points did Max score in 2021?" is Max Verstappen. The capital and the position keep everyday words out: "Will Leclerc finish …?" opens with "Will" (Will Stevens), and "max" in lower case is a word. Only the extractor reads first names; the rule classifier's `mentions` does not, so no label changed. Of the 122 test-set questions, one extracts differently: the labelled set's "Does Max have a shot at the podium in Zandvoort 2024?" now names Max Verstappen (that set scores labels only).
 - More everyday words are not read as surnames on their own (pace, speed, cross, force, hall and others), so "race pace … Leclerc or Sainz" compares Leclerc and Sainz, not Carlos Pace. Famous surnames such as Hunt and Hill still match.
 - "from 2000 until 2004", "through" and "up to" between two years, and "after 2015 and before 2020", give a full range; before, the start year was lost.
 - A Grand Prix name followed by a range ("British Grand Prix 2014-2020") is no longer read as the 2014 race plus a 2020 season.
@@ -396,6 +397,7 @@ It always also returns `missing` and `ambiguous`. The ids come from the graph, w
 **Ambiguity**
 - A shared surname (45 surnames are shared in the graph) is narrowed to the drivers who raced in the message's years. "Schumacher in 2021" is Mick.
 - A surname that is also another driver's first name counts as either driver: "Lewis" is Jackie Lewis or Lewis Hamilton, narrowed by the years in the same way.
+- A first name alone counts when it is written with a capital after the message's first word ("What about Max?"): all the drivers with that first name are candidates, narrowed by the years in the same way.
 - If more than one driver is left, the name is reported in `ambiguous` with the candidates and their years, and the app asks the user to pick one. The same happens for a circuit with two races in one year: the Red Bull Ring in 2020 hosted both the Austrian and the Styrian GP.
 
 **Missing entities and follow-ups**
@@ -754,6 +756,7 @@ not ask for. Each fix has a test.
 | The LLM classifier picked `driver_performance` whenever a driver was named, and `race_result` for sprint races | 62 of 66 on the labelled set, 48 of 50 on the held-out QA questions | one prompt line: the label follows what is asked, and F1 data the graph lacks (sprints, weather, tyres, lap times, money) is out of scope. After: 64 of 66 and 50 of 50 |
 | The brief's own follow-up "How many points did he score in 2019?" came back `unsure` | 5 of 5 calls; the model's reasoning said the message alone had "no previous context" | one prompt line: the app keeps the previous question, and "he", "she" or "they" means its driver or team. After: `driver_performance` in 5 of 5 |
 | A first name that is another driver's surname was taken as that driver | "How many points did Lewis score in 2020?" gave Jackie Lewis (1961-62); with no year, "What about Lewis?" after a 2020 question still did, and found no data | first, a surname whose drivers all raced in other years became a question; then, after the code review, a surname that is also a first name means either driver: no year asks "Jackie Lewis or Lewis Hamilton?", 2020 gives Lewis Hamilton |
+| A first name alone named nobody | "What about Max?" after "How many points did Lewis Hamilton score in 2018?" answered with Hamilton's 2018 again (live graph) | a capitalised first name after the first word is read as a name: the app asks which Max, and Max Verstappen gives 249.0 points for 2018 |
 | A race the data does not hold would loop on "which race?" | "Who won the 2020 Monaco Grand Prix?" (cancelled that year) | the extractor returns `no_race`, and the app says the knowledge graph has no such race |
 
 *Member 2's part:*
@@ -805,8 +808,9 @@ not ask for. Each fix has a test.
 - **The rule classifier depends on its vocabulary.** It fails on unseen wording such as "Where can I
   find…" or "break down", and on non-F1 questions that use F1 words ("Who won the 2022 FIFA World Cup?").
 - **Entities need a surname or a full name.**
-  - A first name alone ("Max") and a country used as a place ("Australia in 2024") are not matched. As a
-    follow-up, "What about Max?" therefore names nobody, and the cached driver is kept.
+  - A first name alone is read only when written with a capital after the first word: "what about max?" in
+    lower case, "Max" as the opening word, and a two-part first name are not. A country used as a place
+    ("Australia in 2024") is not matched either.
   - Nicknames such as "US GP" are not known.
   - A few range wordings ("the 2010s", "2019-20") keep only one end.
 - **The fallback rules have known traps.**
