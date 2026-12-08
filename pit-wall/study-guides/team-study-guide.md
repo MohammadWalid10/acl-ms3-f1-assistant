@@ -115,8 +115,9 @@ steps, and each step hands the next a **plain dict**.
 1. **Classify** (Member 1): one of 11 labels, or `none` (no new question type: keep the cached intent), or
    `unsure` (ask to rephrase).
 2. **Extract** (Member 1): only the entities the message names, plus `missing` and `ambiguous`.
-3. **Session** (Member 4): a follow-up merges into the **entity cache**; a new question replaces it. Then
-   ask if a name is ambiguous or an entity is missing.
+3. **Session** (Member 4): a follow-up merges into the **entity cache**; a new question replaces it; a reply
+   to a clarifying question continues the waiting question. Then ask if a name is ambiguous or an entity is
+   missing.
 4. **Template** (Member 2): `to_params` turns the entities into the 8 Cypher parameters; `choose_template`
    picks the first template of the intent whose required parameters are present.
 5. **Rows** (Member 2): the template runs read-only. No rows → the fixed message, no model call.
@@ -143,26 +144,42 @@ steps, and each step hands the next a **plain dict**.
 ```python
 result = classify(message)
 label = result["intent"]
-if label == "unsure" or (label == "none" and state["intent"] is None):
+if label == "unsure" and turn["method"] == "rules_fallback":
+    get_tables()   # with Neo4j down this raises, and the turn says the database is down
+replies = pending is not None and label in ["none", "unsure", state["intent"]]
+if not replies and (label == "unsure" or (label == "none" and state["intent"] is None)):
     return finish(turn, "rephrase", REPHRASE_TEXT)
 if label == INTENT_OUT_OF_SCOPE:
     return finish(turn, "refusal", REFUSAL_TEXT)  # no retrieval, no trace, the cache is kept
 intent = label
-if label == "none":
+if label == "none" or replies:
     intent = state["intent"]   # brief 1.a: a follow-up that names no new intent keeps the cached one
 named = extract(message, intent)
-if is_follow_up(label, named):
+named = race_as_circuit_and_year(named, intent, tables)
+if replies or is_follow_up(label, named, message):
     entities, ambiguous = merge_entities(state["entities"], named, intent, tables)
 else:
     entities, ambiguous = merge_entities({}, named, intent, tables)
 ```
 
+(Left out here: the "which one?" pick before the classifier, the "no such race" check after `extract`, and
+the turn bookkeeping. The whole function is in `app/session.py`.)
+
 - Line 1-2: the deployed classifier (Member 1) gives a label.
-- Line 3-4: `unsure`, or a follow-up with nothing cached, means we cannot know the question: ask to rephrase.
-- Line 5-6: out of scope stops here, before any extraction, so the cache cannot change.
-- Line 7-9: `none` takes the cached intent.
-- Line 10: the extractor is told the intent, because what is "missing" depends on it.
-- Line 11-14: a follow-up merges into the cache; a complete new question starts from an empty one (section 3).
+- Line 3-4: when the Groq call failed, the fallback rules also say `unsure` if they cannot read the name
+  tables. `get_tables()` then raises with Neo4j down, and the user is told the database is down, not
+  "rephrase".
+- Line 5: `replies` is True when a clarifying question is waiting and the message has no new question in it
+  (`none`, `unsure`, or the waiting question's own intent): "Max Verstappen" after "To answer that I need a
+  driver" continues that question. Any other intent is a new question.
+- Line 6-7: `unsure`, or a follow-up with nothing cached, means we cannot know the question: ask to rephrase.
+- Line 8-9: out of scope stops here, before any extraction, so the cache cannot change.
+- Line 10-12: `none`, or a reply, takes the cached intent.
+- Line 13: the extractor is told the intent, because what is "missing" depends on it.
+- Line 14: for an intent whose templates take no race id (a driver's or a team's record), a named race
+  becomes its circuit and season: "Lewis Hamilton at the 2019 German Grand Prix" is Hockenheim, 2019.
+- Line 15-18: a follow-up or a reply merges into the cache; a complete new question starts from an empty one
+  (section 3).
 - Then `next_step` asks about an ambiguous name, asks for a missing entity, opens the prediction view, or
   calls `retrieve`.
 
@@ -172,10 +189,16 @@ else:
 2. The session stores a **pending question** and shows "Schumacher matches more than one driver: Ralf
    Schumacher (1997-2007), Michael Schumacher (1991-2012), Mick Schumacher (2021-2022). Which one do you
    mean?", with one button per candidate.
-3. The button sends "Michael Schumacher" as the reply, exactly as if typed. `pick_candidate` finds the one
-   candidate whose name holds every word of the reply. Typing just "Michael" works too.
+3. The button sends "Michael Schumacher" as the reply, exactly as if typed. `pick_candidate` first looks for
+   the candidate whose full name is the reply, then for the one candidate whose name holds every word of the
+   reply. Typing just "Michael" works too. The full-name check comes first because "Las Vegas Street
+   Circuit" sits inside "Las Vegas Strip Street Circuit": by words alone, that button would match both.
 4. The pick goes into the cache, `retrieve` runs, and both models answer "155 podiums". The models see the
    question "How many podiums did Schumacher get? (Michael Schumacher)".
+5. The waiting question keeps the drivers its own message named, and the pick joins only those. So the pick
+   replaces a cached driver: "How many points did Lewis Hamilton score in 2018?" → "What about Verstappen?"
+   → Max gives Max's 2018 (249.0 points). In a head-to-head it joins the cached other driver ("How did he do
+   against Schumacher?" → Michael gives Hamilton v Michael).
 
 ![The clarifying question](figures/app-clarification.png)
 
@@ -191,9 +214,9 @@ else:
 | If they ask... | Answer |
 |---|---|
 | What exactly does each stage hand over? | Plain dicts: the classifier `{"intent", "method", ...}`; the extractor `{"drivers", ..., "missing", "ambiguous"}`; `retrieve` `{"template", "cypher", "params", "rows", "scope", "graph", "missing"}`; the answer step two `LLMResult.to_log()` dicts. |
-| Where does the trace come from? | `app/trace.py` `trace_view(turn)`: None for a refusal or a clarification; otherwise the intent, the entities (message or cache), the subgraph or the value, the scope, the Cypher and parameters. |
+| Where does the trace come from? | `app/trace.py` `trace_view(turn)`: None for a refusal or a clarification; otherwise the intent, the entities (this message, cache, or both), the subgraph or the value, the scope, the Cypher and parameters. |
 | Why are both models given the same prompt? | `compare_models` builds it once and sends the identical messages, so the comparison changes only the model (brief 3.b). |
-| What if the user types a new question while "which one?" is pending? | The pending question lasts one message. A reply that picks no candidate is handled as a new message. |
+| What if the user types a new question while "which one?" is pending? | The pending question lasts one message. A reply that picks no candidate goes to the classifier: labelled `none`, `unsure` or the waiting intent, it continues the waiting question; any other intent makes it a new question. A database failure keeps the pending question for the next try. |
 
 ---
 
@@ -220,31 +243,57 @@ with four exact examples.
 **Which messages are follow-ups** (read line by line):
 
 ```python
-def is_follow_up(intent_label, named):
-    return intent_label == "none" or len(named.get("missing", [])) > 0
+def is_follow_up(intent_label, named, message):
+    if intent_label == "none":
+        return True
+    if len(named.get("missing", [])) == 0:
+        return False
+    text = normalise(message)
+    return PRONOUNS.search(text) is not None or FOLLOW_UP_CUE.search(text) is not None
 ```
 
-- The classifier found no new question type (`none`): "And in 2020?", "What about Norris?", "2021?".
-- Or the message alone leaves something missing: "How many points did he score in 2019?" is a full question
-  (`driver_performance`), but "he" names nobody, so the driver is missing.
-- Anything else is a **complete new question**, and its entities replace the cache.
+- Line 2-3: the classifier found no new question type (`none`): "And in 2020?", "What about Norris?",
+  "2021?".
+- Line 4-5: nothing missing means the message stands on its own: a **complete new question**, whose
+  entities replace the cache.
+- Line 6-7: something is missing, and the message points back to the conversation: a pronoun ("How many
+  points did he score in 2019?" is `driver_performance`, but "he" names nobody) or a follow-up opening ("And
+  how many podiums?", which the deployed classifier labels `driver_performance`). Both patterns are Member
+  1's, from `nlu/rule_classifier.py`; `normalise` lower-cases the message and drops punctuation first.
+- A missing entity alone is not enough. "How many points did Verstapen score in 2021?" (misspelt) names no
+  driver the extractor knows. Without line 6-7 it would count as a follow-up, and Hamilton's 2021 rows
+  would answer a question about Verstappen. Now it is a new question, and the app asks for the driver.
 
 **The slot rules** (`merge_entities`):
 
 ```python
+if "race" in named:
+    for slot in ["circuit"] + YEAR_SLOTS:
+        entities.pop(slot, None)       # a race fixes its circuit and its year
+if takes_driver_or_team(intent):       # retirements: a driver or a team
+    if "drivers" in named:
+        entities.pop("constructor", None)
+    if "constructor" in named:
+        entities.pop("drivers", None)
 names_years = False
-for slot in YEAR_SLOTS:          # season, year_from, year_to
+for slot in YEAR_SLOTS:                # season, year_from, year_to
     if slot in named:
         names_years = True
 if names_years:
     for slot in YEAR_SLOTS:
-        entities.pop(slot, None) # the years are one slot
+        entities.pop(slot, None)       # the years are one slot
 ...
 for slot in SLOTS:
     if slot in named:
         entities[slot] = named[slot]   # a named slot replaces the cached one
 ```
 
+- A race the message names replaces the cached circuit and years. "And at the 2019 German Grand Prix?" after
+  a 2018 question must not keep 2018. (For a driver's record, the race has already become Hockenheim plus
+  2019, see section 2.)
+- For retirements, the only intent that takes a driver *or* a team, the two are one slot. "What about
+  Ferrari?" after "How many times did Leclerc fail to finish in 2022?" drops Leclerc. Otherwise the driver
+  template, which `retrieve` tries first, would answer about Leclerc again.
 - The years are one slot: after "before 2020" (`year_to: 2019`), "And in 2014?" must not keep `year_to`, or
   the range would win in Cypher.
 - A cached race goes with its circuit and year. After "Who won the 2019 German Grand Prix?", "And in 2018?"
@@ -270,12 +319,16 @@ for slot in SLOTS:
 > `driver_performance`, the extractor reports `missing: ["driver"]`, and the session fills the driver from the
 > cache before any query or prompt.
 
+> **Trap.** *What people say:* a message with a missing entity is always a follow-up. *What is true:* only
+> when it says "he"/"they" or opens with "and"/"what about". A misspelt or unknown name leaves the driver
+> missing too, and taking the cached driver then would answer the wrong person's question. So the app asks.
+
 | If they ask... | Answer |
 |---|---|
-| Where is the cache shown? | In the sidebar (intent and every slot with its graph id), and in each trace, where each entity says "this message" or "cache". |
+| Where is the cache shown? | In the sidebar (intent and every slot with its graph id), and in each trace, where each entity says "this message", "cache", or "cache and this message" (a value built from both: after "And in 2018?", the 2018 race is the cached circuit plus this message's year). A slot counts as "cache" only when its value is the cached one. |
 | Is the cache per user? | Per browser session (`st.session_state`). A reload starts a new one. |
 | What does `still_missing` add? | The extractor's `missing` looks at one message; `still_missing(merged, intent)` looks after the merge, so "And in 2020?" asks for nothing. |
-| How is this tested? | 32 unit tests with fake stages and fake ids (`test_app_session.py`), and 4 live tests on the graph with only the classifier faked (`test_app_live.py`). |
+| How is this tested? | 48 unit tests with fake stages and fake ids (`test_app_session.py`), and 4 live tests on the graph with only the classifier faked (`test_app_live.py`). |
 
 ---
 
@@ -454,7 +507,7 @@ outcome.
 
 ## 7. Member 4: session, interface, log and validation
 
-*Where to look:* `app/` · `tests/test_app_*.py` (66 tests) · report 1, 9, 10 · `handover/member-4-handover.md`
+*Where to look:* `app/` · `tests/test_app_*.py` (83 tests) · report 1, 9, 10 · `handover/member-4-handover.md`
 
 **What it is and why it matters.** The brief gives Member 4 "connecting the stages into one working system".
 That means the cache and follow-ups, clarification turns, the log and retrieval trace, the Streamlit app, and
@@ -463,8 +516,8 @@ decision is a plain function that the tests call without Streamlit.
 
 | File | What it decides | Tests |
 |---|---|---|
-| `app/session.py` | the cache, follow-ups, clarifying questions, which kind of turn, the two answers | 32 unit + 4 live |
-| `app/trace.py` | what the trace shows: entities with their source, DOT drawing, node and edge tables, statements, or the value | 8 |
+| `app/session.py` | the cache, follow-ups, clarifying questions, which kind of turn, the two answers | 48 unit + 4 live |
+| `app/trace.py` | what the trace shows: entities with their source, DOT drawing, node and edge tables, statements, or the value | 9 |
 | `app/turn_log.py` | one JSON line per model answer, no-model turn or prediction, in `logs/turns.jsonl` | 11 (with the answer step) |
 | `app/prediction_form.py` | prefill from the chat, blank manual form, medians, which values are gray, validation, the prediction | 11 |
 | `app/streamlit_app.py` | only draws: sidebar, chat view, prediction view | the smoke test in the browser |
@@ -514,7 +567,7 @@ Prediction for a podium question.
 
 | If they ask... | Answer |
 |---|---|
-| What happens with Neo4j down? | The sidebar says "not reachable"; a question gets "The knowledge graph (Neo4j) cannot be reached ..." and the cache is restored as it was. A prediction still works: it needs only the CSV and the model; the explanation goes without graph facts. |
+| What happens with Neo4j down? | The sidebar says "not reachable"; a question gets "The knowledge graph (Neo4j) cannot be reached ..." and the cache, the intent and any waiting clarifying question are restored as they were. With Groq down as well, the fallback rules cannot read the name tables; the app then checks the database and gives the same message, not "rephrase". A prediction still works: it needs only the CSV and the model; the explanation goes without graph facts. |
 | What happens with no Groq key? | Tested in the app with the key unset: the classifier fell back to the rules, and both columns showed "API connection error" with the rows read out. The prediction showed the same message with the explanation read from the numbers. |
 | How is the same model prevented in both columns? | Model B's list leaves out Model A's choice. |
 | Where is the session? | `st.session_state["chat"]`, made by `new_session()`: one per browser tab. |
@@ -765,11 +818,12 @@ and show the intent and the entities. That is exactly what the trace is for.
 
 | Question | Answer |
 |---|---|
-| How do you tell a follow-up from a new question? | `none` from the classifier, or a message that alone leaves an entity missing. A follow-up merges into the cache; a new question replaces it. |
+| How do you tell a follow-up from a new question? | `none` from the classifier, or a message that leaves an entity missing and points back with a pronoun ("he") or an opening ("And ...", "What about ..."). A follow-up merges into the cache; a new question replaces it. A misspelt name is not a follow-up: the app asks for the driver instead of reusing the cached one. |
+| What does a reply to "To answer that I need a driver" do? | If the classifier labels it `none`, `unsure` or the waiting question's intent, it continues that question: "Max Verstappen" after "How many points did he score in 2019?" keeps 2019, and the models see "How many points did he score in 2019? (Max Verstappen)". |
 | Why not always merge? | Measured: merging everything gave 44 of 46 test questions wrong entities (stale circuits and years); the rule gives 0. |
 | "And in 2018?" after a race question? | A cached race is split into its circuit and year, the year is replaced, and `circuit_to_race` finds the 2018 race at that circuit; checked on the graph: "2018 German Grand Prix". |
-| How does a button answer a clarifying question? | It sends the candidate's name as the reply; `pick_candidate` accepts it when every word of the reply is in exactly one candidate's name. One code path for buttons and typing. |
-| Why does the app file contain no logic? | Every rule must be testable without a browser and explainable line by line; 66 tests cover `app/` without Streamlit, and the smoke test checks the drawing. |
+| How does a button answer a clarifying question? | It sends the candidate's full name as the reply; `pick_candidate` takes the candidate whose full name it is, or else the one candidate whose name holds every word of the reply. One code path for buttons and typing. The picked driver replaces the cached driver (or joins the other driver of a head-to-head). |
+| Why does the app file contain no logic? | Every rule must be testable without a browser and explainable line by line; 83 tests cover `app/` without Streamlit, and the smoke test checks the drawing. |
 | How do you prove the prediction view is right? | The tests score Norris at Miami (0.333, podium, P1) and refuse a blank row (19 messages) and grid 30 ("Grid position must be from 1 to 24."); the smoke test shows the same in the browser. |
 
 **Traps on one page.**
@@ -787,9 +841,10 @@ and show the intent and the entities. That is exactly what the trace is for.
 
 <details><summary>Answers</summary>
 
-1. The classifier says `driver_performance`; the extractor gives `season: 2019, missing: ["driver"]`; that is
-   a follow-up, so the cached driver (Norris) is kept and the season replaced; `driver_record` returns 49.0
-   points; the trace marks the driver "cache".
+1. The classifier says `driver_performance`; the extractor gives `season: 2019, missing: ["driver"]`; the
+   driver is missing and the message says "he", so it is a follow-up: the cached driver (Norris) is kept and
+   the season replaced; `driver_record` returns 49.0 points; the trace marks the driver "cache" and the season
+   "this message".
 2. answer, no data, clarification, rephrase, refusal, no such race, prediction, database down; only "answer".
 3. Each input has the CSS class `st-key-feature_<name>`; `gray_css` colours the inputs whose source is `table`
    or `median`.
