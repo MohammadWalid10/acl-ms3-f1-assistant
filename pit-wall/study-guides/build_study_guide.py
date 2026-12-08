@@ -75,11 +75,56 @@ def local_file(uri, rel):
     return os.path.join(STUDY, uri)
 
 
+def column_widths(table):
+    """One table with a width on every cell, by how much text each column holds. xhtml2pdf would otherwise
+    give every column the same width, so a column of short words wastes room and long cells wrap tightly."""
+    rows = re.findall(r"<tr>(.*?)</tr>", table, re.S)
+    cells = [re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", row, re.S) for row in rows]
+    count = max(len(row) for row in cells)
+    weights = []
+    floors = []
+    for column in range(count):
+        texts = [re.sub(r"<[^>]+>", "", row[column]) for row in cells if column < len(row)]
+        mean = sum(len(text) for text in texts) / len(texts)
+        longest_word = max(len(word) for text in texts for word in (text.split() or [""]))
+        weights.append(max(mean, 3) ** 0.8)
+        floors.append(min(35, 2 + longest_word * 1.1))  # room for the longest unbreakable word, in %
+    if sum(floors) >= 100:
+        shares = [100 * floor / sum(floors) for floor in floors]
+    else:
+        # Share by weight; a column below its floor gets the floor, and the rest is shared again.
+        fixed = {}
+        while True:
+            free = [column for column in range(count) if column not in fixed]
+            room = 100 - sum(fixed.values())
+            total = sum(weights[column] for column in free)
+            short = [column for column in free if room * weights[column] / total < floors[column]]
+            if len(short) == 0:
+                break
+            for column in short:
+                fixed[column] = floors[column]
+        shares = [fixed.get(column, room * weights[column] / total) for column in range(count)]
+    shares = [round(share, 1) for share in shares]
+
+    def widen(row):
+        position = [0]
+
+        def cell(match):
+            share = shares[min(position[0], count - 1)]
+            position[0] += 1
+            return "<" + match.group(1) + ' width="' + str(share) + '%"'
+
+        return re.sub(r"<(t[hd])(?=[ >])", cell, row.group(0))
+
+    return re.sub(r"<tr>.*?</tr>", widen, table, flags=re.S)
+
+
 def build(source, target):
     with open(source, encoding="utf-8") as f:
         text = f.read()
     title = text.splitlines()[0].lstrip("# ").strip()  # the document's first heading names every page
     html = markdown.markdown(fix_lists(text), extensions=["tables", "fenced_code"])
+    html = re.sub(r"<table>.*?</table>", lambda match: column_widths(match.group(0)), html, flags=re.S)
     page = (f"<html><head><meta charset='utf-8'><style>{CSS}</style></head><body>{html}"
             f"<div id='footer'>{title} - page <pdf:pagenumber/></div></body></html>")
     with open(target, "wb") as f:
