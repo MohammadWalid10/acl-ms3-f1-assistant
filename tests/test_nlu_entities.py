@@ -319,13 +319,24 @@ def test_still_missing_is_computed_on_the_merged_entities():
 
 
 def test_a_surname_nobody_raced_with_in_those_years_is_asked_not_guessed():
-    # "Lewis" is Lewis Hamilton's first name; the only driver surnamed Lewis raced in 1961-62.
-    result = extract("How many points did Lewis score in 2020?")
+    # The only driver surnamed Alonso raced from 2001: "Alonso" in 1990 is asked about, not taken.
+    result = extract("How many points did Alonso score in 1990?")
     assert "drivers" not in result
-    assert result["ambiguous"] == [{"text": "Lewis",
-                                    "candidates": [{"id": 453, "name": "Jackie Lewis", "years": "1961-1962"}]}]
+    assert result["ambiguous"] == [{"text": "Alonso",
+                                    "candidates": [{"id": 4, "name": "Fernando Alonso", "years": "2001-2024"}]}]
     # A full name is kept in a year the driver did not race: the answer is then empty, not a question.
     assert extract("How many wins did Lando Norris have in 2015?")["drivers"] == [{"id": 846, "name": "Lando Norris"}]
+
+
+def test_a_surname_that_is_also_a_first_name_means_either_driver():
+    # "Lewis" is Jackie Lewis's surname and Lewis Hamilton's first name. With no year both are asked about
+    # (before, Jackie Lewis was taken outright); in 2020 only Lewis Hamilton was racing.
+    no_year = extract("How many wins does Lewis have?")
+    assert "drivers" not in no_year
+    assert no_year["ambiguous"] == [{"text": "Lewis",
+                                     "candidates": [{"id": 453, "name": "Jackie Lewis", "years": "1961-1962"},
+                                                    {"id": 1, "name": "Lewis Hamilton", "years": "2007-2024"}]}]
+    assert extract("How many points did Lewis score in 2020?")["drivers"] == [{"id": 1, "name": "Lewis Hamilton"}]
 
 
 def test_everyday_words_are_not_surnames():

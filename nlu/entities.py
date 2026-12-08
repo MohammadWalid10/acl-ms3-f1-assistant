@@ -176,7 +176,11 @@ def name_phrases(tables):
 
 
 def surname_phrases(tables):
-    """Surnames alone: "hamilton" -> ("driver", [Lewis, Duncan], "Hamilton"). Common words are left out."""
+    """Surnames alone: "hamilton" -> ("driver", [Lewis, Duncan], "Hamilton"). Common words are left out.
+
+    A surname that is also another driver's first name means either of them: "lewis" -> [Jackie Lewis, Lewis
+    Hamilton]. People call Lewis Hamilton "Lewis", so taking Jackie Lewis (1961-62) alone would be a guess;
+    the year window then keeps whoever was racing ("Lewis" in 2020 is Lewis Hamilton)."""
     phrases = {}
     for row in tables["drivers"]:
         phrase = normalise(row["surname"])
@@ -185,6 +189,10 @@ def surname_phrases(tables):
         if phrase not in phrases:
             phrases[phrase] = ("driver", [], row["surname"])
         phrases[phrase][1].append(row)
+    for row in tables["drivers"]:
+        phrase = normalise(row["forename"])
+        if phrase in phrases and row not in phrases[phrase][1]:
+            phrases[phrase][1].append(row)
     return phrases
 
 

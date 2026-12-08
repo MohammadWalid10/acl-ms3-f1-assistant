@@ -18,7 +18,7 @@ BOTTAS = {"id": 9203, "name": "Valtteri Bottas"}
 RALF = {"id": 9211, "name": "Ralf Schumacher", "years": "1997-2007"}
 MICHAEL = {"id": 9212, "name": "Michael Schumacher", "years": "1991-2012"}
 MICK = {"id": 9213, "name": "Mick Schumacher", "years": "2021-2022"}
-JACKIE_LEWIS = {"id": 9214, "name": "Jackie Lewis", "years": "1961-1962"}
+ALONSO = {"id": 9214, "name": "Fernando Alonso", "years": "2001-2024"}
 MIAMI_2024 = {"id": 9006, "name": "Miami Grand Prix", "year": 2024}
 GERMAN_2019 = {"id": 9001, "name": "German Grand Prix", "year": 2019}
 GERMAN_2018 = {"id": 9002, "name": "German Grand Prix", "year": 2018}
@@ -36,7 +36,8 @@ TABLES = {
         {"id": 9212, "name": "Michael Schumacher", "forename": "Michael", "surname": "Schumacher", "first": 1991,
          "last": 2012},
         {"id": 9213, "name": "Mick Schumacher", "forename": "Mick", "surname": "Schumacher", "first": 2021, "last": 2022},
-        {"id": 9214, "name": "Jackie Lewis", "forename": "Jackie", "surname": "Lewis", "first": 1961, "last": 1962},
+        {"id": 9214, "name": "Fernando Alonso", "forename": "Fernando", "surname": "Alonso", "first": 2001,
+         "last": 2024},
     ],
     "constructors": [{"id": 9301, "name": "Williams", "ref": "williams", "first": 1977, "last": 2024}],
     "circuits": [
@@ -386,14 +387,15 @@ def test_a_picked_driver_joins_the_cached_other_driver_in_a_head_to_head():
 
 
 def test_yes_picks_the_only_candidate():
-    question = "How many points did Lewis score in 2020?"
-    named = {question: nothing_missing(season=2020, ambiguous=[{"text": "Lewis", "candidates": [JACKIE_LEWIS]}])}
+    # "Alonso" in 1990: the only driver of that name raced from 2001, so the extractor asks (nlu/entities.py).
+    question = "How many points did Alonso score in 1990?"
+    named = {question: nothing_missing(season=1990, ambiguous=[{"text": "Alonso", "candidates": [ALONSO]}])}
     fakes = stages({question: "driver_performance"}, named)
     state = new_session()
     clarify = ask(state, question, fakes)
-    assert clarify["text"] == "Did you mean Jackie Lewis (1961-1962)?"
+    assert clarify["text"] == "Did you mean Fernando Alonso (2001-2024)?"
     answer = ask(state, "yes", fakes)
-    assert answer["entities"] == {"drivers": [{"id": 9214, "name": "Jackie Lewis"}], "season": 2020}
+    assert answer["entities"] == {"drivers": [{"id": 9214, "name": "Fernando Alonso"}], "season": 1990}
 
 
 def test_a_name_that_fits_several_candidates_picks_none():

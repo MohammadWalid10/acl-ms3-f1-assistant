@@ -337,7 +337,8 @@ The fix corrected three labelled questions: cir-3 ("Who is the most successful d
 - The rules read "he" or "she" with a record word as a driver question, so the brief's follow-up "How many points did he score in 2019?" is `driver_performance`, not `unsure`.
 
 **Fixes after the final review.** Each again has a test that failed first. None changed a label on the labelled set, and the entities extracted for Member 2's 46 in-scope QA questions are identical before and after.
-- A surname alone whose only drivers raced in other years is asked about, not guessed: "How many points did Lewis score in 2020?" used to give Jackie Lewis (1961-62); it now lists him under `ambiguous` so the user can say who they meant. A full name is still taken as written.
+- A surname alone whose only drivers raced in other years is asked about, not guessed: "How many points did Alonso score in 1990?" lists Fernando Alonso (2001-2024) under `ambiguous` so the user can say who they meant. A full name is still taken as written.
+- A surname that is also another driver's first name means either driver. "Lewis" is Jackie Lewis's surname (1961-62) and Lewis Hamilton's first name: with no year ("What about Lewis?") the app asks which one, and in 2020 it is Lewis Hamilton, the only one racing. Before, "Lewis" with no year was silently Jackie Lewis, so a follow-up about 2020 found no data. This affects 14 surnames in the graph (also Herbert, Warwick, Scott and others). The entities extracted for the 66 labelled and the 56 QA questions are identical before and after.
 - More everyday words are not read as surnames on their own (pace, speed, cross, force, hall and others), so "race pace … Leclerc or Sainz" compares Leclerc and Sainz, not Carlos Pace. Famous surnames such as Hunt and Hill still match.
 - "from 2000 until 2004", "through" and "up to" between two years, and "after 2015 and before 2020", give a full range; before, the start year was lost.
 - A Grand Prix name followed by a range ("British Grand Prix 2014-2020") is no longer read as the 2014 race plus a 2020 season.
@@ -394,6 +395,7 @@ It always also returns `missing` and `ambiguous`. The ids come from the graph, w
 
 **Ambiguity**
 - A shared surname (45 surnames are shared in the graph) is narrowed to the drivers who raced in the message's years. "Schumacher in 2021" is Mick.
+- A surname that is also another driver's first name counts as either driver: "Lewis" is Jackie Lewis or Lewis Hamilton, narrowed by the years in the same way.
 - If more than one driver is left, the name is reported in `ambiguous` with the candidates and their years, and the app asks the user to pick one. The same happens for a circuit with two races in one year: the Red Bull Ring in 2020 hosted both the Austrian and the Styrian GP.
 
 **Missing entities and follow-ups**
@@ -751,7 +753,7 @@ not ask for. Each fix has a test.
 |---|---|---|
 | The LLM classifier picked `driver_performance` whenever a driver was named, and `race_result` for sprint races | 62 of 66 on the labelled set, 48 of 50 on the held-out QA questions | one prompt line: the label follows what is asked, and F1 data the graph lacks (sprints, weather, tyres, lap times, money) is out of scope. After: 64 of 66 and 50 of 50 |
 | The brief's own follow-up "How many points did he score in 2019?" came back `unsure` | 5 of 5 calls; the model's reasoning said the message alone had "no previous context" | one prompt line: the app keeps the previous question, and "he", "she" or "they" means its driver or team. After: `driver_performance` in 5 of 5 |
-| A first name that is another driver's surname was taken as that driver | "How many points did Lewis score in 2020?" gave Jackie Lewis (1961-62) | a surname whose drivers all raced in other years is reported as ambiguous, so the app asks "Did you mean Jackie Lewis?" |
+| A first name that is another driver's surname was taken as that driver | "How many points did Lewis score in 2020?" gave Jackie Lewis (1961-62); with no year, "What about Lewis?" after a 2020 question still did, and found no data | first, a surname whose drivers all raced in other years became a question; then, after the code review, a surname that is also a first name means either driver: no year asks "Jackie Lewis or Lewis Hamilton?", 2020 gives Lewis Hamilton |
 | A race the data does not hold would loop on "which race?" | "Who won the 2020 Monaco Grand Prix?" (cancelled that year) | the extractor returns `no_race`, and the app says the knowledge graph has no such race |
 
 *Member 2's part:*
@@ -766,6 +768,7 @@ not ask for. Each fix has a test.
 | The explanation prompt listed median defaults like real values, so a pair outside the pre-race table could be described with numbers nobody knows | `build_prompt` showed every value the same way | each default is marked "not known for this driver" and the task forbids describing it as a fact; Doohan, a rookie with no form yet, has 5 such values |
 | Nine small edge cases found by the final code review | each reproduced by a failing test first | all fixed: a driver's wins and podiums count once per race (Farina had two podium results in the 1955 Argentine GP: one podium); the pit-stop average is the whole race's (Qatar 2023: 2.7 stops per starter, also with a driver filter); ids sent as text become numbers; a one-year range counts as a season; `predict` refuses out-of-range or fractional values with the form's messages; a race before 2003 gets its actual finish from the graph (Senna, 1990 United States GP: P1); the write-refusal test checks the exact error code |
 | A failed explanation call left no trace of its cause | one failure while running the explanation cases | the screen still shows only "API connection error", but the turn log keeps the error detail; the evaluation script spaces its calls 15 s apart because six back-to-back calls need about 9,000 tokens against the free plan's 8,000 per minute |
+| Two gaps in the error analysis, found by a code review | with Neo4j stopped it ended in a traceback at qual-5 (the race lookup needs the graph); a driver question whose run sent a race id, which `driver_record` ignores, counted as the same entities as the gold circuit and year | it checks Neo4j first and says it is needed; a circuit and a year are read as a race only for an intent that needs a race (tests first). The rerun gives the same table: 2 misreads, nothing else |
 
 *Member 3's part:*
 
@@ -790,6 +793,8 @@ not ask for. Each fix has a test.
 | The log of a prediction lacked fields the brief lists | a check of `logs/turns.jsonl` after the smoke test: no intent, entities, template, Cypher or rows on prediction lines | a prediction line now holds the intent, the driver and race, and the graph facts' templates, Cypher and rows (test first) |
 | The error analysis counted one correct question as an entity failure | qual-5: the gold row writes Silverstone and 2023, and the extractor writes that race's id | `same_entities` treats a circuit plus one year as the race it names (test first) |
 | The display of the prediction form | fractions were shown with every digit, e.g. 0.40462626517348 | three decimals on screen; the stored value is not rounded (the probability is unchanged, 33.3%) |
+| A code review found follow-ups answered with the wrong entities | on the live graph: "What about Verstappen?" → Max still queried Lewis Hamilton; "How many points did Verstapen score in 2021?" (misspelt) got Hamilton's 2021; "And at the 2019 German Grand Prix?" after a 2018 question kept 2018; "What about Ferrari?" after a Leclerc retirements question answered about Leclerc again | the pick replaces the cached driver (or joins the other driver of a head-to-head); a missing entity makes a follow-up only with "he"/"they" or an opening such as "and" or "what about"; a named race drops the cached circuit and years, and a driver's or team's record takes the race's circuit and season; for retirements, a driver and a team are one slot. Each fix has a test that failed first, and the 56 QA questions give the same results before and after |
+| Smaller gaps from the same review | the "Las Vegas Street Circuit" button matched both Las Vegas circuits; a reply "Max Verstappen" given its own intent dropped the waiting question's 2019; a database failure lost the waiting "which one?" question; with Groq and Neo4j both down the user was asked to rephrase; the trace called the race built from the cached circuit and a new year "cache" | a full name picks its candidate first; a reply labelled `none`, `unsure` or the waiting intent continues the question; the waiting question survives a database failure; the database message replaces "rephrase"; a third source in the trace, "cache and this message" |
 
 ## 10. Remaining limitations
 *Member 1's part:*
@@ -800,8 +805,8 @@ not ask for. Each fix has a test.
 - **The rule classifier depends on its vocabulary.** It fails on unseen wording such as "Where can I
   find…" or "break down", and on non-F1 questions that use F1 words ("Who won the 2022 FIFA World Cup?").
 - **Entities need a surname or a full name.**
-  - A first name alone ("Max") and a country used as a place ("Australia in 2024") are not matched.
-  - With no year, "How many wins does Lewis have?" still gives Jackie Lewis.
+  - A first name alone ("Max") and a country used as a place ("Australia in 2024") are not matched. As a
+    follow-up, "What about Max?" therefore names nobody, and the cached driver is kept.
   - Nicknames such as "US GP" are not known.
   - A few range wordings ("the 2010s", "2019-20") keep only one end.
 - **The fallback rules have known traps.**
