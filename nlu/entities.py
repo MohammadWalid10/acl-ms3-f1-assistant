@@ -420,7 +420,11 @@ def extract_entities(message, intent, tables=None, context=None):
 
     `context` is the conversation's entity cache, for a follow-up: when the message names no year, a shared name
     is narrowed by the cached race, season or range instead ("What about Verstappen?" after a 2023 question is
-    Max). Nothing from it is copied into the result; the app merges the cache itself."""
+    Max). Nothing from it is copied into the result; the app merges the cache itself.
+
+    A second team or circuit has no key of its own, so it is listed under "extra" ({"slot", "id", "name"}),
+    only when there is one: "Ferrari and McLaren" -> constructor Ferrari, extra [McLaren]. The app says it
+    cannot answer for both instead of dropping one."""
     if tables is None:
         tables = get_tables()
     race, years, names, no_race = find_all(message, tables, first_names=True)
@@ -443,6 +447,7 @@ def extract_entities(message, intent, tables=None, context=None):
             team_ids.update(row["id"] for row in rows)
 
     ambiguous = []  # (slot, item) pairs; the slot is needed for "missing" but is not part of the output
+    extra = []
     surnames = surname_phrases(tables)
     first_names = first_name_phrases(tables, message)
     for slot, rows, text in names:
@@ -463,15 +468,19 @@ def extract_entities(message, intent, tables=None, context=None):
             entities.setdefault("drivers", [])
             if value not in entities["drivers"]:
                 entities["drivers"].append(value)
-        elif slot == "team":
-            entities.setdefault("constructor", value)
         else:
-            entities.setdefault("circuit", value)
+            key = "constructor" if slot == "team" else "circuit"
+            entities.setdefault(key, value)
+            item = {"slot": slot, "id": value["id"], "name": value["name"]}
+            if entities[key] != value and item not in extra:
+                extra.append(item)
 
     needs_race = any("race" in alternative for alternative in needs)
     if needs_race and "circuit" in entities and "season" in entities and "race" not in entities:
         circuit_to_race(entities, ambiguous, tables)
 
+    if len(extra) > 0:
+        entities["extra"] = extra
     entities["missing"] = find_missing(needs, entities, ambiguous)
     entities["ambiguous"] = [item for slot, item in ambiguous]
     return entities

@@ -47,13 +47,15 @@ def read_given(message):
         if number is not None:
             found["grid_pos"] = number
 
-    # Pole is both places unless the message states the other one ("qualified on pole but starts 6th").
-    if found.get("quali_pos") == 1.0 and "grid_pos" not in found:
+    # Pole is both places unless the message states the other one ("qualified on pole but starts 6th"), or a
+    # pit-lane start, which puts the grid place at the back (prefill).
+    pit_lane = re.search(PIT_LANE, message, flags=re.IGNORECASE) is not None
+    if found.get("quali_pos") == 1.0 and "grid_pos" not in found and not pit_lane:
         found["grid_pos"] = 1.0
     if found.get("grid_pos") == 1.0 and "quali_pos" not in found:
         found["quali_pos"] = 1.0
 
-    if re.search(PIT_LANE, message, flags=re.IGNORECASE):
+    if pit_lane:
         found["pit_lane_start"] = 1.0  # prefill puts the grid place at the back of the field
 
     # Keep only values the form would accept: the model never saw values outside these ranges.

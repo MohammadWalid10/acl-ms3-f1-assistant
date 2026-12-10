@@ -778,3 +778,52 @@ def test_a_picked_driver_keeps_his_place_in_a_head_to_head():
     assert ask(state, question, fakes)["kind"] == "clarify"
     ask(state, "Michael Schumacher", fakes)
     assert state["entities"]["drivers"] == [{"id": 9212, "name": "Michael Schumacher"}, HAMILTON]
+
+
+# ---------------------------------------------------------------- third review
+
+def test_a_new_intent_with_a_cue_does_not_turn_the_cached_race_into_a_circuit():
+    question = "And how many poles did Hamilton get in 2020?"
+    fakes = stages({question: "qualifying_grid"}, {question: nothing_missing(drivers=[HAMILTON], season=2020)})
+    state = new_session()
+    state["intent"] = "race_result"
+    state["entities"] = {"race": GERMAN_2019}
+    turn = ask(state, question, fakes)
+    assert turn["kind"] == "answer"
+    assert fakes[3][-1]["entities"] == {"drivers": [HAMILTON], "season": 2020}
+
+
+def test_a_cached_circuit_the_template_cannot_use_is_not_dropped_silently():
+    question = "How many poles did Schumacher get at Monza?"
+    classify, extract, unused, calls = stages(
+        {question: "qualifying_grid"},
+        {question: nothing_missing(circuit=MONZA, ambiguous=[{"text": "Schumacher",
+                                                              "candidates": [RALF, MICHAEL, MICK]}])})
+    state = new_session()
+    retrieve = template_retrieve("driver_qualifying")
+    assert understand(state, question, classify, extract, retrieve, tables=TABLES)["kind"] == "clarify"
+    turn = understand(state, "Michael Schumacher", classify, extract, retrieve, tables=TABLES)
+    assert turn["kind"] == "clarify" and "Fake Monza" in turn["text"]
+
+
+def test_a_second_team_the_extractor_reports_is_not_dropped_silently():
+    question = "How many points did Williams and Ferrari score in 2020?"
+    classify, extract, unused, calls = stages(
+        {question: "constructor_performance"},
+        {question: nothing_missing(constructor=WILLIAMS, season=2020,
+                                   extra=[{"slot": "team", "id": 6, "name": "Ferrari"}])})
+    turn = understand(new_session(), question, classify, extract, template_retrieve("constructor_record"),
+                      tables=TABLES)
+    assert turn["kind"] == "clarify" and "Ferrari" in turn["text"]
+
+
+def test_a_complete_new_question_is_not_glued_onto_a_waiting_one():
+    first = "How many points did Schumacher score?"
+    second = "How many points did Norris score in 2024?"
+    named = {first: nothing_missing(ambiguous=[{"text": "Schumacher", "candidates": [RALF, MICHAEL, MICK]}]),
+             second: nothing_missing(drivers=[NORRIS], season=2024)}
+    fakes = stages({first: "driver_performance", second: "driver_performance"}, named)
+    state = new_session()
+    assert ask(state, first, fakes)["kind"] == "clarify"
+    turn = ask(state, second, fakes)
+    assert turn["kind"] == "answer" and turn["question"] == second

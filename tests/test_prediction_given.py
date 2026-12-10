@@ -47,3 +47,8 @@ def test_a_pit_lane_start_puts_the_grid_slot_at_the_back_of_the_field():
     assert row["values"]["grid_pos"] == float(field) and row["source"]["grid_pos"] == "user"
     # A grid slot the user typed is kept.
     assert prefill(846, 1144, {"pit_lane_start": 1.0, "grid_pos": 3.0})["values"]["grid_pos"] == 3.0
+
+
+def test_pole_with_a_pit_lane_start_keeps_the_grid_at_the_back():
+    message = "Predict Leclerc at the 2024 Monaco Grand Prix, qualified on pole but starts from the pit lane"
+    assert read_given(message) == {"quali_pos": 1.0, "pit_lane_start": 1.0}

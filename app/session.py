@@ -22,7 +22,7 @@ from llm.answer import clarify_text, compare_models
 from llm.contract import (INTENT_OUT_OF_SCOPE, INTENT_PODIUM_PREDICTION, NO_DATA_TEXT, PREDICTION_ROUTE_TEXT,
                           REFUSAL_TEXT, build_ctx)
 from nlu.classify import classify
-from nlu.entities import circuit_to_race, extract_entities, needs_of, still_missing
+from nlu.entities import circuit_to_race, extract_entities, needs_of, still_missing, words_without_names
 from nlu.names import get_tables, normalise
 from nlu.rule_classifier import FOLLOW_UP_CUE, PRONOUNS
 from prediction.given import read_given
@@ -363,11 +363,12 @@ def ambiguous_items(named, tables):
     return items
 
 
-def left_out_names(named, template_name):
-    """The names this message gave that narrow the question but that the chosen template cannot use, so its
-    rows would answer a wider question: a circuit for a template with no circuit or race ("poles at
-    Silverstone" -> career poles), a second driver for a one-driver template, a team for a driver's template
-    ("wins with Mercedes"), or a driver for a team's template. A template it does not know uses everything."""
+def left_out_names(named, entities, template_name):
+    """The names that narrow the question but that the chosen template cannot use, so its rows would answer a
+    wider question: a circuit (named or cached) for a template with no circuit or race ("poles at Silverstone"
+    -> career poles), and among the names this message gave, a second driver for a one-driver template, a team
+    for a driver's template ("wins with Mercedes"), a driver for a team's template, or a second team or circuit
+    (the extractor's "extra"). A template it does not know uses everything."""
     if template_name not in TEMPLATES:
         return []
     template = TEMPLATES[template_name]
@@ -380,16 +381,16 @@ def left_out_names(named, template_name):
         left_out += drivers
     if "constructor" in named and "driver_id" in takes and "constructor_id" not in takes:
         left_out.append(named["constructor"]["name"])
-    if "circuit" in named and "circuit_id" not in takes and "race_id" not in takes:
-        left_out.append(named["circuit"]["name"])
+    if "circuit" in entities and "circuit_id" not in takes and "race_id" not in takes:
+        left_out.append(entities["circuit"]["name"])
+    left_out += [item["name"] for item in named.get("extra", [])]
     return left_out
 
 
 def left_out_text(names):
     """The reply when the query cannot use some of the names: say so instead of answering a wider question."""
-    return ("I cannot narrow this answer to " + " and ".join(names) + ": the query for this kind of question "
-            "has no such filter, so its answer would be about something else. Ask without it, or one driver or "
-            "one race at a time.")
+    return ("The query for this kind of question cannot take " + " and ".join(names) + " into account, so its "
+            "answer would be about something else. Ask without it, or about one driver, team or race at a time.")
 
 
 def next_step(state, turn, items, retrieve, named):
@@ -420,7 +421,7 @@ def next_step(state, turn, items, retrieve, named):
     if retrieval["missing"]:
         state["pending"] = {"question": turn["question"], "items": [], "drivers": named_drivers}
         return finish(turn, "clarify", clarify_text(retrieval["missing"]))
-    left_out = left_out_names(named, retrieval["template"])
+    left_out = left_out_names(named, entities, retrieval["template"])
     if len(left_out) > 0:
         return finish(turn, "clarify", left_out_text(left_out))  # no model call: a wider answer would mislead
     turn["ctx"] = build_ctx(turn["question"], intent, entities, retrieval)
@@ -514,6 +515,14 @@ def understand(state, message, classify=classify, extract=extract_entities, retr
         if named.get("no_race"):
             return finish(turn, "no_race", no_race_text(named["no_race"]))
         cache = state["entities"]
+        if follow_up and not replies and label not in ["none", state["intent"]] \
+                and PLACE_REFERENCES.search(normalise(message)) is None:
+            # A follow-up with a new question type ("And how many poles did Hamilton get in 2020?" after a race
+            # result) keeps the cached names and years, but not the race or its circuit unless it points back
+            # to them ("there", "that race").
+            cache = dict(cache)
+            cache.pop("race", None)
+            cache.pop("circuit", None)
         if label == "none" and not replies:
             intent = follow_up_intent(intent, named)
             if intent is None:
@@ -527,7 +536,11 @@ def understand(state, message, classify=classify, extract=extract_entities, retr
 
         if follow_up:
             entities, ambiguous = merge_entities(cache, named, intent, tables)
-            if pending is not None:
+            # A complete question of its own (nothing missing, and more than a name: "How many points did Norris
+            # score in 2024?") is not glued to the waiting one; a reply such as "Lando Norris" is.
+            stands_alone = label not in ["none", "unsure"] and named.get("missing") == [] and \
+                len(words_without_names(message, tables)) > 3
+            if pending is not None and not stands_alone:
                 turn["question"] = clarified_question(pending, message)
         else:
             entities, ambiguous = merge_entities({}, named, intent, tables)

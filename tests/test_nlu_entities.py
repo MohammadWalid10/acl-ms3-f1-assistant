@@ -443,3 +443,10 @@ def test_an_unknown_full_name_is_not_read_as_a_first_name():
     assert "drivers" not in result and result["missing"] == ["driver"]
     assert extract_entities("What about Will?", "driver_performance", tables)["drivers"] == [
         {"id": 829, "name": "Will Stevens"}]
+
+
+def test_a_second_team_is_reported_not_dropped():
+    result = extract("How many points did Ferrari and McLaren score in 2020?", "constructor_performance")
+    assert result["constructor"] == {"id": 6, "name": "Ferrari"}
+    assert result["extra"] == [{"slot": "team", "id": 1, "name": "McLaren"}]
+    assert "extra" not in extract("How many points did Ferrari score in 2020?", "constructor_performance")

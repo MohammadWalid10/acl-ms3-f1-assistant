@@ -115,6 +115,9 @@ identified drivers, team, circuit, race and years) and any clarifying question w
   - For retirements and pit stops, which take a driver or a team, the two are one slot: "What about Ferrari?"
     after a Leclerc question asks about Ferrari, and after a race's pit stops gives Ferrari's stops in that race.
   - A head-to-head follow-up that names one driver keeps the cached other driver.
+  - A follow-up with a new question type keeps the cached names and years but drops the cached race and its
+    circuit unless it points back to them: "And how many poles did Hamilton get in 2020?" after the 2019
+    German Grand Prix is his 2020 poles, not a 2020 race at Hockenheim.
 - **The cache in the interface.** The sidebar shows the cached intent and slots with their graph ids. Each
   trace marks which entity came from "this message", which from the "cache", and which from both (after "And
   in 2018?", the 2018 race is the cached circuit plus this message's year). Below, "How many points did he
@@ -623,7 +626,7 @@ Each mean is over the model's 40 answers.
   Details typed in the message ("starting from P5", "qualified 3rd", "from the pit lane") are read by
   `prediction/given.py` into `given`, so they appear as `user` values. Pole fills both positions unless the
   message gives the other one, and a pit-lane start puts `grid_pos` at the back of that race's field, as in
-  the training data.
+  the training data (also after a pole in qualifying).
 
   `table` and `median` values are defaults the user did not type, so the app shows them in gray.
 
@@ -973,8 +976,9 @@ not ask for. Each fix has a test.
   such as "there" or "that race", it is a new question, so the missing entity is asked for even when the cache
   holds one.
 - **A name the query cannot use is not dropped silently.** When the chosen template has no filter for a name
-  the message gave (a circuit for a driver's poles, a second driver for one driver's record, a team for a
-  driver's record), the app says so and asks again instead of answering a wider question.
+  the message gave (a circuit for a driver's poles, a second driver or a second team for a one-name record, a
+  team for a driver's record), or for a circuit kept from the previous question, the app says so and asks again
+  instead of answering a wider question.
 - **The session trusts the classifier's intent.** A wrong intent (sections 3.3 and 7) is kept for the follow-ups
   that come after it.
 - **The explanation always uses the deployed model** (gpt-oss-20b), not the two models chosen for the chat.
