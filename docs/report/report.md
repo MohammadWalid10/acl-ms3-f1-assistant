@@ -86,7 +86,8 @@ answered 408.0 points.
 `app/session.py` keeps one plain dict per browser session: the cached intent, the **entity cache** (the last
 identified drivers, team, circuit, race and years) and any clarifying question waiting for its answer.
 - **Follow-up or new question.** A message is a follow-up when the classifier finds no new question type
-  (`none`: "And in 2020?", "What about Norris?", "2021?"), when it points back to the race or the years
+  (`none`: "And in 2020?", "What about Norris?", "2021?"), when it opens like one ("What about Norris's
+  points?", even with its own intent), when it points back to the race or the years
   ("How many points did Hamilton score there?", "... in that race?"), or when the message leaves an entity missing and
   points back to the conversation: a pronoun ("How many points did he score in 2019?": "he" names nobody) or
   a follow-up opening ("And how many podiums?"). A missing entity alone is not enough: "How many points did
@@ -111,8 +112,8 @@ identified drivers, team, circuit, race and years) and any clarifying question w
   - A race the message names replaces the cached circuit and years. For an intent whose templates take no
     race id (a driver's or a team's record), the race becomes its circuit and season: "And at the 2019 German
     Grand Prix?" after a 2018 question is the driver at Hockenheim in 2019.
-  - For retirements, which takes a driver or a team, the two are one slot: "What about Ferrari?" after a
-    Leclerc question asks about Ferrari.
+  - For retirements and pit stops, which take a driver or a team, the two are one slot: "What about Ferrari?"
+    after a Leclerc question asks about Ferrari, and after a race's pit stops gives Ferrari's stops in that race.
   - A head-to-head follow-up that names one driver keeps the cached other driver.
 - **The cache in the interface.** The sidebar shows the cached intent and slots with their graph ids. Each
   trace marks which entity came from "this message", which from the "cache", and which from both (after "And
@@ -238,7 +239,7 @@ The results are the rows each template returned on the live graph at evaluation 
 | `race_result` | Race and circuit facts | race (GP + year) | `race_classification` (draws a subgraph) | Who won the 2019 German Grand Prix? | P1 Max Verstappen (Red Bull), from grid 2; he also set the fastest lap |
 | `circuit_info` | Race and circuit facts | circuit (season or range) | `circuit_facts` | Who has won the most races at Monaco? | 70 GPs (1950-2024) in Monte-Carlo, Monaco; most wins: Ayrton Senna (6), Graham Hill (5), Michael Schumacher (5) |
 | `qualifying_grid` | Qualifying and grid | race, **or** driver (season or range) | `race_grid`, `driver_qualifying` | Which driver gained the most places from the grid at Monza in 2021? | Valtteri Bottas: grid 19 to P3 (+16) |
-| `pit_stops` | Pit stops and strategy | race (driver), **or** team (season or range) | `race_pit_stops`, `team_pit_stops` | What was the fastest pit stop at the 2023 Qatar Grand Prix? | Oscar Piastri: 27.489 s pit-lane time; 2.7 stops per starter |
+| `pit_stops` | Pit stops and strategy | race (driver or team), **or** team (season or range) | `race_pit_stops`, `team_pit_stops` | What was the fastest pit stop at the 2023 Qatar Grand Prix? | Oscar Piastri: 27.489 s pit-lane time; 2.7 stops per starter |
 | `season_history` | Season and history | season, **or** two seasons | `season_summary`, `team_changes` | Which drivers changed teams between 2020 and 2021? | 4 drivers (Sainz, Ricciardo, Vettel, Pérez); 2 more only followed a renamed team (Ocon to Alpine, Stroll to Aston Martin) |
 | `retirements` | the extra intent (MS1's data question 3) | driver **or** team (season or range) | `driver_retirements`, `constructor_retirements` | Why did Charles Leclerc retire from races in 2022? | 3 of 22 starts not classified: Accident (1), Power Unit (1), Turbo (1) |
 | `out_of_scope` | required | none | none: fixed refusal | What is the capital of Australia? | "does not have the knowledge" refusal; no retrieval |
@@ -298,7 +299,8 @@ counted the hops by hand and wrote them in each template's `hops` field (`retrie
 - pit-stop times are **pit-lane** times;
 - stops of 120 s or more (481 red-flag stops in 29 races) are left out. No recorded stop lies between
   109.3 s and 123.1 s, which is why the cut is there;
-- qualifying data starts in 1994, Q3 times in 2006 and fastest laps in 2004;
+- qualifying data starts in 1994, Q3 times in 2006 and fastest laps in 2004; before 1994 the starting grid
+  still gives the poles ("How many poles did Senna get in 1988?": 13 starts from pole) and a race's grid top 3;
 - renamed teams are separate constructors.
 
 ---
@@ -967,8 +969,12 @@ not ask for. Each fix has a test.
   question of the same type ("How many points did Lando Norris score?" while a driver is asked for) is merged
   into the waiting one.
 - **A follow-up must point back to the conversation.** When the classifier gives a message its own intent and
-  the message leaves an entity missing without a pronoun or an opening such as "and" or "what about", it is a
-  new question, so the missing entity is asked for even when the cache holds one.
+  the message leaves an entity missing without a pronoun, an opening such as "and" or "what about", or a word
+  such as "there" or "that race", it is a new question, so the missing entity is asked for even when the cache
+  holds one.
+- **A name the query cannot use is not dropped silently.** When the chosen template has no filter for a name
+  the message gave (a circuit for a driver's poles, a second driver for one driver's record, a team for a
+  driver's record), the app says so and asks again instead of answering a wider question.
 - **The session trusts the classifier's intent.** A wrong intent (sections 3.3 and 7) is kept for the follow-ups
   that come after it.
 - **The explanation always uses the deployed model** (gpt-oss-20b), not the two models chosen for the chat.

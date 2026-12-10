@@ -201,7 +201,8 @@ TEMPLATES["race_grid"] = {
     "needs": ["race_id"],
     "optional": ["driver_id"],
     "hops": 4,  # Race <- Qualifying -> Driver <- Result -> Race
-    # Three small parts, one per question: the qualifying top 3, the 3 biggest gains, and the asked driver.
+    # Small parts, one per question: the qualifying top 3 (the grid's top 3 before 1994, when there is no
+    # qualifying data), the 3 biggest gains, and the asked driver.
     "cypher": """
 MATCH (race:Race {raceId: $race_id})<-[:FOR_RACE]-(q:Qualifying)-[:BY_DRIVER]->(d:Driver)
 WHERE q.position <= 3
@@ -213,6 +214,17 @@ RETURN 'qualifying top 3' AS fact,
        r.positionOrder AS finish,
        null AS places_gained
 ORDER BY qualifying_position ASC
+LIMIT 3
+UNION ALL
+MATCH (race:Race {raceId: $race_id})<-[:FOR_RACE]-(r:Result)-[:BY_DRIVER]->(d:Driver)
+WHERE r.grid >= 1 AND r.grid <= 3 AND NOT EXISTS { (race)<-[:FOR_RACE]-(:Qualifying) }
+RETURN 'grid top 3' AS fact,
+       d.forename + ' ' + d.surname AS driver,
+       null AS qualifying_position,
+       r.grid AS grid,
+       r.positionOrder AS finish,
+       null AS places_gained
+ORDER BY grid ASC
 LIMIT 3
 UNION ALL
 MATCH (race:Race {raceId: $race_id})<-[:FOR_RACE]-(r:Result)-[:BY_DRIVER]->(d:Driver)
@@ -239,8 +251,9 @@ RETURN 'asked driver' AS fact,
 LIMIT 1
 """,
     "graph_cypher": None,
-    "scope": "Qualifying order is recorded from 1994. Places gained = grid position minus finishing "
-             "position, for classified finishers who did not start from the pit lane. On 2021-2024 sprint "
+    "scope": "Qualifying order is recorded from 1994; before that the rows give the grid's top 3. Places "
+             "gained = grid position minus finishing position, for classified finishers who did not start "
+             "from the pit lane. On 2021-2024 sprint "
              "weekends the grid can come from the sprint, which is not in the graph.",
 }
 
@@ -248,24 +261,32 @@ TEMPLATES["driver_qualifying"] = {
     "intent": "qualifying_grid",
     "needs": ["driver_id"],
     "optional": ["year_from", "year_to"],
-    "hops": 4,  # Driver <- Qualifying -> Race <- Result -> Driver
+    "hops": 2,  # Driver <- Result -> Race, and Driver <- Qualifying -> Race
+    # The grid comes from the results, which cover every year; qualifying sessions start in 1994, so they are
+    # counted separately (a driver with no qualifying data still gets his poles).
     "cypher": """
-MATCH (d:Driver {driverId: $driver_id})<-[:BY_DRIVER]-(q:Qualifying)-[:FOR_RACE]->(race:Race)
+MATCH (d:Driver {driverId: $driver_id})<-[:BY_DRIVER]-(r:Result)-[:FOR_RACE]->(race:Race)
 WHERE ($year_from IS NULL OR race.year >= $year_from)
   AND ($year_to IS NULL OR race.year <= $year_to)
-OPTIONAL MATCH (d)<-[:BY_DRIVER]-(r:Result)-[:FOR_RACE]->(race)
+WITH d, sum(CASE WHEN r.grid = 1 THEN 1 ELSE 0 END) AS started_from_pole,
+     min(race.year) AS first_year, max(race.year) AS last_year
+OPTIONAL MATCH (d)<-[:BY_DRIVER]-(q:Qualifying)-[:FOR_RACE]->(qrace:Race)
+WHERE ($year_from IS NULL OR qrace.year >= $year_from)
+  AND ($year_to IS NULL OR qrace.year <= $year_to)
 RETURN d.forename + ' ' + d.surname AS driver,
        count(q) AS qualifying_sessions,
        sum(CASE WHEN q.position = 1 THEN 1 ELSE 0 END) AS fastest_in_qualifying,
-       sum(CASE WHEN r.grid = 1 THEN 1 ELSE 0 END) AS started_from_pole,
+       started_from_pole,
        sum(CASE WHEN q.position <= 2 THEN 1 ELSE 0 END) AS qualified_on_front_row,
        sum(CASE WHEN q.q3 IS NOT NULL THEN 1 ELSE 0 END) AS q3_appearances,
-       round(toFloat(sum(q.position)) / count(q), 2) AS average_qualifying_position,
-       min(race.year) AS first_year,
-       max(race.year) AS last_year
+       CASE WHEN count(q) = 0 THEN null ELSE round(toFloat(sum(q.position)) / count(q), 2) END
+           AS average_qualifying_position,
+       first_year,
+       last_year
 """,
     "graph_cypher": None,
-    "scope": "Qualifying sessions recorded from 1994; Q3 lap times from 2006 (a Q3 appearance = a Q3 time "
+    "scope": "Qualifying sessions recorded from 1994 (before that, only the starting grid: "
+             "'started_from_pole' covers every year); Q3 lap times from 2006 (a Q3 appearance = a Q3 time "
              "is recorded). 'fastest_in_qualifying' is qualifying position 1; 'started_from_pole' is grid "
              "position 1. They differ when a grid penalty moves the fastest qualifier back.",
 }
@@ -274,10 +295,11 @@ RETURN d.forename + ' ' + d.surname AS driver,
 TEMPLATES["race_pit_stops"] = {
     "intent": "pit_stops",
     "needs": ["race_id"],
-    "optional": ["driver_id"],
-    "hops": 2,  # Race <- PitStop -> Driver
-    # Count the starters, then each driver's stops; collect them once to work out the race's average, then
-    # keep one row per driver (only the asked driver when one is given, so the average stays the race's).
+    "optional": ["driver_id", "constructor_id"],
+    "hops": 3,  # Race <- PitStop -> Driver <- Result -> Constructor
+    # Count the starters, then each driver's stops and his team in this race; collect them once to work out the
+    # race's average, then keep one row per driver (only the asked driver or team when one is given, so the
+    # average stays the race's).
     "cypher": """
 MATCH (race:Race {raceId: $race_id})<-[:FOR_RACE]-(r:Result)-[:HAS_STATUS]->(s:Status)
 WHERE NOT s.status IN ['Did not qualify', 'Did not prequalify', 'Withdrew']
@@ -285,13 +307,18 @@ WITH race, count(r) AS starters
 MATCH (race)<-[:FOR_RACE]-(p:PitStop)-[:BY_DRIVER]->(d:Driver)
 WHERE p.milliseconds < 120000
 WITH race, starters, d, count(p) AS stops, min(p.milliseconds) AS fastest_ms, collect(p.lap) AS laps
+OPTIONAL MATCH (race)<-[:FOR_RACE]-(dr:Result)-[:BY_DRIVER]->(d), (dr)-[:FOR_CONSTRUCTOR]->(c:Constructor)
+WITH race, starters, d, stops, fastest_ms, laps, head(collect(c)) AS team
 WITH race, starters, sum(stops) AS total_stops,
-     collect({driver_id: d.driverId, driver: d.forename + ' ' + d.surname, stops: stops, fastest_ms: fastest_ms, laps: laps}) AS per_driver
+     collect({driver_id: d.driverId, driver: d.forename + ' ' + d.surname, team_id: team.constructorId,
+              team: team.constructor_name, stops: stops, fastest_ms: fastest_ms, laps: laps}) AS per_driver
 UNWIND per_driver AS row
 WITH race, starters, total_stops, row
-WHERE $driver_id IS NULL OR row.driver_id = $driver_id
+WHERE ($driver_id IS NULL OR row.driver_id = $driver_id)
+  AND ($constructor_id IS NULL OR row.team_id = $constructor_id)
 RETURN race.year + ' ' + race.name AS race,
        row.driver AS driver,
+       row.team AS constructor,
        row.stops AS stops,
        row.laps AS stop_laps,
        round(row.fastest_ms / 1000.0, 3) AS fastest_pit_lane_time_s,

@@ -704,3 +704,77 @@ def test_a_new_question_is_not_narrowed_by_the_conversation():
     turn = understand(state, question, classify, extract, retrieve, tables=TABLES)
     assert turn["kind"] == "clarify"
     assert contexts == [None]
+
+
+# ---------------------------------------------------------------- final review
+
+def test_there_in_an_ordinary_question_is_not_a_place_reference():
+    named = {"circuit": MONZA, "missing": []}
+    assert is_follow_up("circuit_info", named, "How many Grands Prix were there at Monza?") is False
+    assert is_follow_up("circuit_info", named, "Is there a Grand Prix at Monza?") is False
+    assert is_follow_up("circuit_info", named, "There were how many races at Monza?") is False
+    assert is_follow_up("driver_performance", {"drivers": [HAMILTON], "missing": []}, "Did Hamilton win there?") is True
+
+
+def test_a_cued_complete_message_is_a_follow_up():
+    # The deployed classifier labels "What about Norris's points?" driver_performance; it must keep the season.
+    named = {"drivers": [NORRIS], "missing": []}
+    assert is_follow_up("driver_performance", named, "What about Norris's points?") is True
+    question = "What about Norris's points?"
+    fakes = stages({question: "driver_performance"}, {question: nothing_missing(drivers=[NORRIS])})
+    state = new_session()
+    state["intent"] = "driver_performance"
+    state["entities"] = {"drivers": [HAMILTON], "season": 2020}
+    ask(state, question, fakes)
+    assert fakes[3][-1]["entities"] == {"drivers": [NORRIS], "season": 2020}
+
+
+def test_pit_stops_take_a_driver_or_a_team():
+    fakes = stages({"What about Norris?": "none"}, {"What about Norris?": nothing_missing(drivers=[NORRIS])})
+    state = new_session()
+    state["intent"] = "pit_stops"
+    state["entities"] = {"constructor": WILLIAMS, "season": 2019}
+    ask(state, "What about Norris?", fakes)
+    assert state["entities"] == {"drivers": [NORRIS], "season": 2019}
+
+
+def template_retrieve(template):
+    """A fake retrieve that ran `template` and found one row."""
+    def retrieve(intent, entities):
+        return {"template": template, "cypher": "MATCH ...", "params": {}, "rows": [{"value": 1}],
+                "scope": "", "graph": None, "missing": None}
+    return retrieve
+
+
+def test_a_named_entity_the_template_cannot_use_is_not_dropped_silently():
+    question = "How many poles did Lewis Hamilton get at Monza?"
+    classify, extract, unused, calls = stages({question: "qualifying_grid"},
+                                              {question: nothing_missing(drivers=[HAMILTON], circuit=MONZA)})
+    state = new_session()
+    turn = understand(state, question, classify, extract, template_retrieve("driver_qualifying"), tables=TABLES)
+    assert turn["kind"] == "clarify" and "Fake Monza" in turn["text"]
+    assert turn["ctx"] is None  # no model is asked
+
+    question = "How many points did Hamilton and Norris score in 2022?"
+    classify, extract, unused, calls = stages({question: "driver_performance"},
+                                              {question: nothing_missing(drivers=[HAMILTON, NORRIS], season=2022)})
+    turn = understand(new_session(), question, classify, extract, template_retrieve("driver_record"), tables=TABLES)
+    assert turn["kind"] == "clarify" and "Lando Norris" in turn["text"]
+
+    # A slot the template takes is used: the circuit filters driver_record.
+    question = "How many points did Hamilton score at Monza?"
+    classify, extract, unused, calls = stages({question: "driver_performance"},
+                                              {question: nothing_missing(drivers=[HAMILTON], circuit=MONZA)})
+    turn = understand(new_session(), question, classify, extract, template_retrieve("driver_record"), tables=TABLES)
+    assert turn["kind"] == "answer"
+
+
+def test_a_picked_driver_keeps_his_place_in_a_head_to_head():
+    question = "How did Schumacher do against Hamilton in 2012?"
+    named = {question: nothing_missing(drivers=[HAMILTON], season=2012, ambiguous=[
+        {"text": "Schumacher", "candidates": [RALF, MICHAEL, MICK]}])}
+    fakes = stages({question: "head_to_head", "Michael Schumacher": "none"}, named)
+    state = new_session()
+    assert ask(state, question, fakes)["kind"] == "clarify"
+    ask(state, "Michael Schumacher", fakes)
+    assert state["entities"]["drivers"] == [{"id": 9212, "name": "Michael Schumacher"}, HAMILTON]

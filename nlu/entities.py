@@ -202,11 +202,15 @@ def first_name_phrases(tables, message):
 
     The capital and the position keep everyday words out: first names such as Will, Mark or Bill are also
     ordinary words, which a question writes in lower case or as its opening word ("Will Leclerc finish ...?").
-    Only one-word first names are read this way."""
+    Only one-word first names are read this way. A capitalised word followed by another one is part of a full
+    name, so it is not read alone: "Will Power" is not in the graph, and must not become Will Stevens."""
     capitalised = set()
-    words = re.findall(r"[^\W\d_]+", message)  # runs of letters, accented ones included
-    for word in words[1:]:
-        if word[0].isupper():
+    words = list(re.finditer(r"[^\W\d_]+", message))  # runs of letters, accented ones included
+    for index in range(1, len(words)):
+        word = words[index].group(0)
+        followed = index + 1 < len(words) and words[index + 1].group(0)[0].isupper() and \
+            message[words[index].end():words[index + 1].start()].isspace()
+        if word[0].isupper() and not followed:
             capitalised.add(normalise(word))
     phrases = {}
     for row in tables["drivers"]:

@@ -434,3 +434,12 @@ def test_a_follow_up_without_a_year_is_narrowed_by_the_conversation():
     result = extract_entities("What about Verstappen in 1998?", "driver_performance", TABLES,
                               context={"season": 2023})
     assert result["drivers"] == [{"id": 50, "name": "Jos Verstappen"}]
+
+
+def test_an_unknown_full_name_is_not_read_as_a_first_name():
+    tables = TABLES  # Will Stevens (829) is the only Will
+    # "Power" is a surname the graph does not hold, so "Will" is not Will Stevens: the driver is asked for.
+    result = extract_entities("How many points did Will Power score?", "driver_performance", tables)
+    assert "drivers" not in result and result["missing"] == ["driver"]
+    assert extract_entities("What about Will?", "driver_performance", tables)["drivers"] == [
+        {"id": 829, "name": "Will Stevens"}]

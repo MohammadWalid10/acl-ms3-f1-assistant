@@ -264,3 +264,18 @@ def test_pit_stop_average_is_for_the_whole_race():
 def test_names_for_display():
     assert driver_name_of(102) == "Ayrton Senna"
     assert race_name_of(321) == "1990 United States Grand Prix"
+
+
+def test_poles_before_qualifying_data_come_from_the_grid():
+    # Qualifying nodes start in 1994; Result.grid holds the pole sitter for every year.
+    row = run("driver_qualifying", driver_id=102, year_from=1988, year_to=1988)[0]  # Ayrton Senna
+    assert row["started_from_pole"] == 13 and row["qualifying_sessions"] == 0
+    rows = run("race_grid", race_id=374)  # the 1988 Monaco Grand Prix
+    assert [(row["fact"], row["driver"]) for row in rows if row["grid"] == 1] == [("grid top 3", "Ayrton Senna")]
+
+
+def test_race_pit_stops_for_one_team():
+    rows = run("race_pit_stops", race_id=1115, constructor_id=6)  # Ferrari at the 2023 Qatar Grand Prix
+    assert len(rows) > 0
+    assert {row["driver"] for row in rows} <= {"Charles Leclerc", "Carlos Sainz"}
+    assert {row["constructor"] for row in rows} == {"Ferrari"}

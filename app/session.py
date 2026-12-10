@@ -43,7 +43,10 @@ DB_DOWN_TEXT = ("The knowledge graph (Neo4j) cannot be reached, so I cannot answ
 SLOT_WORDS = {"driver": "a driver", "second driver": "a second driver", "team": "a team", "circuit": "a circuit",
               "race": "a race (Grand Prix and year)", "season": "a season or a range of years"}
 # Words that point back to the race or the years of the conversation ("How many points did Hamilton score there?").
-PLACE_REFERENCES = re.compile(r"\b(there|that (race|grand prix|gp|year|season|weekend)|the same (race|year|season))\b")
+# "there" counts only as a place, never in "were there", "is there" or "there are".
+PLACE_REFERENCES = re.compile(r"\b((?<!is )(?<!are )(?<!was )(?<!were )(?<!be )(?<!been )"
+                              r"there(?! (is|are|was|were|s|have|has|had)\b)"
+                              r"|that (race|grand prix|gp|year|season|weekend)|the same (race|year|season))\b")
 # The Cypher parameter each cached slot becomes (Member 2's to_params).
 SLOT_PARAMETERS = {"drivers": "driver_id", "constructor": "constructor_id", "circuit": "circuit_id"}
 # Replies that accept the only candidate of "Did you mean Jackie Lewis?".
@@ -58,22 +61,22 @@ def new_session():
 def is_follow_up(intent_label, named, message):
     """True when the message builds on the conversation instead of standing on its own.
 
-    It does when the classifier found no new question type ("And in 2020?" -> "none"), when the message points
-    back to the race or the years ("How many points did Hamilton score there?"), or when the message leaves an
-    entity missing AND points back to the conversation: a pronoun ("How many points did he score in 2019?": "he"
-    names nobody) or a follow-up opening ("And how many podiums?"). A missing entity alone is not enough: "How
+    It does when the classifier found no new question type ("And in 2020?" -> "none"), when it opens like a
+    follow-up ("What about Norris's points?", "And how many podiums?"), when it points back to the race or the
+    years ("How many points did Hamilton score there?"), or when it leaves an entity missing AND uses a pronoun
+    ("How many points did he score in 2019?": "he" names nobody). A missing entity alone is not enough: "How
     many points did Verstapen score in 2021?" (misspelt) names no driver we know, and the cached driver must not
     answer for him, so the driver is asked for instead.
     """
     if intent_label == "none":
         return True
     text = normalise(message)
-    if PLACE_REFERENCES.search(text) is not None:
+    # The rule classifier's patterns (Member 1): and/what about/how about/..., he/him/his/she/her/they/...
+    if FOLLOW_UP_CUE.search(text) is not None or PLACE_REFERENCES.search(text) is not None:
         return True
     if len(named.get("missing", [])) == 0:
         return False
-    # The rule classifier's patterns (Member 1): he/him/his/she/her/they/them/their/it/its, and/what about/...
-    return PRONOUNS.search(text) is not None or FOLLOW_UP_CUE.search(text) is not None
+    return PRONOUNS.search(text) is not None
 
 
 def needs_race(intent):
@@ -85,9 +88,10 @@ def needs_race(intent):
 
 
 def takes_driver_or_team(intent):
-    """True when the intent's alternatives include a driver alone and a team alone (retirements)."""
+    """True when the intent asks about a team or about something else, one at a time: retirements (a driver or a
+    team), pit stops (a race, where a driver or a team narrows the rows, or a team over years)."""
     alternatives = needs_of(intent)
-    return ["driver"] in alternatives and ["team"] in alternatives
+    return ["team"] in alternatives and len(alternatives) > 1
 
 
 def uses(intent, slot):
@@ -153,8 +157,8 @@ def merge_entities(cache, named, intent, tables=None):
     - a slot the message names replaces the cached one; the others stay;
     - the years are one slot ("before 2020" then "And in 2014?" keeps no year_to);
     - a race the message names fixes the circuit and the year, so the cached circuit and years go;
-    - for an intent that takes a driver or a team (retirements), they are one slot: "What about Ferrari?"
-      after a Leclerc question drops Leclerc (the driver template would otherwise run first);
+    - for an intent that takes a driver or a team (retirements, pit stops), they are one slot: "What about
+      Ferrari?" after a Leclerc question drops Leclerc (the driver template would otherwise run first);
     - a cached race goes with its circuit and year: when the message changes either, or the intent takes no
       race, the race is split into its circuit and year, so "And in 2018?" after "the 2019 German Grand Prix"
       looks for the 2018 race there, and "How many points did Hamilton score there?" looks at 2019 there;
@@ -299,13 +303,29 @@ def pick_candidate(reply, candidates):
     return None
 
 
-def entities_of_choice(slot, candidate, named_drivers):
+def place_in_question(question, text, named_drivers):
+    """How many of the named drivers the question names before `text` (the ambiguous name), so a picked driver
+    keeps his place: "How did Schumacher do against Hamilton?" -> 0, Schumacher stays the first driver."""
+    words = " " + normalise(question) + " "
+    at = words.find(" " + normalise(text) + " ")
+    before = 0
+    for driver in named_drivers:
+        places = [words.find(" " + part + " ") for part in normalise(driver["name"]).split()]
+        places = [place for place in places if place >= 0]
+        if len(places) > 0 and at >= 0 and min(places) < at:
+            before += 1
+    return before
+
+
+def entities_of_choice(slot, candidate, named_drivers, place=None):
     """The entities a picked candidate names, in the extractor's shape. A driver joins the drivers the asking
-    message itself named (not the cached ones), so merge_entities treats the pick like a typed name: it
-    replaces the cached driver, or joins the cached other driver of a head-to-head."""
+    message itself named (not the cached ones), at `place` (the end when None), so merge_entities treats the
+    pick like a typed name: it replaces the cached driver, or joins the cached other driver of a head-to-head."""
     if slot == "driver":
         drivers = list(named_drivers)
-        drivers.append({"id": candidate["id"], "name": candidate["name"]})
+        if place is None:
+            place = len(drivers)
+        drivers.insert(place, {"id": candidate["id"], "name": candidate["name"]})
         return {"drivers": drivers}
     if slot == "race":
         return {"race": {"id": candidate["id"], "name": candidate["name"], "year": int(candidate["years"])}}
@@ -343,10 +363,40 @@ def ambiguous_items(named, tables):
     return items
 
 
-def next_step(state, turn, items, retrieve, named_drivers):
+def left_out_names(named, template_name):
+    """The names this message gave that narrow the question but that the chosen template cannot use, so its
+    rows would answer a wider question: a circuit for a template with no circuit or race ("poles at
+    Silverstone" -> career poles), a second driver for a one-driver template, a team for a driver's template
+    ("wins with Mercedes"), or a driver for a team's template. A template it does not know uses everything."""
+    if template_name not in TEMPLATES:
+        return []
+    template = TEMPLATES[template_name]
+    takes = template["needs"] + template["optional"]
+    drivers = [driver["name"] for driver in named.get("drivers", [])]
+    left_out = []
+    if "driver_id" in takes and "driver_2_id" not in takes:
+        left_out += drivers[1:]
+    if "constructor_id" in takes and "driver_id" not in takes:
+        left_out += drivers
+    if "constructor" in named and "driver_id" in takes and "constructor_id" not in takes:
+        left_out.append(named["constructor"]["name"])
+    if "circuit" in named and "circuit_id" not in takes and "race_id" not in takes:
+        left_out.append(named["circuit"]["name"])
+    return left_out
+
+
+def left_out_text(names):
+    """The reply when the query cannot use some of the names: say so instead of answering a wider question."""
+    return ("I cannot narrow this answer to " + " and ".join(names) + ": the query for this kind of question "
+            "has no such filter, so its answer would be about something else. Ask without it, or one driver or "
+            "one race at a time.")
+
+
+def next_step(state, turn, items, retrieve, named):
     """After the cache is updated: ask about an ambiguous name, ask for a missing entity, open the prediction
-    view, or run the template. No model is called here (answer_turn does that). `named_drivers` are the drivers
-    the message named; a "which one?" question keeps them for the pick."""
+    view, or run the template. No model is called here (answer_turn does that). `named` is what the message
+    itself named; a "which one?" question keeps its drivers for the pick."""
+    named_drivers = named.get("drivers", [])
     intent = state["intent"]
     entities = state["entities"]
     turn["entities"] = dict(entities)
@@ -370,6 +420,9 @@ def next_step(state, turn, items, retrieve, named_drivers):
     if retrieval["missing"]:
         state["pending"] = {"question": turn["question"], "items": [], "drivers": named_drivers}
         return finish(turn, "clarify", clarify_text(retrieval["missing"]))
+    left_out = left_out_names(named, retrieval["template"])
+    if len(left_out) > 0:
+        return finish(turn, "clarify", left_out_text(left_out))  # no model call: a wider answer would mislead
     turn["ctx"] = build_ctx(turn["question"], intent, entities, retrieval)
     if len(retrieval["rows"]) == 0:
         return finish(turn, "no_data", NO_DATA_TEXT)  # brief 2.b: no model call, the model never fills the gap
@@ -396,7 +449,7 @@ def update_cache(state, turn, intent, named, entities, items, retrieve):
                 turn["from_both"].append(slot)
     state["entities"] = entities
     state["intent"] = intent
-    return next_step(state, turn, items, retrieve, named.get("drivers", []))
+    return next_step(state, turn, items, retrieve, named)
 
 
 def answer_the_pick(state, turn, pending, choice, retrieve, tables):
@@ -405,7 +458,8 @@ def answer_the_pick(state, turn, pending, choice, retrieve, tables):
     turn["intent"] = state["intent"]
     turn["method"] = "clarification"
     turn["question"] = clarified_question(pending, turn["message"])
-    named = entities_of_choice(item["slot"], choice, pending["drivers"])
+    place = place_in_question(pending["question"], item["text"], pending["drivers"])
+    named = entities_of_choice(item["slot"], choice, pending["drivers"], place)
     entities, ambiguous = merge_entities(state["entities"], named, state["intent"], tables)
     return update_cache(state, turn, state["intent"], named, entities, ambiguous + pending["items"][1:], retrieve)
 

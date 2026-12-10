@@ -74,7 +74,7 @@ def test_empty_rows_keep_the_trace():
     assert result["rows"] == []
     assert result["template"] == "race_pit_stops"
     assert result["cypher"] == TEMPLATES["race_pit_stops"]["cypher"]
-    assert result["params"] == {"race_id": 71, "driver_id": None}
+    assert result["params"] == {"race_id": 71, "driver_id": None, "constructor_id": None}
     assert result["missing"] is None
 
 
