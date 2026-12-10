@@ -86,18 +86,26 @@ answered 408.0 points.
 `app/session.py` keeps one plain dict per browser session: the cached intent, the **entity cache** (the last
 identified drivers, team, circuit, race and years) and any clarifying question waiting for its answer.
 - **Follow-up or new question.** A message is a follow-up when the classifier finds no new question type
-  (`none`: "And in 2020?", "What about Norris?", "2021?"), or when the message leaves an entity missing and
+  (`none`: "And in 2020?", "What about Norris?", "2021?"), when it points back to the race or the years
+  ("How many points did Hamilton score there?", "... in that race?"), or when the message leaves an entity missing and
   points back to the conversation: a pronoun ("How many points did he score in 2019?": "he" names nobody) or
   a follow-up opening ("And how many podiums?"). A missing entity alone is not enough: "How many points did
   Verstapen score in 2021?" (misspelt) is a new question, and the driver is asked for instead of being taken
   from the cache.
-  - A follow-up keeps the cached intent and replaces only the slots it names.
+  - A follow-up keeps the cached intent and replaces only the slots it names. The exception is a `none`
+    follow-up that names only something the cached intent's templates cannot use: a team alone goes to
+    `constructor_performance` ("What about Ferrari?" after a Leclerc question asks about Ferrari in the same
+    year), a driver alone to `driver_performance`, and a circuit the intent cannot use gets "please rephrase"
+    rather than an answer that ignores it.
+  - A shared name in a follow-up that names no year is narrowed by the cached race, season or range: "What
+    about Verstappen?" after a 2023 question is Max.
   - A complete new question replaces the cache, so a filter from an older question (a circuit, a year range)
     cannot leak into it. Section 9 shows what that leak did.
 - **Slot rules.**
   - A season and a range are one slot: "And in 2014?" after "before 2020" drops the old range.
   - A cached race goes with its circuit and year: "And in 2018?" after "the 2019 German Grand Prix" asks
-    about the 2018 race at the same circuit.
+    about the 2018 race at the same circuit. For an intent that takes no race id, the cached race becomes its
+    circuit and season: "How many points did Hamilton score in that race?" is Hamilton at Hockenheim in 2019.
   - A circuit plus one season becomes that race when the intent needs a race. This reuses Member 1's
     `circuit_to_race`: two races that year give a clarifying question, none gives "no such race".
   - A race the message names replaces the cached circuit and years. For an intent whose templates take no
@@ -454,6 +462,7 @@ It always also returns `missing` and `ambiguous`. The ids come from the graph, w
 **Ambiguity**
 - A shared surname (45 surnames are shared in the graph) is narrowed to the drivers who raced in the message's years. "Schumacher in 2021" is Mick.
 - A surname that is also another driver's first name counts as either driver: "Lewis" is Jackie Lewis or Lewis Hamilton, narrowed by the years in the same way.
+- A team named in the same message narrows a driver's name to those who drove for it: "Compare Hamilton and Bottas as teammates at Mercedes" is Lewis, not Duncan Hamilton (1951-53).
 - A first name alone counts when it is written with a capital after the message's first word ("What about Max?"): all the drivers with that first name are candidates, narrowed by the years in the same way.
 - If more than one driver is left, the name is reported in `ambiguous` with the candidates and their years, and the app asks the user to pick one. The same happens for a circuit with two races in one year: the Red Bull Ring in 2020 hosted both the Austrian and the Styrian GP.
 
@@ -610,7 +619,9 @@ Each mean is over the model's 40 answers.
   - `median`: the training median, used when there is no row or the row has a blank.
 
   Details typed in the message ("starting from P5", "qualified 3rd", "from the pit lane") are read by
-  `prediction/given.py` into `given`, so they appear as `user` values.
+  `prediction/given.py` into `given`, so they appear as `user` values. Pole fills both positions unless the
+  message gives the other one, and a pit-lane start puts `grid_pos` at the back of that race's field, as in
+  the training data.
 
   `table` and `median` values are defaults the user did not type, so the app shows them in gray.
 

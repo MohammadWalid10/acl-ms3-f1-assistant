@@ -110,10 +110,21 @@ def find_row(driver_id, race_id):
     return rows.iloc[0]
 
 
+def field_size(race_id):
+    """How many drivers started the race (its rows in the pre-race table); the largest grid when the table does not
+    hold the race."""
+    table = load_table()
+    starters = int((table["raceId"] == race_id).sum())
+    if starters == 0:
+        return load_specs()["grid_pos"]["max"]
+    return starters
+
+
 def prefill(driver_id, race_id, given=None):
     """The 19 values for the prediction form, and where each came from.
 
-    source "user"   - the user gave it in the chat message (shown in normal text);
+    source "user"   - the user gave it in the chat message (shown in normal text); a pit-lane start also sets
+                      grid_pos to the back of the field;
     source "table"  - this driver's pre-race value for this race, from data/prerace_features.csv;
     source "median" - no row, or a blank in the row: the training median, which is also what the model
                       itself fills in for a blank.
@@ -125,6 +136,12 @@ def prefill(driver_id, race_id, given=None):
     for feature in given:
         if feature not in bundle["features"]:
             raise ValueError("'" + feature + "' is not one of the model's features")
+
+    # A pit-lane start counts as the back of the field (in the pre-race table every pit-lane starter's grid_pos is
+    # the number of starters in that race), unless the user gave a grid place.
+    if given.get("pit_lane_start") == 1 and "grid_pos" not in given:
+        given = dict(given)
+        given["grid_pos"] = float(field_size(race_id))
 
     row = find_row(driver_id, race_id)
     values = {}

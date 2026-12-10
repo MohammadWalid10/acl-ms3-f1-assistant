@@ -14,6 +14,8 @@ Example (the brief's follow-ups, real values from the graph):
     "And in 2020?"        -> the message names only a season: the cache keeps the driver, the season becomes 2020
     "What about Norris?"  -> the driver becomes Lando Norris (846), the season stays 2020
 """
+import re
+
 from neo4j.exceptions import DriverError, Neo4jError
 
 from llm.answer import clarify_text, compare_models
@@ -25,6 +27,7 @@ from nlu.names import get_tables, normalise
 from nlu.rule_classifier import FOLLOW_UP_CUE, PRONOUNS
 from prediction.given import read_given
 from retrieval.retrieve import retrieve
+from retrieval.templates import INTENT_TEMPLATES, TEMPLATES
 
 # The entity slots the cache keeps (Member 2's keys). "missing", "ambiguous" and "no_race" describe one
 # message only, so they are never cached.
@@ -39,6 +42,10 @@ DB_DOWN_TEXT = ("The knowledge graph (Neo4j) cannot be reached, so I cannot answ
 # The words used to ask for a missing entity (the slot names come from nlu.entities.still_missing).
 SLOT_WORDS = {"driver": "a driver", "second driver": "a second driver", "team": "a team", "circuit": "a circuit",
               "race": "a race (Grand Prix and year)", "season": "a season or a range of years"}
+# Words that point back to the race or the years of the conversation ("How many points did Hamilton score there?").
+PLACE_REFERENCES = re.compile(r"\b(there|that (race|grand prix|gp|year|season|weekend)|the same (race|year|season))\b")
+# The Cypher parameter each cached slot becomes (Member 2's to_params).
+SLOT_PARAMETERS = {"drivers": "driver_id", "constructor": "constructor_id", "circuit": "circuit_id"}
 # Replies that accept the only candidate of "Did you mean Jackie Lewis?".
 YES_WORDS = ["yes", "y", "yeah", "yep", "correct", "right", "yes please"]
 
@@ -51,17 +58,20 @@ def new_session():
 def is_follow_up(intent_label, named, message):
     """True when the message builds on the conversation instead of standing on its own.
 
-    It does when the classifier found no new question type ("And in 2020?" -> "none"), or when the message
-    leaves an entity missing AND points back to the conversation: a pronoun ("How many points did he score in
-    2019?": "he" names nobody) or a follow-up opening ("And how many podiums?"). A missing entity alone is not
-    enough: "How many points did Verstapen score in 2021?" (misspelt) names no driver we know, and the cached
-    driver must not answer for him, so the driver is asked for instead.
+    It does when the classifier found no new question type ("And in 2020?" -> "none"), when the message points
+    back to the race or the years ("How many points did Hamilton score there?"), or when the message leaves an
+    entity missing AND points back to the conversation: a pronoun ("How many points did he score in 2019?": "he"
+    names nobody) or a follow-up opening ("And how many podiums?"). A missing entity alone is not enough: "How
+    many points did Verstapen score in 2021?" (misspelt) names no driver we know, and the cached driver must not
+    answer for him, so the driver is asked for instead.
     """
     if intent_label == "none":
         return True
+    text = normalise(message)
+    if PLACE_REFERENCES.search(text) is not None:
+        return True
     if len(named.get("missing", [])) == 0:
         return False
-    text = normalise(message)
     # The rule classifier's patterns (Member 1): he/him/his/she/her/they/them/their/it/its, and/what about/...
     return PRONOUNS.search(text) is not None or FOLLOW_UP_CUE.search(text) is not None
 
@@ -78,6 +88,37 @@ def takes_driver_or_team(intent):
     """True when the intent's alternatives include a driver alone and a team alone (retirements)."""
     alternatives = needs_of(intent)
     return ["driver"] in alternatives and ["team"] in alternatives
+
+
+def uses(intent, slot):
+    """True when one of the intent's templates takes the slot. A circuit also counts for an intent that needs a
+    race: the circuit and a year make the race."""
+    if slot == "circuit" and needs_race(intent):
+        return True
+    for name in INTENT_TEMPLATES[intent]:
+        template = TEMPLATES[name]  # Member 2's templates: the parameters each one needs or may take
+        if SLOT_PARAMETERS[slot] in template["needs"] + template["optional"]:
+            return True
+    return False
+
+
+def follow_up_intent(intent, named):
+    """The intent for a follow-up that names no new question type: the cached one, unless the message names only
+    something that intent cannot use.
+    - a team alone goes to constructor_performance ("What about Ferrari?" after a Leclerc question);
+    - a driver alone goes to driver_performance ("What about Hamilton?" after a race result);
+    - a circuit or a race the intent cannot use gives None, and the app asks to rephrase instead of answering
+      without it ("And at Monza?" after a team's retirements over several years).
+    The prediction intent is kept: it is not a retrieval template."""
+    if intent not in INTENT_TEMPLATES:
+        return intent
+    if "constructor" in named and "drivers" not in named and not uses(intent, "constructor"):
+        return "constructor_performance"
+    if "drivers" in named and "constructor" not in named and not uses(intent, "drivers"):
+        return "driver_performance"
+    if ("circuit" in named or "race" in named) and not uses(intent, "circuit"):
+        return None
+    return intent
 
 
 def circuit_of_race(race_id, tables):
@@ -114,8 +155,9 @@ def merge_entities(cache, named, intent, tables=None):
     - a race the message names fixes the circuit and the year, so the cached circuit and years go;
     - for an intent that takes a driver or a team (retirements), they are one slot: "What about Ferrari?"
       after a Leclerc question drops Leclerc (the driver template would otherwise run first);
-    - a cached race goes with its circuit and year: when the message changes either, the race is split into
-      its circuit and year, so "And in 2018?" after "the 2019 German Grand Prix" looks for the 2018 race there;
+    - a cached race goes with its circuit and year: when the message changes either, or the intent takes no
+      race, the race is split into its circuit and year, so "And in 2018?" after "the 2019 German Grand Prix"
+      looks for the 2018 race there, and "How many points did Hamilton score there?" looks at 2019 there;
     - for an intent that needs a race, a circuit plus one season becomes that race (Member 1's
       circuit_to_race): two races that year come back in `ambiguous`, none gives "no_race";
     - a head-to-head follow-up that names one driver keeps the cached other driver ("How did he do against
@@ -146,7 +188,8 @@ def merge_entities(cache, named, intent, tables=None):
         for slot in YEAR_SLOTS:
             entities.pop(slot, None)
 
-    if "race" in entities and "race" not in named and (names_years or "circuit" in named):
+    changes_race = names_years or "circuit" in named or not needs_race(intent)
+    if "race" in entities and "race" not in named and changes_race:
         if tables is None:
             tables = get_tables()
         race = entities.pop("race")
@@ -409,12 +452,27 @@ def understand(state, message, classify=classify, extract=extract_entities, retr
             intent = state["intent"]  # brief 1.a: a follow-up that names no new intent keeps the cached one
         turn["intent"] = intent
         named = extract(message, intent)
+        follow_up = replies or is_follow_up(label, named, message)
+        if follow_up and len(named.get("ambiguous", [])) > 0 and len(state["entities"]) > 0:
+            # A shared name in a follow-up is narrowed by the cached years ("What about Verstappen?" after a
+            # 2023 question is Max).
+            named = extract(message, intent, context=state["entities"])
         if named.get("no_race"):
             return finish(turn, "no_race", no_race_text(named["no_race"]))
+        cache = state["entities"]
+        if label == "none" and not replies:
+            intent = follow_up_intent(intent, named)
+            if intent is None:
+                return finish(turn, "rephrase", REPHRASE_TEXT)
+            if intent != turn["intent"]:
+                # The new intent asks about the named driver or team, so the cached one of the other kind goes.
+                cache = dict(cache)
+                cache.pop("drivers" if intent == "constructor_performance" else "constructor", None)
+                turn["intent"] = intent
         named = race_as_circuit_and_year(named, intent, tables)
 
-        if replies or is_follow_up(label, named, message):
-            entities, ambiguous = merge_entities(state["entities"], named, intent, tables)
+        if follow_up:
+            entities, ambiguous = merge_entities(cache, named, intent, tables)
             if pending is not None:
                 turn["question"] = clarified_question(pending, message)
         else:

@@ -13,7 +13,7 @@ from retrieval.retrieve import is_reachable
 # One row per query, chosen by a column only that query returns.
 FAKE_ROWS = {
     "AS forename": [{"id": 815, "name": "Sergio Pérez", "forename": "Sergio", "surname": "Pérez",
-                     "first": 2011, "last": 2024}],
+                     "first": 2011, "last": 2024, "teams": [9]}],
     "AS circuit_id": [{"id": 1020, "name": "German Grand Prix", "year": 2019, "circuit_id": 20}],
     "AS city": [{"id": 18, "name": "Autódromo José Carlos Pace", "city": "São Paulo", "country": "Brazil",
                  "ref": "interlagos"}],
@@ -38,7 +38,7 @@ def test_normalise():
 def test_load_tables_shapes():
     tables = load_tables(run=fake_run)
     assert set(tables) == {"drivers", "constructors", "circuits", "races"}
-    assert set(tables["drivers"][0]) == {"id", "name", "forename", "surname", "first", "last"}
+    assert set(tables["drivers"][0]) == {"id", "name", "forename", "surname", "first", "last", "teams"}
     assert set(tables["constructors"][0]) == {"id", "name", "ref"}
     assert set(tables["circuits"][0]) == {"id", "name", "city", "country", "ref"}
     assert set(tables["races"][0]) == {"id", "name", "year", "circuit_id"}

@@ -1,8 +1,8 @@
 """names.py - the names the entity extractor matches a message against (brief 1.b).
 
 Four tables are read once from the graph: drivers and constructors (with the first and last year they raced,
-used to settle shared names), circuits and races. Names are compared after normalise(), so "Pérez's",
-"perez" and "PEREZ" all match.
+used to settle shared names; each driver also lists the ids of the teams he drove for), circuits and races.
+Names are compared after normalise(), so "Pérez's", "perez" and "PEREZ" all match.
 
 The alias tables add the everyday names the graph does not hold ("redbull", "interlagos", "checo"). Keys are
 already normalised; values are graph ids.
@@ -14,9 +14,11 @@ from retrieval.retrieve import run_query
 
 DRIVERS_QUERY = """
 MATCH (d:Driver)
-OPTIONAL MATCH (d)<-[:BY_DRIVER]-(:Result)-[:FOR_RACE]->(race:Race)
+OPTIONAL MATCH (d)<-[:BY_DRIVER]-(result:Result)-[:FOR_RACE]->(race:Race)
+OPTIONAL MATCH (result)-[:FOR_CONSTRUCTOR]->(team:Constructor)
 RETURN d.driverId AS id, d.forename + ' ' + d.surname AS name, d.forename AS forename,
-       d.surname AS surname, min(race.year) AS first, max(race.year) AS last
+       d.surname AS surname, min(race.year) AS first, max(race.year) AS last,
+       collect(DISTINCT team.constructorId) AS teams
 ORDER BY id
 """
 

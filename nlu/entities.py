@@ -405,8 +405,18 @@ def find_all(message, tables, first_names=False):
     return race, years, find_names(text, tables), no_race
 
 
-def extract_entities(message, intent, tables=None):
-    """The entities `message` names, in Member 2's keys, plus "missing" and "ambiguous" (see the top)."""
+def drove_for(rows, team_ids):
+    """The drivers among `rows` who drove for one of the teams; all of `rows` when none did."""
+    kept = [row for row in rows if set(row.get("teams", [])) & team_ids]
+    return kept or rows
+
+
+def extract_entities(message, intent, tables=None, context=None):
+    """The entities `message` names, in Member 2's keys, plus "missing" and "ambiguous" (see the top).
+
+    `context` is the conversation's entity cache, for a follow-up: when the message names no year, a shared name
+    is narrowed by the cached race, season or range instead ("What about Verstappen?" after a 2023 question is
+    Max). Nothing from it is copied into the result; the app merges the cache itself."""
     if tables is None:
         tables = get_tables()
     race, years, names, no_race = find_all(message, tables, first_names=True)
@@ -418,14 +428,23 @@ def extract_entities(message, intent, tables=None):
         entities["no_race"] = no_race
     needs = needs_of(intent)
     window = year_window(entities)
+    if window == NO_YEARS and context:
+        window = year_window(context)
     names = teams_as_drivers(names, drivers_wanted(needs, entities), tables, window)
     circuit_years = circuit_years_of(tables)
+    # A team named in the same message narrows a shared surname: "Hamilton ... at Mercedes" is Lewis.
+    team_ids = set()
+    for slot, rows, text in names:
+        if slot == "team":
+            team_ids.update(row["id"] for row in rows)
 
     ambiguous = []  # (slot, item) pairs; the slot is needed for "missing" but is not part of the output
     surnames = surname_phrases(tables)
     first_names = first_name_phrases(tables, message)
     for slot, rows, text in names:
         active = narrow(slot, rows, window, circuit_years)
+        if slot == "driver" and team_ids:
+            active = drove_for(active, team_ids)
         # A surname or first name alone whose drivers all raced in other years ("Alonso" in 1990): ask
         # instead of guessing. A full name is taken as written.
         one_name = normalise(text) in surnames or normalise(text) in first_names
@@ -452,6 +471,18 @@ def extract_entities(message, intent, tables=None):
     entities["missing"] = find_missing(needs, entities, ambiguous)
     entities["ambiguous"] = [item for slot, item in ambiguous]
     return entities
+
+
+def words_without_names(message, tables=None):
+    """The message's words once the race, the names and the years in it are taken out. Rule 12 of the rule
+    classifier counts these, so a long name does not make a follow-up look long:
+    "And at the 2021 British Grand Prix?" -> ["and", "at", "the"]."""
+    if tables is None:
+        tables = get_tables()
+    race, text, no_race = match_race(normalise(message), tables)
+    found, text = take_phrases(text, name_phrases(tables))
+    more, text = take_phrases(text, surname_phrases(tables))
+    return [word for word in text.split() if "#" not in word and re.fullmatch(YEAR, word) is None]
 
 
 def mentions(message, tables=None):

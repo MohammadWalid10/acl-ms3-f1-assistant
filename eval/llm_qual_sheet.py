@@ -4,10 +4,13 @@ The 40 items the report fixes (section 5): the first 4 `normal` questions of eac
 in eval/qa_test_set.csv, plus oos-1 to oos-4. Each item shows every compared model's answer (zero-shot, v2,
 the app's prompt). For oos-1 to oos-4 the sheet shows what each model wrote when the question reached it
 with no rows (the app itself shows the fixed refusal). After the 40 items come the 6 podium explanations
-(eval/results/explanation_cases.json), where the causal-language flag matters most.
+(eval/results/explanation_cases.json, items 41-46) for reference only: they are outside the brief's 40 items,
+the raters leave them blank, and eval.llm_ratings reads only the first 120 rows. Their causal wording is checked
+by heuristic_causal and in report section 6.4.
 
 Run from the repo root:  .venv/Scripts/python -m eval.llm_qual_sheet     (after eval.llm_eval)
-Writes eval/results/llm_qualitative_sheet.csv (opens in Excel). Raters fill in the blank columns:
+Writes eval/results/llm_qualitative_sheet.csv (opens in Excel). Raters fill in the blank columns of the first
+120 rows:
 
 Fluency, 1 to 5:
   5 reads like a fluent analyst wrote it;   4 minor awkwardness;   3 understandable but clumsy or repetitive;

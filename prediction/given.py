@@ -5,7 +5,8 @@
 The driver and the race come from the entity extractor. This reads only values of the model's own features
 that a fan is likely to type: the grid position, the qualifying position and a pit-lane start. Every pattern
 needs a word such as "starts", "from", "grid" or "qualified" before the number, so a year such as 2024 is
-never read as a position. A value outside the feature's valid range (models/feature_specs.json) is dropped.
+never read as a position. Pole ("qualified on pole", "starts from pole") fills both positions unless the
+message gives the other one. A value outside the feature's valid range (models/feature_specs.json) is dropped.
 The result goes to prefill(driver_id, race_id, given), which marks these values as typed by the user.
 """
 import re
@@ -46,8 +47,14 @@ def read_given(message):
         if number is not None:
             found["grid_pos"] = number
 
+    # Pole is both places unless the message states the other one ("qualified on pole but starts 6th").
+    if found.get("quali_pos") == 1.0 and "grid_pos" not in found:
+        found["grid_pos"] = 1.0
+    if found.get("grid_pos") == 1.0 and "quali_pos" not in found:
+        found["quali_pos"] = 1.0
+
     if re.search(PIT_LANE, message, flags=re.IGNORECASE):
-        found["pit_lane_start"] = 1.0
+        found["pit_lane_start"] = 1.0  # prefill puts the grid place at the back of the field
 
     # Keep only values the form would accept: the model never saw values outside these ranges.
     specs = load_specs()

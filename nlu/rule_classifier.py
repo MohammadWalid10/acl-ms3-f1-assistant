@@ -8,7 +8,7 @@ can answer "none" (a short follow-up that names no new intent, e.g. "And in 2020
 """
 import re
 
-from nlu.entities import YEAR, mentions
+from nlu.entities import YEAR, mentions, words_without_names
 from nlu.names import get_tables, normalise
 
 # Why this order:
@@ -68,8 +68,9 @@ F1_WORDS = re.compile(
     r"\b(f1|formula|races?|racing|drivers?|teams?|constructors?|circuits?|tracks?|grand prix|grands prix|gp|"
     r"championships?|season|laps?|pit|podium|pole|qualifying)\b")
 
-# Rule 12: a follow-up starts with one of these cues and is at most FOLLOW_UP_WORDS long ("And in 2020?",
-# "What about Norris?"), or is only a name or a year of at most BARE_FOLLOW_UP_WORDS ("Hamilton?", "2021?").
+# Rule 12: a follow-up starts with one of these cues and is at most FOLLOW_UP_WORDS long, names not counted
+# ("And in 2020?", "What about Norris?"), or is only a name or a year of at most BARE_FOLLOW_UP_WORDS
+# ("Hamilton?", "2021?").
 # Without the cue, a short message like "How did Verstappen do in 2023?" is a new question.
 FOLLOW_UP_CUE = re.compile(r"^(and|what about|how about|what of|same for|same|now|also|then|instead)\b")
 FOLLOW_UP_WORDS = 6
@@ -137,7 +138,8 @@ def classify_rules(message, tables=None):
     # 12. A short follow-up: "And in 2020?", "What about Norris?", "What about him?", "2021?".
     pronoun = PRONOUNS.search(text)
     words = len(text.split())
-    cued = FOLLOW_UP_CUE.search(text) and words <= FOLLOW_UP_WORDS
+    # A cued follow-up is counted without its names: "And at the 2021 British Grand Prix?" is 3 words, not 7.
+    cued = FOLLOW_UP_CUE.search(text) and len(words_without_names(message, tables)) <= FOLLOW_UP_WORDS
     if (cued or words <= BARE_FOLLOW_UP_WORDS) and (len(kinds) > 0 or pronoun):
         return answer("none", "rule 12 follow-up", ", ".join(sorted(kinds)) or pronoun.group(0))
 

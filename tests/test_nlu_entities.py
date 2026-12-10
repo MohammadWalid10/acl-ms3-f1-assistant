@@ -65,9 +65,9 @@ def test_numbers_that_are_not_years():
 # extract_entities, on a small hand-made copy of the graph's tables (real ids, names and years).
 # It holds every name in the INTENTS examples, so tests/test_nlu_rule_classifier.py reuses it.
 
-def driver(id, forename, surname, first, last):
+def driver(id, forename, surname, first, last, teams=()):
     return {"id": id, "name": forename + " " + surname, "forename": forename, "surname": surname,
-            "first": first, "last": last}
+            "first": first, "last": last, "teams": list(teams)}
 
 
 def team(id, name, ref, first, last):
@@ -76,13 +76,13 @@ def team(id, name, ref, first, last):
 
 TABLES = {
     "drivers": [
-        driver(1, "Lewis", "Hamilton", 2007, 2024), driver(708, "Duncan", "Hamilton", 1951, 1953),
+        driver(1, "Lewis", "Hamilton", 2007, 2024, [1, 131]), driver(708, "Duncan", "Hamilton", 1951, 1953, [133, 154]),
         driver(23, "Ralf", "Schumacher", 1997, 2007), driver(30, "Michael", "Schumacher", 1991, 2012),
         driver(854, "Mick", "Schumacher", 2021, 2022),
         driver(50, "Jos", "Verstappen", 1994, 2003), driver(830, "Max", "Verstappen", 2015, 2024),
         driver(846, "Lando", "Norris", 2019, 2024), driver(817, "Daniel", "Ricciardo", 2011, 2024),
         driver(815, "Sergio", "Pérez", 2011, 2024), driver(310, "Paddy", "Driver", 1963, 1974),
-        driver(4, "Fernando", "Alonso", 2001, 2024), driver(822, "Valtteri", "Bottas", 2013, 2024),
+        driver(4, "Fernando", "Alonso", 2001, 2024), driver(822, "Valtteri", "Bottas", 2013, 2024, [3, 15, 51, 131]),
         driver(844, "Charles", "Leclerc", 2018, 2024), driver(832, "Carlos", "Sainz", 2015, 2024),
         driver(847, "George", "Russell", 2019, 2024), driver(849, "Nicholas", "Latifi", 2020, 2022),
         driver(857, "Oscar", "Piastri", 2023, 2024),
@@ -415,3 +415,22 @@ def test_racing_team_named_before_the_drivers_stays_the_team():
     assert result["constructor"] == {"id": 1, "name": "McLaren"}
     assert result["drivers"][0] == {"id": 117, "name": "Alain Prost"}
     assert all(item["text"] != "McLaren" for item in result["ambiguous"])
+
+
+def test_a_named_team_narrows_a_shared_surname():
+    # Duncan Hamilton (1951-53) never drove for Mercedes, so "Hamilton ... at Mercedes" is Lewis.
+    result = extract("Compare Hamilton and Bottas as teammates at Mercedes.", "head_to_head")
+    assert result["drivers"] == [{"id": 1, "name": "Lewis Hamilton"}, {"id": 822, "name": "Valtteri Bottas"}]
+    assert result["ambiguous"] == []
+
+
+def test_a_follow_up_without_a_year_is_narrowed_by_the_conversation():
+    context = {"race": {"id": 1115, "name": "Qatar Grand Prix", "year": 2023}}
+    result = extract_entities("What about Verstappen?", "pit_stops", TABLES, context=context)
+    assert result["drivers"] == [{"id": 830, "name": "Max Verstappen"}] and result["ambiguous"] == []
+    assert "race" not in result  # the conversation narrows the names; it is not copied into the result
+    assert len(extract("What about Verstappen?", "pit_stops")["ambiguous"]) == 1  # no conversation: asked
+    # The message's own year wins over the conversation's.
+    result = extract_entities("What about Verstappen in 1998?", "driver_performance", TABLES,
+                              context={"season": 2023})
+    assert result["drivers"] == [{"id": 50, "name": "Jos Verstappen"}]

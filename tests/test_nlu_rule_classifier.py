@@ -116,3 +116,8 @@ def test_learn_is_not_earn():
 def test_fastest_lap_time_is_a_race_result():
     assert label_of("Who set the fastest lap time at the 2023 Monaco GP?") == "race_result"
     assert label_of("What were Norris's lap times at the 2023 Monaco GP?") == "out_of_scope"
+
+
+def test_a_cued_follow_up_with_a_long_race_name_is_a_follow_up():
+    # "British Grand Prix" alone is three of the seven words.
+    assert label_of("And at the 2021 British Grand Prix?") == "none"

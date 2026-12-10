@@ -74,7 +74,7 @@ def stages(intents, named, rows=None):
     def classify(message):
         return {"intent": intents[message], "method": "llm"}
 
-    def extract(message, intent):
+    def extract(message, intent, context=None):
         return copy.deepcopy(named.get(message, nothing_missing()))
 
     def retrieve(intent, entities):
@@ -559,7 +559,7 @@ def test_prediction_routes_with_given_values():
 
 
 def test_neo4j_failure_gives_db_down_and_keeps_the_cache():
-    def extract_down(message, intent):
+    def extract_down(message, intent, context=None):
         raise neo4j.exceptions.ServiceUnavailable("connection refused")
 
     classify, extract, retrieve, calls = stages({"How many wins did Norris have?": "driver_performance"}, {})
@@ -613,3 +613,94 @@ def test_neo4j_failure_keeps_the_pending_question():
 def test_missing_slots_are_asked_in_words(missing, text):
     from app.session import missing_text
     assert missing_text(missing) == text
+
+
+# ---------------------------------------------------------------- follow-ups the cached intent cannot answer
+
+WILLIAMS = {"id": 9301, "name": "Williams"}
+
+
+def test_a_place_reference_makes_a_follow_up():
+    named = {"drivers": [HAMILTON], "missing": []}
+    assert is_follow_up("driver_performance", named, "How many points did Hamilton score there?") is True
+    assert is_follow_up("driver_performance", named, "How many points did Hamilton score in that race?") is True
+    assert is_follow_up("driver_performance", named, "How many points did Hamilton score?") is False
+
+
+def test_there_after_a_race_question_means_that_race():
+    question = "How many points did Hamilton score there?"
+    fakes = stages({question: "driver_performance"}, {question: nothing_missing(drivers=[HAMILTON])})
+    state = new_session()
+    state["intent"] = "race_result"
+    state["entities"] = {"race": GERMAN_2019}
+    turn = ask(state, question, fakes)
+    assert turn["kind"] == "answer"
+    # driver_record takes a circuit and years, never a race id, so the cached race becomes both.
+    assert fakes[3][-1]["entities"] == {"drivers": [HAMILTON], "circuit": HOCKENHEIM, "season": 2019}
+
+
+def test_a_team_follow_up_after_a_driver_question_asks_about_the_team():
+    fakes = stages({"What about Williams?": "none"}, {"What about Williams?": nothing_missing(constructor=WILLIAMS)})
+    state = new_session()
+    state["intent"] = "driver_performance"
+    state["entities"] = {"drivers": [NORRIS], "season": 2022}
+    turn = ask(state, "What about Williams?", fakes)
+    assert turn["intent"] == "constructor_performance"
+    assert fakes[3][-1] == {"intent": "constructor_performance", "entities": {"constructor": WILLIAMS, "season": 2022}}
+
+
+def test_a_driver_follow_up_after_a_team_question_asks_about_the_driver():
+    fakes = stages({"What about Norris?": "none"}, {"What about Norris?": nothing_missing(drivers=[NORRIS])})
+    state = new_session()
+    state["intent"] = "constructor_performance"
+    state["entities"] = {"constructor": WILLIAMS, "season": 2022}
+    turn = ask(state, "What about Norris?", fakes)
+    assert turn["intent"] == "driver_performance"
+    assert fakes[3][-1] == {"intent": "driver_performance", "entities": {"drivers": [NORRIS], "season": 2022}}
+
+
+def test_a_circuit_follow_up_the_cached_intent_cannot_use_is_asked_again():
+    fakes = stages({"And at Monza?": "none"}, {"And at Monza?": nothing_missing(circuit=MONZA)})
+    state = new_session()
+    state["intent"] = "retirements"
+    state["entities"] = {"constructor": WILLIAMS, "year_from": 2010, "year_to": 2015}
+    turn = ask(state, "And at Monza?", fakes)
+    assert turn["kind"] == "rephrase" and turn["text"] == REPHRASE_TEXT
+    assert fakes[3] == []
+    assert state["entities"] == {"constructor": WILLIAMS, "year_from": 2010, "year_to": 2015}
+
+
+def test_a_follow_up_name_is_narrowed_by_the_cached_years():
+    contexts = []
+
+    def extract(message, intent, context=None):
+        contexts.append(context)
+        if context:
+            return nothing_missing(drivers=[MICK])
+        return nothing_missing(ambiguous=[{"text": "Schumacher", "candidates": [RALF, MICHAEL, MICK]}])
+
+    classify, unused, retrieve, calls = stages({"What about Schumacher?": "none"}, {})
+    state = new_session()
+    state["intent"] = "driver_performance"
+    state["entities"] = {"drivers": [HAMILTON], "season": 2021}
+    turn = understand(state, "What about Schumacher?", classify, extract, retrieve, tables=TABLES)
+    assert turn["kind"] == "answer"
+    assert state["entities"] == {"drivers": [MICK], "season": 2021}
+    assert contexts == [None, {"drivers": [HAMILTON], "season": 2021}]
+
+
+def test_a_new_question_is_not_narrowed_by_the_conversation():
+    contexts = []
+    question = "How many wins did Schumacher get?"
+
+    def extract(message, intent, context=None):
+        contexts.append(context)
+        return nothing_missing(ambiguous=[{"text": "Schumacher", "candidates": [RALF, MICHAEL, MICK]}])
+
+    classify, unused, retrieve, calls = stages({question: "driver_performance"}, {})
+    state = new_session()
+    state["intent"] = "driver_performance"
+    state["entities"] = {"drivers": [HAMILTON], "season": 2021}
+    turn = understand(state, question, classify, extract, retrieve, tables=TABLES)
+    assert turn["kind"] == "clarify"
+    assert contexts == [None]
